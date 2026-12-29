@@ -1,11 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { nextInSeries, nextPlanShape, weekdayOf, maxEnd } from '../../src/lib/dates.js';
 
-/*
-    The dates here are fixed rather than relative to today, and every call passes its own
-    notBefore, so nothing in this file changes meaning as time goes on. 2026-08-06 is a
-    Thursday, which is what "every other Thursday" is checked against.
-*/
+//2026-08-06 is a Thursday
 
 const setPlan = {
     dateRange: { start: '2026-08-06', end: '2026-08-06' },
@@ -30,10 +26,6 @@ describe('nextInSeries', () => {
         expect(nextInSeries('2026-08-06', 4, '2026-08-07')).toBe('2026-09-03');
     });
 
-    /*
-        The catching up case, which is a service that was off rather than anything a person
-        did. One plan on the next date still to come, not one for every date that was missed.
-    */
     it('skips past the dates that already went', () => {
         expect(nextInSeries('2026-01-01', 2, '2026-08-07')).toBe('2026-08-13');
         expect(nextInSeries('2026-01-01', 1, '2026-08-07')).toBe('2026-08-13');
@@ -46,7 +38,6 @@ describe('nextInSeries', () => {
         expect(days % 14).toBe(0);
     });
 
-    //A plan stale by years should stop rather than quietly reappear years later
     it('gives up rather than counting forever', () => {
         expect(nextInSeries('2020-01-01', 1, '2026-08-07')).toBe(null);
     });
@@ -65,7 +56,6 @@ describe('nextPlanShape', () => {
         });
     });
 
-    //Coming round is the day it found, again, rather than another round of asking
     it('brings a plan that found its day by asking back on that day, set', () => {
         expect(nextPlanShape(collectPlan, '2026-08-07')).toEqual({
             set: true,
@@ -74,7 +64,6 @@ describe('nextPlanShape', () => {
         });
     });
 
-    //The whole reason intervals are whole weeks: a plan on a Thursday stays on Thursdays
     it('lands on the weekday it started on', () => {
         expect(weekdayOf(nextPlanShape(collectPlan, '2026-08-07').chosen.date)).toBe(weekdayOf(collectPlan.chosenDate));
     });
@@ -96,18 +85,12 @@ describe('nextPlanShape', () => {
         expect(nextPlanShape(bare, '2026-08-07').chosen).toEqual({ date: '2026-08-20', time: null, note: null });
     });
 
-    /*
-        Over the cap on skips, which at every other week is about eight years. Under it the
-        plan does catch up, which is the point: a fortnightly plan left since 2019 is stale,
-        not broken.
-    */
     it('stops when the series is too far gone to catch up', () => {
         const stale = (from) => nextPlanShape({ ...setPlan, chosenDate: from, dateRange: { start: from, end: from } }, '2026-08-07');
         expect(stale('2019-01-01')).not.toBe(null);
         expect(stale('2015-01-01')).toBe(null);
     });
 
-    //Everything else here is bounded at two years out, and a repeat is not the way past that
     it('will not put a plan past the two year limit', () => {
         const far = maxEnd();
         expect(nextPlanShape({ ...setPlan, chosenDate: far, dateRange: { start: far, end: far } }, far)).toBe(null);

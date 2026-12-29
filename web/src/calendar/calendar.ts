@@ -1,11 +1,3 @@
-/*
-    Shared calendar layout. Turns a start and end date into a list of months,
-    each with weekday aligned cells. A cell is null for the blank padding before
-    the first of the month, otherwise it carries the day number, the iso date,
-    and whether that date sits inside the plan range. Both the availability grid
-    and the compare grid build off this.
-*/
-
 export const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 export const MONTHS = [
@@ -14,33 +6,27 @@ export const MONTHS = [
 ];
 
 export interface Cell {
-    day: number;       // day of the month, 1 to 31
-    date: string;      // the iso date, YYYY-MM-DD
-    inRange: boolean;  // whether the date sits inside the plan range
+    day: number;
+    date: string;
+    inRange: boolean;
 }
 
 export interface Month {
     year: number;
-    month: number;           // zero-based month index, 0 to 11
-    label: string;           // the month's name, like "June"
-    cells: (Cell | null)[];  // weekday-aligned cells, null for leading padding
-    inRangeCount: number;    // how many cells fall inside the plan range
+    month: number;
+    label: string;
+    cells: (Cell | null)[];
+    inRangeCount: number;
 }
 
 function iso(y: number, m: number, d: number): string {
     return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
-//A Date as the YYYY-MM-DD string everything else is stored and compared in, in local time
 export function isoOf(d: Date): string {
     return iso(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-/*
-    A date some way off from another one, for the bounds of a date input and the
-    create form's quick ranges. Negative steps back. Stepping a month off the 31st
-    lands in the month after, which is close enough for the rough windows these bound.
-*/
 export function isoPlus(date: string, amount: number, unit: 'day' | 'month' | 'year'): string {
     const d = new Date(`${date}T00:00:00`);
     if (unit === 'day') d.setDate(d.getDate() + amount);
@@ -49,11 +35,6 @@ export function isoPlus(date: string, amount: number, unit: 'day' | 'month' | 'y
     return isoOf(d);
 }
 
-/*
-    Where an arrow key takes focus on a calendar grid: a day either way, or a week up or
-    down, passing over days that cannot take it. Stays put at either end of the range,
-    and null for a key that is not an arrow.
-*/
 const ARROWS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 export function stepDay(from: string, key: string, open: (date: string) => boolean, first: string, last: string): string | null {
@@ -65,45 +46,25 @@ export function stepDay(from: string, key: string, open: (date: string) => boole
     return from;
 }
 
-//The same step, counted from today
 export function isoFromNow(amount: number, unit: 'day' | 'month' | 'year'): string {
     return isoPlus(isoOf(new Date()), amount, unit);
 }
 
-//The day after a YYYY-MM-DD date
 export function nextDay(date: string): string {
     return isoPlus(date, 1, 'day');
 }
 
-//Whole days between a stored timestamp and now, for deciding something has gone stale
 export function daysSince(ts: string): number {
     return Math.floor((Date.now() - new Date(ts).getTime()) / 86400000);
 }
 
-/*
-    Which weekday a date is, whether a plan asks about it, and where a repeat would put
-    the next one. All from shared/dates.js so the bot and the grid pin a plan to the same
-    days and the page cannot promise a date the sweep would not make. weekdayAllowed keeps
-    its site name here since that is what the screens read as.
-*/
 import { shiftDate, nextPlanShape, type RepeatSource, type PlanShape } from '../../../shared/dates.js';
 export { weekdayOf, weekdayAllowed as isWeekdayAllowed } from '../../../shared/dates.js';
 export { shiftDate, nextPlanShape };
 export type { RepeatSource, PlanShape };
 
-//As many turns of a repeat as the calendar draws before it stops being useful to look at
 const SERIES_LIMIT = 6;
 
-/*
-    The turns a repeat takes, for drawing on a calendar. Chained through the same
-    function the sweep uses rather than stepping the interval here, so a date on the
-    calendar is one the sweep would actually make. Runs short, or empty, once the
-    series reaches past the two years anything here goes to.
-
-    Each turn is read from two days past the one before it, which is the earliest the
-    sweep can fire: it only looks once a day has been and gone, and asks for dates from
-    its own tomorrow. A plan with no day yet has nothing to count from, and draws nothing.
-*/
 export function repeatSeries(plan: RepeatSource): PlanShape[] {
     const out: PlanShape[] = [];
     if (!plan.repeatWeeks) return out;
@@ -118,7 +79,6 @@ export function repeatSeries(plan: RepeatSource): PlanShape[] {
     return out;
 }
 
-//Days in a range, or just the ones on the allowed weekdays when the plan is pinned
 export function countDays(start: string, end: string, allowedWeekdays?: number[] | null): number {
     const a = new Date(`${start}T00:00:00`);
     const b = new Date(`${end}T00:00:00`);
@@ -126,7 +86,7 @@ export function countDays(start: string, end: string, allowedWeekdays?: number[]
     if (span < 1) return 0;
     if (!allowedWeekdays || allowedWeekdays.length === 0) return span;
 
-    //Step a day at a time with setDate so daylight saving cannot drift the weekday
+    //setDate, since adding 24 hours drifts the weekday when the clocks change
     let n = 0;
     const d = new Date(a);
     for (let i = 0; i < span; i++) {

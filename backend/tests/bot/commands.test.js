@@ -7,7 +7,6 @@ vi.mock('../../src/db/guilds.js', async (real) => ({
     ...(await real()),
     getGuildConfig: vi.fn(async () => ({ setupComplete: true, plannerRoleId: 'r1' }))
 }));
-//What /mylink finds for whoever runs it, set per case
 const theirs = vi.hoisted(() => ({ plans: [], prefs: {} }));
 vi.mock('../../src/db/plans/index.js', async (real) => ({
     ...(await real()),
@@ -22,14 +21,12 @@ const { getLivePlansForUser } = await import('../../src/db/plans/index.js');
 const { todayIn } = await import('../../src/lib/zones.js');
 const { shiftDate } = await import('../../src/lib/dates.js');
 
-//Wires the real dispatch to a client that only collects its listeners
 function fakeClient() {
     const listeners = {};
     attachEvents({ once: () => {}, on: (name, fn) => (listeners[name] = fn) });
     return listeners;
 }
 
-//Run by someone with no role at all, in the thread of the one plan there is
 function slash(commandName, over = {}) {
     return {
         commandName,
@@ -49,7 +46,6 @@ function slash(commandName, over = {}) {
 }
 
 describe('running the renamed commands', () => {
-    //The pinned intro offers it to anyone on the plan, and the page turns away anyone who is not
     it('answers /overview with a button to the plan overview, planner role or not', async () => {
         const { interactionCreate } = fakeClient();
         const interaction = slash('overview');
@@ -71,10 +67,6 @@ describe('running the renamed commands', () => {
     });
 });
 
-/*
-    /mylink. Bo is on three plans here: one still to answer, one with its day set, and one
-    Bo runs where everyone has answered. Each comes as a button saying what is next.
-*/
 describe('/mylink', () => {
     const ahead = (days) => shiftDate(todayIn('Europe/London'), days);
     const live = (planId, name, over = {}) => ({
@@ -111,7 +103,6 @@ describe('/mylink', () => {
             ["Bowling: Say if you're coming", overviewUrl('p2')],
             ['Picnic: Pick the day', overviewUrl('p3')]
         ]);
-        //A day back, since a day has passed on the server's clock, not on this machine's
         expect(getLivePlansForUser).toHaveBeenCalledWith('g1', 'bo', expect.stringMatching(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/));
     });
 
@@ -124,7 +115,6 @@ describe('/mylink', () => {
         expect(buttons(await run()).map(([label]) => label)).toEqual(['Mine: Overview']);
     });
 
-    //Nothing is left to answer on either, so one sends whoever runs it to ask again and the other only says it is waiting
     it('sends whoever runs a plan whose dates have gone to ask about new ones, and has a guest wait', async () => {
         const gone = { dateRange: { start: ahead(-14), end: ahead(-10) } };
         theirs.plans = [live('p1', 'Cinema', gone), live('p2', 'Picnic', { ...gone, hostIds: ['bo'] })];
@@ -135,7 +125,6 @@ describe('/mylink', () => {
         ]);
     });
 
-    //Thirty days on it is under Past plans, so it is not listed as still on here
     it('leaves out a plan that never got a day', async () => {
         theirs.plans = [live('p1', 'Cinema', { dateRange: { start: ahead(-40), end: ahead(-31) } }), live('p2', 'Picnic')];
         expect(buttons(await run()).map(([label]) => label)).toEqual(["Picnic: Say if you're in"]);
@@ -148,7 +137,6 @@ describe('/mylink', () => {
         expect(reply.components).toBeUndefined();
     });
 
-    //A name can run to 90 characters and a label stops at 80, so the name is what gives
     it('keeps what is next on the button however long the name is', async () => {
         theirs.plans = [live('p1', 'x'.repeat(90), { participants: [{ userId: 'bo', in: true, sentBack: { byName: 'Ali' } }] })];
         const [[label]] = buttons(await run());
@@ -156,7 +144,6 @@ describe('/mylink', () => {
         expect(label.endsWith('...: Go over your dates again')).toBe(true);
     });
 
-    //Five rows of five is all one message holds
     it('says how many did not fit rather than dropping them quietly', async () => {
         theirs.plans = Array.from({ length: 27 }, (_, i) => live(`p${i}`, `Plan ${i}`));
         const reply = await run();

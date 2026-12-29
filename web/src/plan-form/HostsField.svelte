@@ -3,15 +3,10 @@
     import type { Member } from '../site/types.js';
     import MemberPicker from './MemberPicker.svelte';
 
-    /*
-        Who runs the plan besides whoever is filling the form in. Folded, since most plans are
-        run by whoever made them and nobody else, and the label says who while it is shut.
-    */
     let { members, hostIds = $bindable([]), open = $bindable(false), locked = [] }: {
         members: Member[];
         hostIds?: string[];
         open?: boolean;
-        //Anyone who cannot be taken off
         locked?: string[];
     } = $props();
 

@@ -24,7 +24,6 @@ describe('the overview', () => {
         });
     });
 
-    //Bo's day comes off My calendar with no answer date, so it is not an answer yet
     it('counts only people who are in, on the days their answer reaches', async () => {
         getAvailabilityForUsersInRange.mockResolvedValueOnce([
             { userId: 'ann', date: ahead(3), hours: [] },
@@ -61,10 +60,6 @@ describe('the overview', () => {
     });
 });
 
-/*
-    The same route for a guest. They see where everyone stands, and none of what a host
-    works from: reasons, calls made on the board, who moved whom, whose DMs are closed.
-*/
 describe('what a guest is shown on the overview', () => {
     const named = {
         ...asMember,
@@ -129,7 +124,6 @@ describe('what a guest is shown on the overview', () => {
         expect(by.ann).toMatchObject({ standing: 'no-dates', sentBack: null, dmsClosed: false, updatedAt: null, coveredUntil: null });
         expect(body.history[0]).toMatchObject({ type: 'voided', byName: 'Ali' });
         expect(body.history[0]).not.toHaveProperty('reason');
-        //Never asked for, so the answer queued above is still there for the host below
         expect(getLastUpdated).not.toHaveBeenCalled();
 
         session.user = planner;
@@ -140,7 +134,6 @@ describe('what a guest is shown on the overview', () => {
         expect(full.role).toBe('host');
     });
 
-    //Their column on the board is the call, and whether it was their own answer is the host's business
     it('folds a call made on the board into where the person stands', async () => {
         on({
             status: 'closed',
@@ -172,7 +165,6 @@ describe('what a guest is shown on the overview', () => {
             expect(body).not.toHaveProperty('unansweredCounts');
         });
 
-        //People on those answered expecting only the planner to see
         it('come as counts, with no names, on a plan from before', async () => {
             const body = await read();
 
@@ -182,7 +174,6 @@ describe('what a guest is shown on the overview', () => {
                 [ahead(4)]: [{ userId: 'free0', hours: [] }]
             });
             expect(body.participants.map((p) => p.unanswered)).toEqual([[], [], []]);
-            //Ann was sent back, so every day is still hers to answer, bar the two she shows as free on
             expect(Object.keys(body.unansweredCounts)).toHaveLength(12);
             expect(body.unansweredCounts[ahead(1)]).toBe(1);
             expect(body.unansweredCounts).not.toHaveProperty(ahead(3));

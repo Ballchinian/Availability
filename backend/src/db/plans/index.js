@@ -1,5 +1,3 @@
-//Everything kept about plans, a file a concern. Everything outside this folder comes in through here.
-
 export { getPlan, getPlanByThread, getOpenPlansForUser, getCollectingPlansForUser, getActivePlansForUser, getLivePlansForUser, getFinishedPlansForUser } from './find.js';
 export { createPlan, deletePlan, deletePlansForGuild, deletePlansUnderChannel } from './create.js';
 export { addPlanEvent } from './history.js';

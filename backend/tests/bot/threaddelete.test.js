@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    Deleting a plan's thread by hand. Everyone holding a DM card is left with a line saying
-    the plan went, and no buttons, rather than an invite that answers into nothing.
-*/
-
 const edits = [];
 const fetched = [];
 
@@ -48,7 +43,6 @@ beforeEach(() => {
         participants: [
             { userId: 'ali', cardMessageId: 'm1' },
             { userId: 'bo', cardMessageId: 'm2' },
-            //Never got a card, so there is nothing of theirs to rewrite
             { userId: 'cass', cardMessageId: null }
         ]
     };

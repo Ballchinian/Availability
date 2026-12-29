@@ -1,4 +1,3 @@
-/* Availability prompts */
 .prompt {
     margin-top: 14px;
     padding: 10px 14px;
@@ -12,12 +11,10 @@
     color: var(--good);
 }
 
-/* A prompt built of more than one line, so its parts stack without pushing the box open */
 .prompt > p {
     margin: 0;
 }
 
-/* Count me in and Not for me, and the buttons under the reason box */
 .answer {
     display: flex;
     align-items: center;
@@ -30,7 +27,7 @@
     margin-top: 0;
 }
 
-/* Muted drops under 4.5:1 on a prompt's tint, which the reason box sits on before anyone is in */
+/*WCAG 1.4.3: muted is under 4.5:1 on a prompt's tint*/
 .prompt .muted,
 .prompt .field > label {
     color: inherit;

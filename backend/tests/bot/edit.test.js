@@ -1,14 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 
-/*
-    What one save on the edit form sends, over a Discord that records every thread post,
-    DM, card rewrite and card taken down. Ali runs the plan. Bo and Cy are on it and each
-    holds a card, and Di is in the server and not on it.
-*/
-
 const posts = [];
 const dms = [];
-//Cards edited where they sit, and cards taken down, by person
 const rewritten = [];
 const deleted = [];
 const joined = [];
@@ -104,11 +97,10 @@ const plan = (over = {}) => ({
     ...over
 });
 
-//The save as the route hands it over: the plan before, what moved, and whoHears's answer
 const announce = (before, after, extra = {}) =>
     announceEdit(after, cfg, { before, changes: diffPlan(before, after), actorName: 'Ali', ...extra });
 
-//Before the plan's window opens, since a window that has passed counts as everyone having answered
+//Before the plan's window opens, since a window that has passed counts as answered by everyone
 beforeAll(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-20T12:00:00Z') }));
 afterAll(() => vi.useRealTimers());
 
@@ -119,7 +111,6 @@ beforeEach(() => {
 });
 
 describe('a rename', () => {
-    //Pathway 13
     it('is posted in the thread under the old name, DMs nobody, and rewrites every card', async () => {
         await announce(plan(), plan({ name: 'Quiz night' }));
         expect(posts.map((p) => p.content)).toEqual(['**CHANGED**\n\nAli changed **Board games**:\n- now called **Quiz night**']);
@@ -188,7 +179,6 @@ describe('who is on it', () => {
         expect(left).toEqual([]);
     });
 
-    //Pathway 14
     it('sends someone added the invitation and nobody else anything', async () => {
         const added = plan({ participants: [...plan().participants, { userId: 'di', in: null, invited: true }] });
         await announce(plan(), added);

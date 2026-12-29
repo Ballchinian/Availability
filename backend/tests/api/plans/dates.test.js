@@ -12,7 +12,7 @@ describe('times and days on the plan clock', () => {
         expect(db.setPlanChosen).not.toHaveBeenCalled();
     });
 
-    //1pm UTC on the 26th, which is the 27th in Auckland and still the 26th nearly everywhere else
+    //1pm UTC on the 26th is already the 27th in Auckland
     it('reads today as the date where the server is when the day is picked off the grid', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-09-26T13:00:00Z'));
@@ -37,7 +37,6 @@ describe('times and days on the plan clock', () => {
 describe('saving dates on the plan page', () => {
     beforeEach(() => (session.user = guest));
 
-    //What answers every other plan over the same days, pinned weekdays and all
     it('records the plan window as answered', async () => {
         plans.set('ab12cd34ef', plan({ allowedWeekdays: [0, 6] }));
         db.confirmParticipant.mockResolvedValueOnce(plans.get('ab12cd34ef'));
@@ -58,7 +57,6 @@ describe('saving dates on the plan page', () => {
         expect(setCoveredUntil).toHaveBeenLastCalledWith('guest', null);
     });
 
-    //A page from before the field sends none, and must not wipe the one they have
     it('leaves it alone when the save says nothing about it', async () => {
         db.confirmParticipant.mockResolvedValueOnce(plans.get('ab12cd34ef'));
         await post('/ab12cd34ef/availability', { days: [], sureUntil: ahead(30), autoConfirm: true });
@@ -75,7 +73,6 @@ describe('saving dates on the plan page', () => {
         expect(body.answers).toEqual([{ planId: 'zz98yx76wv', name: 'Pub quiz' }]);
     });
 
-    //Every card they hold says how much is left, and a plan it finished may now be all in
     it('brings this plan and every other one they are finding a day for up to date', async () => {
         db.getCollectingPlansForUser.mockResolvedValueOnce([plans.get('ab12cd34ef'), plan({ planId: 'zz98yx76wv' })]);
         db.confirmParticipant.mockResolvedValueOnce(plans.get('ab12cd34ef'));

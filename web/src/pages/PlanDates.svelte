@@ -1,7 +1,6 @@
 <script module lang="ts">
     import type { PlanScreen } from '../site/types.js';
 
-    //A plan with its day set has no dates left to ask for, and its overview is where someone says if they're coming
     export function belongsOnOverview(screen: PlanScreen): boolean {
         return screen.plan.status === 'closed';
     }
@@ -30,53 +29,39 @@
     let data = $state<PlanScreen | null>(null);
     let loadError = $state('');
 
-    //Logged out, the name is all the link gives away
     let publicName = $state('');
     let missing = $state(false);
     const planName = $derived(data?.plan.name || publicName);
 
     let selection = $state<Record<string, number[]>>({});
-    //The grid as it last stood on the server, so a close can tell whether anything moved
     let savedKey = $state('');
     let submitting = $state(false);
     let saved = $state<SavedForPlan | null>(null);
     let saveError = $state('');
     let saveLine = $state<Status>();
 
-    //The one date across every plan they are in, so the page takes the same ends as My calendar
     let coveredUntil = $state('');
 
-    //Count me in or Not for me, and the reason box the second one opens
     let answering = $state(false);
     let answerError = $state('');
     let outArmed = $state(false);
     let reason = $state('');
-    //Who heard about a Not for me just now, which a reload has no way of knowing
     let outTold = $state<LeftPlan | null>(null);
 
     const unsaved = $derived(selectionKey(selection) !== savedKey);
     guardUnsaved(() => unsaved);
 
-    /*
-        One question for the whole clock note, asked of the clock the reader is on rather
-        than the one the server last wrote down. Those two can differ for a day after
-        somebody travels, and each half of the note used to ask a different one, so the
-        explanation could turn up on its own with nothing above it to explain.
-    */
     const mine = browserZone();
     const clocksDiffer = $derived(Boolean(data && mine && !clocksAgree(data.plan.timeZone, mine)));
 
     const todayIso = isoFromNow(0, 'day');
     const maxDate = isoFromNow(2, 'year');
 
-    //Which weekdays this plan asks about, null when it wants the whole range
     const allowedWeekdays = $derived<number[] | null>(data?.plan.allowedWeekdays ?? null);
 
-    //Only days the plan still asks about count towards the tally and the total, the same days the grid leaves open
     const freeCount = $derived(Object.keys(selection).filter((d) => d >= todayIso && isWeekdayAllowed(d, allowedWeekdays)).length);
     const totalDays = $derived(data ? countDays(data.plan.start > todayIso ? data.plan.start : todayIso, data.plan.end, allowedWeekdays) : 0);
 
-    //Read the way the backend reads a participant from before the question, for a backend from before it too
     const joined = $derived(data ? (data.in !== undefined ? data.in : data.confirmed ? true : null) : null);
 
     onMount(async () => {
@@ -92,7 +77,6 @@
         }
         try {
             const screen = await api<PlanScreen>(`/plans/${params.planId}`);
-            //Replaced rather than pushed, so Back does not land here and bounce straight on again
             if (belongsOnOverview(screen)) return replace(`/plan/${params.planId}/overview`);
             data = screen;
             const obj: Record<string, number[]> = {};
@@ -111,7 +95,6 @@
         saved = null;
         submitting = true;
         try {
-            //Send only the days this plan asks about, the rest are locked in the grid anyway
             const days = Object.entries(selection)
                 .filter(([date]) => isWeekdayAllowed(date, allowedWeekdays))
                 .map(([date, hours]) => ({ date, hours }));
@@ -128,7 +111,6 @@
         submitting = false;
     }
 
-    //The button goes once pressed, so the date it cleared takes focus
     function clearCovered() {
         coveredUntil = '';
         refocus(() => document.getElementById('covered'));
@@ -147,7 +129,6 @@
         refocus(() => outButton);
     }
 
-    //The buttons go with the answer, so the line saying where they now stand takes focus
     async function answer(value: boolean) {
         answerError = '';
         answering = true;
@@ -200,8 +181,6 @@
 {/snippet}
 
 <section class="screen">
-    <!--The plan's name, since the other availability page is this one's twin and the
-        heading was the one place they had nothing to tell them apart-->
     <h1>{planName || 'Your dates'}</h1>
 
     {#if loading}
@@ -270,8 +249,6 @@
 
             <p class="muted small">These are your days for every plan, not just this one. <a href="#/availability">Open your calendar</a>.</p>
 
-            <!--Pinned to the bottom while the grid runs on above it, so the count, the button
-                and whatever the last save said are all in reach of a two year page-->
             <div class="actionbar" {@attach measureBar}>
                 <div class="bar-row">
                     <p class="status">{freeCount} of {totalDays} day{totalDays === 1 ? '' : 's'} marked free.</p>

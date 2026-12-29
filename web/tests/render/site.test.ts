@@ -6,7 +6,6 @@ import Status, { invalidIf } from '../../src/site/Status.svelte';
 import RangeField from '../../src/plan-form/RangeField.svelte';
 import { listNames } from '../../src/site/format.js';
 
-//The clock the device is on, which is all ClockNote asks the browser
 const device = vi.hoisted(() => ({ zone: 'America/New_York' }));
 vi.mock('../../src/calendar/zone.js', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../src/calendar/zone.js')>()),
@@ -29,7 +28,7 @@ describe('the clock note', () => {
         expect(draw({ date: '2026-09-12', time: '23:30' })).toContain('7:30am on Sun 13 Sep 2026');
     });
 
-    //Reykjavik stays on GMT all year, so it agrees with London in January and not in July
+    //Reykjavik is on GMT all year, so it matches London in January and not in July
     it('asks the two clocks about the day itself', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-01-15T12:00:00Z'));

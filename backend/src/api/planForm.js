@@ -3,17 +3,6 @@ import { MAX_PARTICIPANTS } from '../lib/limits.js';
 
 const SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
-/*
-    The plan the create form and the edit form both send: a name, what it is about,
-    either the day itself (announce) or a window to ask about, who comes, who else runs
-    it and whether it comes round again. Answers { error } with the line to show, or
-    { form } with everything checked that can be without asking Discord who is in the
-    server. Each route asks that of the people it has not already got.
-
-    today is the date on the plan's clock. plan is the one being edited, whose day or
-    window can stay where it is after it has gone: a host renaming a plan whose dates
-    have passed is not asking about new ones.
-*/
 export function readPlanForm(body, { today, plan = null }) {
     const { name, description, start, end, participantIds, hostIds, announce, date, time, allowedWeekdays, repeatWeeks } = body || {};
     const bad = (error) => ({ error });
@@ -29,7 +18,6 @@ export function readPlanForm(body, { today, plan = null }) {
     if (participantIds.length > MAX_PARTICIPANTS) {
         return bad(`That is more than ${MAX_PARTICIPANTS} people, which is more than a plan can hold.`);
     }
-    //Whoever else runs it. Nobody is the usual answer, and the cap is the guest list's, for the same lookups.
     const picked = Array.isArray(hostIds) ? hostIds : [];
     if (picked.length > MAX_PARTICIPANTS) return bad(`That is more than ${MAX_PARTICIPANTS} people to run one plan.`);
 
@@ -52,14 +40,12 @@ export function readPlanForm(body, { today, plan = null }) {
     const rangeError = plan ? windowError(start, end, today, plan.dateRange) : checkRange(start, end, today);
     if (rangeError) return bad(rangeError);
     const weekdays = cleanWeekdays(allowedWeekdays);
-    //A restriction that leaves no day inside the range would ask for nothing
     if (weekdays && !allowedDaysInRange(start, end, weekdays).length) {
         return bad('None of the days you allowed fall inside that date range.');
     }
     return { form: { ...form, set: false, window: { start, end }, allowedWeekdays: weekdays } };
 }
 
-//A running plan's window can reach back to today, unlike a new one's, and can be left where it was however long ago that was
 function windowError(start, end, today, was) {
     if (!SHAPE.test(start || '') || !SHAPE.test(end || '')) return 'Pick a valid start and end date.';
     if (start === was.start && end === was.end) return null;

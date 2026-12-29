@@ -1,13 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { today, shiftDate, formatDate } from '../../src/lib/dates.js';
 
-/*
-    The buttons on a DM. Each press has to be answered inside Discord's three seconds, so
-    anything that can wait, like a DM to whoever runs the plan, goes after the answer. The
-    offer to mark the day busy rides on the same card as the answer rather than arriving as
-    a message of its own.
-*/
-
 const order = [];
 const dms = [];
 
@@ -149,7 +142,6 @@ describe("saying I'm coming from a DM", () => {
 });
 
 describe('the offer under the card', () => {
-    //The plan has moved on since, which is exactly what the date on the button is for
     const offered = '2026-10-10';
     beforeEach(() => (store.plan = setPlan({ vote: 'yes' })));
 
@@ -184,7 +176,6 @@ describe('the offer under the card', () => {
         expect(ids(click.update.mock.calls[0][0]).at(-2)).toBe(`block|yes|ab12cd34ef|${offered}`);
     });
 
-    //Worded "Yes, keep it free" for marking the day busy, so a press on one could mean either
     it('writes nothing for an offer from before the buttons were dated', async () => {
         const click = press('block|yes|ab12cd34ef');
         await handleBlockDay(click);
@@ -239,7 +230,6 @@ describe('count me in and not for me', () => {
         expect(db.addPlanEvent).toHaveBeenCalledWith('ab12cd34ef', expect.objectContaining({ type: 'left', by: 'bo' }));
     });
 
-    //A card from before the question still carries Drop out, and a box opened from it can still come back
     it('takes an old drop out as not for me', async () => {
         store.plan = collecting([bo(), planner]);
         store.after = collecting([bo({ in: false }), planner]);
@@ -261,7 +251,6 @@ describe('count me in and not for me', () => {
         expect(ids(answer(click))).toEqual(['vote|yes|ab12cd34ef|r0', 'vote|no|ab12cd34ef|r0']);
     });
 
-    //Dropping out used to take people off the plan, so its undo puts them back on first
     it('puts someone an old drop out took off back on, and counts them in', async () => {
         store.plan = collecting([planner]);
         store.after = collecting([bo({ in: true }), planner]);

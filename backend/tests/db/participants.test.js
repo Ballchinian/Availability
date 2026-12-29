@@ -1,11 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    addParticipants against one plan document held in memory. Reads hand back a copy,
-    and both calls in a race read before either writes, which is the order that used to
-    put someone on twice.
-*/
-
 const store = vi.hoisted(() => ({ doc: null }));
 
 vi.mock('../../src/db/mongo.js', () => ({

@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Press, fromKeyboard, SLOP, HOLD_MS } from '../src/calendar/paint.svelte.js';
 
-/*
-    A row of ten cells standing in for the calendar's days or the picker's hours.
-    The events are bare objects, since these tests have no DOM to dispatch in.
-*/
 function grid(start: number[] = []) {
     const on = new Set(start);
     const press = new Press({
@@ -133,7 +129,6 @@ describe('a finger', () => {
         expect(lit()).toEqual([3, 5]);
     });
 
-    //Pressed near an edge, the next day can be under it before it has moved far enough to count
     it('paints the day it drifted onto before it started', () => {
         const { press, lit } = grid();
         press.down(3, finger());

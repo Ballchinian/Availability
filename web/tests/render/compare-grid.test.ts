@@ -16,10 +16,6 @@ describe('the compare grid', () => {
             }
         }).body;
 
-    /*
-        Two different things: the day the plan is on, and the day being looked at. Before this
-        the grid could only show the second, so scrolling the grid lost track of the first.
-    */
     it('is one Tab stop, on the day being looked at', () => {
         expect(stops(draw({ selectedDate: '2026-08-07' }))).toEqual([expect.stringContaining(formatLong('2026-08-07'))]);
     });
@@ -48,14 +44,12 @@ describe('the compare grid', () => {
         expect(draw({ chosenDate: null })).not.toContain('class="tick"');
     });
 
-    //The ring alone is 1.24:1 on a bright day, so the set day carries a tick in its text colour
     it('ticks the set day', () => {
         const body = draw({ chosenDate: '2026-08-05' });
         expect(body.match(/class="tick"/g)).toHaveLength(1);
         expect(body).toMatch(/class="num">5(<!--[^>]*-->)?<svg class="tick"/);
     });
 
-    //The server refuses a day before today, so the grid does not offer one
     it('draws the days before today as out', () => {
         expect(buttons(draw({ today: '2026-08-06' }))).toBe(9);
     });
@@ -70,7 +64,6 @@ describe('the compare grid', () => {
         expect(body.match(/<span class="shared"><\/span>/g)).toHaveLength(13);
     });
 
-    //Under "Everyone's days" on the compare page, straight under the h1 on the dates screen
     it('heads its months one level under wherever it sits', () => {
         expect(draw({})).toMatch(/<h3>August 2026(<!---->)?<\/h3>/);
         expect(draw({ level: 2 })).toMatch(/<h2>August 2026(<!---->)?<\/h2>/);

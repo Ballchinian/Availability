@@ -1,9 +1,3 @@
-/*
-    The row of buttons a panel ends with. Both take the same box on purpose: the accent
-    is what says which one is the action, and a primary at its own larger size sits off
-    the line beside the ghost that closes the form. Wraps rather than overflowing, since
-    two buttons and a phone do not always agree.
-*/
 .btn-row {
     display: flex;
     flex-wrap: wrap;
@@ -20,7 +14,6 @@
     font-weight: 600;
 }
 
-/* Danger zone */
 .danger {
     margin-top: 18px;
     display: flex;
@@ -29,7 +22,6 @@
     flex-wrap: wrap;
 }
 
-/* Stacked confirm body (prompt, toggles, buttons) inside a flex zone like .danger */
 .confirm {
     width: 100%;
 }
@@ -50,7 +42,6 @@
     margin-right: 6px;
 }
 
-/* Under the radio it belongs to */
 .check.sub {
     margin-left: 22px;
 }

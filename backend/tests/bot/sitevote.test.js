@@ -1,12 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { today, shiftDate } from '../../src/lib/dates.js';
 
-/*
-    What Discord hears when someone answers for a set day on the site: the same notes
-    to whoever runs the plan that the buttons on a DM set off, to every one of them.
-    Ali and Sam run this plan, and Bo and Cy are on it.
-*/
-
 const dms = [];
 vi.mock('../../src/bot/client.js', () => ({
     client: {

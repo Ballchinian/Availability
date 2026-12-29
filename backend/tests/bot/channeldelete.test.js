@@ -1,11 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    Deleting a channel that plan threads were made under. Discord may not send a thread
-    delete for each thread that goes with it, so the plans are cleared off the channel
-    delete, cards and all, the same as deleting one thread by hand.
-*/
-
 const edits = [];
 const dms = [];
 
@@ -47,7 +41,6 @@ const plan = (planId, holders) => ({
     participants: holders.map(([userId, cardMessageId]) => ({ userId, cardMessageId }))
 });
 
-//No guild on the fake channel, so the paused notice has nowhere to go but the DM
 const channel = (id) => ({ id, guildId: 'g1', guild: null });
 
 beforeEach(() => {

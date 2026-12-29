@@ -6,7 +6,6 @@ import TimePicker from '../../src/calendar/TimePicker.svelte';
 import { isoFromNow } from '../../src/calendar/calendar.js';
 import { formatLong } from '../../src/site/format.js';
 
-//Counted off today, since the grid reads the clock itself
 describe('the fill-in grid', () => {
     const draw = (selection: Record<string, number[]> = {}) =>
         render(DayGrid, { props: { start: isoFromNow(-3, 'day'), end: isoFromNow(3, 'day'), selection } }).body;
@@ -28,12 +27,10 @@ describe('the fill-in grid', () => {
         expect(body.match(/not counted as your answer/g)).toHaveLength(1);
     });
 
-    //A clock button rides on every free day, so one clock means the day gone is not drawn as free
     it('leaves a day gone out even when it was marked free', () => {
         expect(buttons(draw({ [isoFromNow(-1, 'day')]: [], [isoFromNow(1, 'day')]: [] }))).toBe(5);
     });
 
-    //Each clock as its name and the words on it, with the drawing taken out
     const clocks = (body: string) =>
         [...body.matchAll(/<button class="clock"[^>]*aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => ({
             name: m[1],
@@ -57,7 +54,6 @@ describe('the fill-in grid', () => {
         expect(clock.drawn).toBe(true);
     });
 
-    //Two years of days was up to 730 stops, and the arrows move between them instead
     it('is one Tab stop, on the first day that can be marked', () => {
         const body = draw();
         expect(stops(body)).toEqual([`<button class="day" aria-label="${formatLong(isoFromNow(0, 'day'))}"`]);
@@ -70,7 +66,6 @@ describe('the fill-in grid', () => {
         expect(inOrder[0][0]).toContain(formatLong(isoFromNow(0, 'day')));
     });
 
-    //A brush left from a last visit would quietly narrow every day marked in the next
     it('starts every visit giving new days all day, with nothing to say so', () => {
         const body = draw({ [isoFromNow(1, 'day')]: [17, 18] });
         expect(body).not.toContain('New days get');
@@ -78,7 +73,6 @@ describe('the fill-in grid', () => {
     });
 });
 
-//Drawn as it opens, since showModal and every tap after it need a browser
 describe('the hours picker', () => {
     const draw = (hours: number[]) => render(TimePicker, { props: { date: '2026-08-05', hours } }).body;
     const lit = (body: string) => (body.match(/aria-pressed="true"/g) || []).length;
@@ -96,7 +90,6 @@ describe('the hours picker', () => {
     });
 });
 
-//The same calendar people fill in, in someone's quick view, where nothing on it is theirs to change
 describe('the fill-in grid, to look at', () => {
     const day = (n: number) => isoFromNow(n, 'day');
     const body = bare(
@@ -111,7 +104,6 @@ describe('the fill-in grid, to look at', () => {
         expect(body).not.toContain('role="group"');
     });
 
-    //Whatever draws it says the days in words, since a row of bare day numbers says nothing
     it('is kept from a screen reader', () => {
         expect(body).toMatch(/<div class="grid-wrap reading" aria-hidden="true">/);
     });

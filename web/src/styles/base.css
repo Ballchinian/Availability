@@ -7,16 +7,12 @@
     --heading: #f4f5f8;
     --accent: #5865f2;
     --accent-soft: rgba(88, 101, 242, 0.15);
-    /*
-        The brand blurple is 3.5:1 as text on either background, under the 4.5:1
-        body text needs, so links get a lifted one and the fills keep the brand.
-    */
+    /*WCAG 1.4.3: the brand blurple is only 3.5:1 as text*/
     --link: #8891f5;
-    /* --border is 1.36:1, fine for a divider or a card but too faint to find a control by. This is 3.83:1 on the page and 3.47:1 on a panel */
+    /*WCAG 1.4.11: --border is only 1.36:1, too faint for the edge of a control*/
     --control-border: #70747f;
     --good: #6ee7a0;
 
-    /* The page gutter and the panel's own padding, which the sticky bar has to undo to reach its edges */
     --gutter: 24px;
     --pad: 28px;
 
@@ -38,11 +34,7 @@ body {
     min-height: 100svh;
 }
 
-/*
-    Room under whatever the keyboard brings into view, so a day with focus stops above
-    the sticky save bar rather than under it. --actionbar is the bar's height, measured
-    while one is on the page; the 8px keeps a focus ring clear of it as well.
-*/
+/*WCAG 2.4.11: keeps whatever has focus clear of the sticky save bar*/
 html {
     scroll-padding-bottom: calc(var(--actionbar, 0px) + 8px);
 }
@@ -53,17 +45,14 @@ html {
     padding: var(--gutter);
 }
 
-/* Only ever focused by the skip link, and a ring round the whole page says nothing */
 #content:focus {
     outline: none;
 }
 
-/* The same for a page's heading, focused only by a move from another page */
 #content h1:focus {
     outline: none;
 }
 
-/* Two lots of padding either side costs a phone a third of its width */
 @media (max-width: 600px) {
     :root {
         --gutter: 12px;
@@ -81,7 +70,6 @@ a {
     color: var(--link);
 }
 
-/* one global ring, since nearly every control is a restyled button the browser draws nothing useful on */
 :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -113,7 +101,6 @@ code {
     color: var(--muted);
 }
 
-/* Only ever a group of controls under a legend, so none of the box a fieldset comes with */
 fieldset {
     border: 0;
     margin: 0;
@@ -125,7 +112,6 @@ legend {
     padding: 0;
 }
 
-/* Read out but not drawn, for the parts of a page that only make sense as a picture */
 .offscreen {
     position: absolute;
     width: 1px;

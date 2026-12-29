@@ -9,14 +9,12 @@ describe('the member picker', () => {
     const members: Member[] = ['ann', 'bob', 'cat'].map((id) => ({ id, username: id, displayName: id.toUpperCase(), avatarUrl: '' }));
     const draw = (selectedIds: string[]) => render(MemberPicker, { props: { members, selectedIds } }).body;
 
-    //Which column someone is in says whether they are invited, so both say how many they hold
     it('counts both columns in words', () => {
         const body = draw(['bob']);
         expect(body).toContain('Members (2)');
         expect(body).toContain('Invited (1)');
     });
 
-    //The name alone does not say which way a press sends them
     it('names each chip for what pressing it does', () => {
         const body = draw(['bob']);
         expect(body).toContain('aria-label="Add ANN"');
@@ -24,7 +22,6 @@ describe('the member picker', () => {
         expect(body).not.toContain('title=');
     });
 
-    //The create form's second one, for who else runs the plan, where "Add" and "Invited" would say the wrong thing
     describe('given words of its own', () => {
         const body = render(MemberPicker, {
             props: {
@@ -37,7 +34,6 @@ describe('the member picker', () => {
             }
         }).body;
 
-        //Nobody hands a whole server the running of a plan
         it('has no Add all or Clear', () => {
             expect(body).not.toContain('Add all');
             expect(body).not.toContain('Clear');
@@ -45,7 +41,6 @@ describe('the member picker', () => {
         });
     });
 
-    //Whoever made a plan runs it until they say otherwise, which nobody else can say for them
     it('draws someone who stays picked as no button, with why', () => {
         const body = render(MemberPicker, { props: { members, selectedIds: ['bob', 'cat'], locked: ['bob'], lockedName: 'made the plan' } }).body;
         expect(body).not.toContain('aria-label="Remove BOB"');
@@ -78,7 +73,6 @@ describe('the review before an edit is saved', () => {
         expect(body).toContain('Taking Jo off');
     });
 
-    //The post and the line on top of each card say the same thing, so it is drawn once
     it('shows the thread post once, with everyone it reaches by DM, as Discord draws it', () => {
         expect(body).toContain('In the thread, and on top of the DM to Ann and Bo:');
         expect(body.match(/now called/g)).toHaveLength(1);

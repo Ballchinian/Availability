@@ -26,18 +26,10 @@
     text-decoration: none;
 }
 
-/*
-    The yes/no switch under the box that says which day it is. Its own gap, since with
-    nothing to say about old answers it is a bare button hard against that box.
-*/
 .confirms {
     margin-top: 12px;
 }
 
-/*
-    The attendance board on the overview. Three columns on a desktop, two on
-    a narrow screen, one on a phone, so the headings stay readable everywhere.
-*/
 .board {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -108,7 +100,6 @@
     margin-left: 4px;
 }
 
-/* Someone in a column with nothing to press, at a chip's size */
 .bstatic {
     display: block;
     padding: 6px 9px;
@@ -134,12 +125,10 @@
     font-size: 12px;
 }
 
-/* Under the move buttons rather than beside them, the column is too narrow to share a line */
 .move-row .aside {
     flex: 1 0 100%;
 }
 
-/* The people left off the invite list when the date was locked, with a way back in */
 .uninvited {
     margin-top: 10px;
 }
@@ -165,7 +154,6 @@
     color: var(--muted);
 }
 
-/* With no button to make room for, on a plan that is over */
 .uninvited li.plain {
     padding-right: 12px;
 }
@@ -176,7 +164,6 @@
     font-size: 12px;
 }
 
-/* Inline label inside a panel, smaller than a .field label */
 .lbl {
     display: block;
     margin: 10px 0 2px;
@@ -184,7 +171,6 @@
     color: var(--muted);
 }
 
-/* Free text and time inputs that live inside panels, not the .field wrapper */
 .pick-panel input[type='text'],
 .pick-panel input[type='time'] {
     background: var(--bg);

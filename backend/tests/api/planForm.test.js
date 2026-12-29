@@ -8,7 +8,6 @@ const ahead = (days) => shiftDate(TODAY, days);
 const collect = (over = {}) => ({ name: 'Pub quiz', start: ahead(1), end: ahead(14), participantIds: ['bo'], ...over });
 const announce = (over = {}) => ({ name: 'Pub quiz', announce: true, date: ahead(7), participantIds: ['bo'], ...over });
 
-//A plan already running, whose window began last week and ended yesterday
 const running = { dateRange: { start: ahead(-7), end: ahead(-1) }, chosenDate: null };
 
 const read = (body, plan = null) => readPlanForm(body, { today: TODAY, plan });
@@ -80,7 +79,6 @@ describe('a plan being edited', () => {
         expect(read(collect({ start: ahead(-7), end: ahead(-2) }), running).error).toBe('That whole range is in the past.');
     });
 
-    //Only reached on a plan whose day is today on its own clock and yesterday's somewhere else
     it('keeps the day it is already on', () => {
         expect(read(announce({ date: ahead(-1) }), { ...running, chosenDate: ahead(-1) }).form.date).toBe(ahead(-1));
     });

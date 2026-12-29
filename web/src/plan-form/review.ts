@@ -1,11 +1,6 @@
 import { formatDate, formatDay, formatTime, describeWeekdays, describeRepeat, listNames } from '../site/format.js';
 import type { EditChange, EditPreview } from '../site/types.js';
 
-/*
-    What the edit form's review step says. Built from what the edit route's preview hands
-    back, so the lines here describe the save the route will actually make.
-*/
-
 const whenOf = (date: string, time: string | null) => `${formatDate(date)}${time ? ` at ${formatTime(time)}` : ''}`;
 
 function windowOf(change: { start: string; end: string; allowedWeekdays: number[] | null }): string {
@@ -13,19 +8,16 @@ function windowOf(change: { start: string; end: string; allowedWeekdays: number[
     return `${formatDate(change.start)} to ${formatDate(change.end)}${days ? `, ${days} only` : ''}`;
 }
 
-//A few names, then how many more, for everyone one message goes to
 export function someNames(names: string[], show = 3): string {
     if (names.length <= show + 1) return listNames(names);
     return `${names.slice(0, show).join(', ')} and ${names.length - show} others`;
 }
 
-//Of the people the plan waits on, how many have nothing left to do and how many it asks
 function counts({ settled, asked }: Pick<EditPreview, 'settled' | 'asked'>): string {
     const bits = [settled ? `${settled} already answered` : '', asked ? `${asked} will be asked` : ''].filter(Boolean);
     return bits.length ? `: ${bits.join(', ')}` : '';
 }
 
-//One change as a line of the review
 export function reviewLine(change: EditChange, preview: Pick<EditPreview, 'settled' | 'asked'>): string {
     switch (change.type) {
         case 'name':
@@ -57,7 +49,6 @@ export function reviewLine(change: EditChange, preview: Pick<EditPreview, 'settl
     }
 }
 
-//The save button, named for the biggest thing it does
 export function saveLabel(changes: EditChange[]): string {
     for (const change of changes) {
         if (change.type === 'set') return `Save and set it for ${formatDay(change.date)}`;
@@ -75,10 +66,6 @@ const WHY: Record<string, string> = {
     days: 'they now have days to fill in'
 };
 
-/*
-    Who a quiet save still reaches, which is what Save quietly is described by. The
-    people it leaves out are only counted: their DM is corrected where it sits.
-*/
 export function quietLine(preview: EditPreview): string {
     const toOf = (kind: string) => {
         const to = preview.messages.find((m) => m.kind === kind)?.to;
@@ -101,7 +88,6 @@ export function quietLine(preview: EditPreview): string {
 export type Part = { text: string; bold: boolean };
 export type Block = { line: Part[] } | { list: Part[][] };
 
-//A line of the bot's own text in pieces, with its **bold** marked, so the page can draw it the way Discord will
 export function boldParts(line: string): Part[] {
     return line
         .split(/\*\*(.+?)\*\*/)
@@ -109,7 +95,6 @@ export function boldParts(line: string): Part[] {
         .filter((part) => part.text);
 }
 
-//The bot's text as Discord draws it: a paragraph a line, with a run of lines starting "- " as one list
 export function discordBlocks(text: string): Block[] {
     const blocks: Block[] = [];
     for (const line of text.split('\n').filter(Boolean)) {

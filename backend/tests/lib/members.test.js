@@ -1,12 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { realMembers } from '../../src/lib/members.js';
 
-/*
-    A guild that answers member lookups the way discord.js does: a cache hit is
-    synchronous, a miss is a fetch that either resolves or throws. Fetches can be
-    made to finish in an order of their own, which is the case the index write in
-    realMembers exists for.
-*/
 const member = (id, bot = false) => ({ id, user: { bot } });
 
 function fakeGuild({ cached = [], remote = [], slow = () => 0 } = {}) {
@@ -43,7 +37,6 @@ describe('realMembers', () => {
         expect(await realMembers(guild, ['a', 'bot', 'gone', 'c'])).toEqual(['a', 'c']);
     });
 
-    //The guest list order is the one the picker was dragged into, so it has to survive the fan out
     it('holds the order it was given however the fetches land', async () => {
         const order = ['a', 'b', 'c', 'd', 'e'];
         const guild = fakeGuild({

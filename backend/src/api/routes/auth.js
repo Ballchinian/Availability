@@ -7,30 +7,17 @@ import { upsertUser, setUserGuilds, revokeSessions } from '../../db/users.js';
 import { computeUserGuilds } from '../../bot/cleanup.js';
 import { ipLimit } from '../../lib/iplimit.js';
 
-/*
-    The login routes. /login bounces the person to Discord, /callback is where
-    Discord sends them back with a code we trade for their identity. We guard the
-    round trip with a state value tied to a short lived cookie so someone cannot
-    forge the callback.
-*/
-
 const router = Router();
 
 const STATE_COOKIE = 'oauth_state';
 const stateSecure = config.baseUrl.startsWith('https');
 
-/*
-    One allowance across both halves, since a real login spends two of it. Loose
-    enough that a whole server signing in at once never notices, tight enough that
-    nobody can sit there driving token exchanges against Discord on our client id.
-*/
 const limitLogin = ipLimit({
     limit: 60,
     windowMs: 10 * 60 * 1000,
     message: 'That is a lot of login attempts from one place. Give it ten minutes and try again.'
 });
 
-//Pack the random nonce and where to land afterwards into the state value
 function makeState(returnTo) {
     const nonce = crypto.randomBytes(16).toString('hex');
     const state = Buffer.from(JSON.stringify({ n: nonce, r: returnTo })).toString('base64url');
@@ -45,7 +32,6 @@ function parseState(state) {
     }
 }
 
-//Only ever send people back to a local path, never an arbitrary url
 function safePath(p) {
     return typeof p === 'string' && p.startsWith('/') ? p : '/';
 }
@@ -71,11 +57,6 @@ router.get('/callback', limitLogin, async (req, res) => {
         const tokens = await exchangeCode(code);
         const user = await fetchDiscordUser(tokens.access_token);
 
-        /*
-            Cache their profile, but do not fail the login if the database
-            hiccups. A session signed with a guessed version outlives the outage
-            only if the guess was right, which is the safe way for it to fail.
-        */
         let tokenVersion = 0;
         try {
             const row = await upsertUser(user);
@@ -97,7 +78,6 @@ router.post('/logout', async (req, res) => {
     const user = getSessionUser(req);
     clearSession(res);
 
-    //Clearing the cookie only asks the browser nicely, so retire the token itself as well
     if (user) {
         try {
             await revokeSessions(user.id);
@@ -109,7 +89,6 @@ router.post('/logout', async (req, res) => {
     res.json({ ok: true });
 });
 
-//Who is logged in right now, or null
 router.get('/me', async (req, res) => {
     res.json({ user: await loadSessionUser(req) });
 });

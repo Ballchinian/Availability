@@ -1,4 +1,3 @@
-/* The quick view. One 258px month with the card's padding and border, or two side by side with the 22px between them */
 .person-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -17,7 +16,6 @@
     background: rgba(0, 0, 0, 0.55);
 }
 
-/* The padding lives in here, the same as the time picker's */
 .person-body {
     padding: 18px;
 }
@@ -64,7 +62,6 @@
     stroke-linecap: round;
 }
 
-/* Time picker. A native dialog, so the centring and the backdrop come from the browser */
 .time-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -79,7 +76,7 @@
     background: rgba(0, 0, 0, 0.55);
 }
 
-/* The padding lives in here, so a click on the card's edge is not read as a click on the backdrop */
+/*Padding on the card itself would make a click on its edge read as one on the backdrop*/
 .time-body {
     padding: 18px;
 }

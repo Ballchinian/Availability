@@ -6,9 +6,6 @@ import DayCompare from '../../src/overview/DayCompare.svelte';
 import type { Participant } from '../../src/site/types.js';
 import type { FreePerson } from '../../src/overview/overlap.js';
 
-/*
-    The grid is the only way to a date, so it has to hold up on a plan nobody has answered.
-*/
 describe('picking a day nobody has answered about', () => {
     const draw = (props: Record<string, unknown> = {}) =>
         render(PickPanel, {
@@ -19,7 +16,6 @@ describe('picking a day nobody has answered about', () => {
         expect(draw({ inCount: 0, totalParticipants: 3 })).toContain('Set it to Wed 12 Aug 2026');
     });
 
-    //Narrowing to the people who can make it is nought people here, and it is the default
     it('does not offer to narrow the invite list to nobody', () => {
         expect(draw({ inCount: 0, totalParticipants: 3 })).not.toContain('Just the people who can make it');
     });
@@ -43,11 +39,6 @@ describe('the day picked', () => {
     });
 });
 
-/*
-    The line above the set button. Quiet mode and the invite list decide who hears about a
-    date and how, and they are nowhere near each other, so what they come to together is
-    the only thing worth asserting here.
-*/
 describe('what setting a day says it will do', () => {
     const onPlan: Participant[] = ['a', 'b', 'c'].map((userId) => ({
         userId,
@@ -76,25 +67,18 @@ describe('what setting a day says it will do', () => {
         expect(draw()).toContain('Posts the yes/no in the thread, pings 3 people and DMs them the same buttons.');
     });
 
-    //The radios and the box already show who comes off, so only the people pinged are counted
     it('counts who it pings when it narrows, and no one else', () => {
         const body = draw({ inCount: 1, freeByDate: { '2026-08-12': [{ userId: 'a', hours: [] }] } });
         expect(body).toContain('pings 1 person and DMs them the same buttons.');
         expect(body).not.toContain('come off the list');
     });
 
-    //Nothing changing to the answers is what anyone expects, so it goes unsaid
     it('says only who hears when only the time or note is changing', () => {
         const body = draw({ participants: onPlan, chosen: { date: '2026-08-12', time: '', note: '' } });
         expect(body).toContain('DMs 3 people to say what changed.');
         expect(body).not.toContain('stand');
     });
 
-    /*
-        The list is not touched by an edit to the day it is already on, so the people free
-        on that day are not a narrowing. Counting them as one had it promise fewer DMs than
-        it sends.
-    */
     it('counts everyone still invited on an edit, not just whoever is free that day', () => {
         const body = draw({
             participants: onPlan,
@@ -106,7 +90,6 @@ describe('what setting a day says it will do', () => {
         expect(body).not.toContain('come off the list');
     });
 
-    //Narrowed once already, so an edit reaches the two left on the list rather than all three
     it('counts the list as it already stands when some are off it', () => {
         const body = draw({
             participants: [onPlan[0], onPlan[1], { ...onPlan[2], invited: false }],
@@ -116,10 +99,6 @@ describe('what setting a day says it will do', () => {
     });
 });
 
-/*
-    Most people who have not answered just have not got round to it, and would say yes once
-    there is a day, so narrowing keeps them unless the planner says otherwise.
-*/
 describe('keeping the people who have not answered', () => {
     const person = (userId: string, confirmed: boolean): Participant => ({
         userId,
@@ -131,7 +110,6 @@ describe('keeping the people who have not answered', () => {
         override: null,
         invited: true
     });
-    //Ann is free, Bo and Cy are not, Di and Ed never filled in
     const crowd = [person('ann', true), person('bo', true), person('cy', true), person('di', false), person('ed', false)];
     const draw = (props: Record<string, unknown> = {}) =>
         render(PickPanel, {
@@ -170,7 +148,6 @@ describe('keeping the people who have not answered', () => {
         expect(body).not.toContain("Haven't answered");
     });
 
-    //Editing the day the plan is already on never touches the list
     it('is not there on the day the plan is already on', () => {
         expect(draw({ chosen: { date: '2026-08-12', time: '', note: '' } })).not.toContain('answered this day too');
     });
@@ -179,7 +156,6 @@ describe('keeping the people who have not answered', () => {
         expect(draw({ participants: crowd.slice(0, 4), totalParticipants: 4 })).toContain("Ask the 1 who hasn't answered this day too");
     });
 
-    //Bo is in but his answer stops short of the day, and Cy said it's not for her
     it('goes by what each person has answered, and leaves anyone out off both lists', () => {
         const body = draw({
             participants: [
@@ -200,7 +176,6 @@ describe('keeping the people who have not answered', () => {
 
     it('never counts anyone out among the people pinged', () => {
         const withOut = [crowd[0], crowd[1], { ...crowd[2], in: false }];
-        //Nobody free, so nothing to narrow to and the whole list stays on
         expect(draw({ participants: withOut, totalParticipants: 3, freeByDate: {} })).toContain('pings 2 people');
         expect(draw({ participants: withOut, totalParticipants: 3, chosen: { date: '2026-08-12', time: '', note: '' } })).toContain('DMs 2 people');
     });
@@ -223,7 +198,6 @@ describe('the miss slider', () => {
             props: { planId: 'ab12cd34ef', start: '2026-08-01', end: '2026-08-14', participants: fourIn, totalParticipants: 4, timeZone: 'Europe/London', onsaved: async () => {} }
         }).body;
 
-    //A name with the value in it changes every step, and some readers say the whole label again each time
     it('says its value as the value, not in its name', () => {
         const body = draw();
         expect(body).toContain('aria-valuetext="nobody"');
@@ -231,7 +205,6 @@ describe('the miss slider', () => {
     });
 });
 
-//Picking a day on the grid leaves focus on the grid, so the panel's first line is read out from there
 describe('the line a picked day opens with', () => {
     const draw = (selectedDate: string | null) =>
         bare(

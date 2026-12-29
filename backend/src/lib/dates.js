@@ -1,21 +1,10 @@
 import { describeWeekdays as describeDays, weekdayAllowed, isoDate, maxEnd, shiftDate } from '../../../shared/dates.js';
 
-/*
-    Plain calendar date helpers. Everything is a YYYY-MM-DD string so a date is
-    just the day, no time zone baggage, and string compare works for ordering.
-    A plan can start no earlier than tomorrow and run no more than two years out.
-
-    The half the site says out loud too lives in shared/dates.js and is passed
-    straight back through here, so every import inside backend/ still comes from
-    this one file.
-*/
-
 export {
     formatDay, formatDate, formatTime, weekdayOf, weekdayAllowed, REPEAT_WEEKS, describeRepeat,
     isoDate, tomorrow, maxEnd, shiftDate, daysBetween, nextInSeries, nextPlanShape
 } from '../../../shared/dates.js';
 
-//The bot writes the days into a sentence, so no restriction has to read as something
 export function describeWeekdays(allowedWeekdays) {
     return describeDays(allowedWeekdays, 'every day');
 }
@@ -24,22 +13,15 @@ export function today() {
     return isoDate(new Date());
 }
 
-/*
-    How many days after its window ends a plan with no day stays on My plans, for whoever
-    runs it to ask about new dates. Past that it never got a day, and sits with the plans
-    that are over.
-*/
 export const LAPSE_DAYS = 30;
 
 export const BAD_TIME = 'Pick a time between 00:00 and 23:59.';
 
-//A time of day as HH:MM, null for none given, false for one that is not a time. Two digits apiece let "25:99" through.
 export function readTime(time) {
     if (time == null || time === '') return null;
     return typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : false;
 }
 
-//Returns an error string if the range is no good, or null if it is fine. now is today on the plan's clock.
 export function checkRange(start, end, now = today()) {
     const shape = /^\d{4}-\d{2}-\d{2}$/;
     if (!shape.test(start) || !shape.test(end)) return 'Pick a valid start and end date.';
@@ -49,7 +31,6 @@ export function checkRange(start, end, now = today()) {
     return null;
 }
 
-//Every day from start to end, inclusive, as YYYY-MM-DD strings
 export function eachDay(start, end) {
     const days = [];
     const d = new Date(`${start}T00:00:00`);
@@ -61,21 +42,15 @@ export function eachDay(start, end) {
     return days;
 }
 
-//The days in a range that fall on one of the allowed weekdays, as YYYY-MM-DD strings
 export function allowedDaysInRange(start, end, allowedWeekdays) {
     return eachDay(start, end).filter((d) => weekdayAllowed(d, allowedWeekdays));
 }
 
-/*
-    Tidy a weekday restriction coming off the wire into a sorted list of 0-6, or
-    null when there is no real restriction. An empty pick, junk, or every day
-    selected all collapse to null, so the plan just asks for the whole range.
-*/
 export function cleanWeekdays(input) {
     if (!Array.isArray(input)) return null;
     const set = new Set();
     for (const v of input) {
-        //Number() reads null, '' and [] as 0, which would quietly pin the plan to Sundays
+        //Number() reads null, '' and [] as 0, which is Sunday
         if (typeof v !== 'number' && typeof v !== 'string') continue;
         if (typeof v === 'string' && v.trim() === '') continue;
         const n = Number(v);

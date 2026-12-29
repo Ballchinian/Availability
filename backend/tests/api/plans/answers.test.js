@@ -47,7 +47,6 @@ describe('where someone stands on the plan page', () => {
 describe('count me in or not for me on the site', () => {
     beforeEach(() => {
         session.user = guest;
-        //Writes the answer onto the stored plan, the way the real one does
         db.setIn.mockImplementation(async (planId, userId, value, reason) => {
             const was = plans.get(planId);
             const next = { ...was, participants: was.participants.map((p) => (p.userId === userId ? { ...p, in: value, inReason: reason } : p)) };
@@ -106,10 +105,6 @@ describe('count me in or not for me on the site', () => {
     });
 });
 
-/*
-    I'm coming or Can't make it from the overview, the same answer the DM's buttons give.
-    Bo is on the day's list and has not said.
-*/
 describe('answering for a set day on the site', () => {
     const set = (bo = {}, over = {}) =>
         plans.set('ab12cd34ef', plan({ status: 'closed', chosenDate: inWindow, probeActive: true, participants: [{ userId: 'guest', ...bo }], ...over }));
@@ -139,7 +134,6 @@ describe('answering for a set day on the site', () => {
         expect(await res.json()).toEqual({ ok: true, vote: 'no', told: ['Ali'], missed: ['Sam'] });
     });
 
-    //Whoever runs the plan is only told about a no that is new
     it('passes on what they had said before', async () => {
         set({ vote: 'no' });
         queue();

@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    The real users.js and session.js over a users collection held in a Map, enough of
-    one to run the updates these use: $inc, and a pipeline of one $replaceWith.
-*/
-
 const rows = vi.hoisted(() => new Map());
 
 vi.mock('../../src/db/mongo.js', () => {

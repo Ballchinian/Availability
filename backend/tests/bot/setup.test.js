@@ -3,15 +3,6 @@ import { Collection } from 'discord.js';
 import { placeIntro, plannerRoleFor, freeRoleName, buttonLabel, announceToServer } from '../../src/bot/util.js';
 import { chooseZone, setupChanges, rerunNotice } from '../../src/bot/setup.js';
 
-/*
-    Setup used to delete the info channel and make a fresh one every run. Plan threads
-    live under that channel and a deleted plan thread clears its plan for good, so a
-    rerun to freshen a pinned message took every live plan on the server with it.
-
-    Every call is recorded in one list, and what these are really about is what is not
-    in it: no `delete:` on a channel that is still there, and no `create` beside it.
-*/
-
 const BODY = { content: 'the new intro', allowedMentions: { parse: [] } };
 
 function fakeMessage(id, log, { pinned = false, editable = true } = {}) {
@@ -63,7 +54,6 @@ function fakeGuild(present, log) {
 }
 
 describe('placeIntro', () => {
-    //The one that matters: a second /setup must not touch the channel the plans hang off
     it('keeps the channel a rerun already has and edits the intro where it sits', async () => {
         const log = [];
         const intro = fakeMessage('m1', log, { pinned: true });
@@ -75,7 +65,6 @@ describe('placeIntro', () => {
         expect(out.madeChannel).toBe(false);
         expect(out.channel.id).toBe('c1');
         expect(out.intro.content).toBe('the new intro');
-        //What setup reads to decide whether to pin again
         expect(out.intro.pinned).toBe(true);
     });
 
@@ -96,7 +85,6 @@ describe('placeIntro', () => {
         expect(out.madeChannel).toBe(true);
     });
 
-    //Somebody clearing the pin by hand should cost an intro, not a channel
     it('posts a fresh intro in the same channel when the old one is gone', async () => {
         const log = [];
         const guild = fakeGuild({ c1: fakeChannel('c1', log) }, log);
@@ -128,7 +116,6 @@ describe('placeIntro', () => {
         expect(log).toEqual(['delete:t1', 'create', 'send:c-new']);
     });
 
-    //A config carrying both is a server set up under the old scheme and again under this one
     it('leaves that thread alone once there is a channel', async () => {
         const log = [];
         const intro = fakeMessage('m1', log);
@@ -140,17 +127,11 @@ describe('placeIntro', () => {
     });
 });
 
-/*
-    The role half of the same rerun. The cache is the library's own Collection rather
-    than a Map standing in for one: these helpers reach for find() and map(), which
-    Collection adds and a Map does not have.
-*/
 function rolesOf(...roles) {
     return { roles: { cache: new Collection(roles.map((r) => [r.id, r])) } };
 }
 
 describe('plannerRoleFor', () => {
-    //The bug: the config is the only thing that knows, since a planner role can be called anything
     it('takes the saved role over an unrelated role named planner', () => {
         const guild = rolesOf({ id: 'r1', name: 'Plan Master' }, { id: 'r2', name: 'planner' });
 
@@ -160,7 +141,6 @@ describe('plannerRoleFor', () => {
         expect(out.saved).toBe(true);
     });
 
-    //A server being set up for the first time has nothing saved to go on
     it('falls back to the name when nothing is saved', () => {
         const guild = rolesOf({ id: 'r2', name: 'Planner' });
 
@@ -190,7 +170,6 @@ describe('freeRoleName', () => {
         expect(freeRoleName(rolesOf({ id: 'r1', name: 'PLANNER' }))).toBe('Plan Master');
     });
 
-    //What a third run used to collide on
     it('keeps counting rather than making a second Plan Master', () => {
         const guild = rolesOf({ id: 'r1', name: 'planner' }, { id: 'r2', name: 'Plan Master' });
         expect(freeRoleName(guild)).toBe('Plan Master 2');
@@ -206,7 +185,6 @@ describe('buttonLabel', () => {
         expect(buttonLabel('x'.repeat(80))).toHaveLength(80);
     });
 
-    //A role name is allowed 100 characters and the button was going out with all of them
     it('cuts one it will not, to exactly the limit', () => {
         const cut = buttonLabel(`Keep ${'x'.repeat(100)}`);
         expect(cut).toHaveLength(80);
@@ -214,21 +192,10 @@ describe('buttonLabel', () => {
     });
 });
 
-/*
-    The visible half. Setup's own reply is ephemeral, so a rerun that moves who can
-    plan or what the clock means used to leave nothing behind that anybody else could
-    see, the server's owner included.
-*/
-
-/*
-    The saved clock is deliberately not Europe/London, which is the deployment default
-    these run under: with the two the same, keeping the saved one and falling back to
-    the default are the same answer and the test cannot tell them apart.
-*/
+//Not Europe/London, the deployment default, or keeping it and falling back would look the same
 const SET_UP = { setupComplete: true, plannerRoleId: 'r1', timeZone: 'Asia/Tokyo', infoChannelId: 'c1' };
 
 describe('chooseZone', () => {
-    //The bug: a rerun with the option left off used to fall through to the deployment default
     it('keeps the clock the server already picked when the option is left off', () => {
         expect(chooseZone('', SET_UP)).toBe('Asia/Tokyo');
         expect(chooseZone(null, SET_UP)).toBe('Asia/Tokyo');
@@ -264,7 +231,6 @@ describe('setupChanges', () => {
         expect(line).toContain('Asia/Tokyo');
     });
 
-    //A server set up before the clock was saved at all has none, and reads as the default
     it('does not call it a change when an unset clock lands on the default', () => {
         const old = { setupComplete: true, plannerRoleId: 'r1', infoChannelId: 'c1' };
 
@@ -291,7 +257,6 @@ describe('rerunNotice', () => {
         expect(text).toContain('- Who can plan:');
     });
 
-    //Still worth saying: the fact somebody ran it is the thing being made visible
     it('still says it happened when nothing moved', () => {
         const text = rerunNotice('u1', []);
 
@@ -301,10 +266,6 @@ describe('rerunNotice', () => {
     });
 });
 
-/*
-    Shared by /setup and /timezone rather than either one's, but the fake guild it
-    wants is the one built above, so it is tested here beside it.
-*/
 describe('announceToServer', () => {
     it('posts to the info channel and says it managed', async () => {
         const log = [];
@@ -314,7 +275,6 @@ describe('announceToServer', () => {
         expect(log).toEqual(['send:c1']);
     });
 
-    //Nothing here may cost a change that has already been written to the database
     it('says it did not rather than throwing when the channel is gone', async () => {
         const log = [];
 
@@ -329,11 +289,6 @@ describe('announceToServer', () => {
         expect(await announceToServer(fakeGuild({ c1: mute }, log), 'c1', 'something moved')).toBe(false);
     });
 
-    /*
-        A config from before there was an info channel has no id to post to, and
-        channels.fetch with no id fetches every channel in the server, so this asserts
-        the lookup never happens rather than only that the answer is no.
-    */
     it('does not go looking when there is no channel saved', async () => {
         let looked = false;
         const guild = {

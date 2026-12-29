@@ -1,15 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    Who runs a plan, written against plans held in an array, with enough of Mongo's
-    matching and array operators to run what db/plans/ sends. A field that is missing
-    stays missing until something sets it, since that is what a plan from before hosts is.
-*/
-
 const rows = vi.hoisted(() => []);
 
 vi.mock('../../src/db/mongo.js', () => {
-    //A dotted key into an array reads every element's, the way 'participants.userId' does
     const at = (doc, key) => key.split('.').reduce((v, k) => (Array.isArray(v) ? v.map((x) => x?.[k]) : v?.[k]), doc);
     const matches = (doc, filter) =>
         Object.entries(filter).every(([key, want]) => {
@@ -24,7 +17,6 @@ vi.mock('../../src/db/mongo.js', () => {
             }
             return Array.isArray(have) ? have.includes(want) : have === want;
         });
-    //Sorting and capping are Mongo's own, so the chain is only walked
     const found = (filter) => {
         const cursor = {
             sort: () => cursor,
@@ -81,13 +73,11 @@ const ids = (plans) => plans.map((p) => p.planId).sort();
 
 beforeEach(() => rows.splice(0, rows.length));
 
-//My plans and Past plans, which have to find a plan for the people who run it as well as its guests
 describe('the plans someone is on', () => {
     beforeEach(() => {
         rows.push(
             plan('old'),
             plan('listed', { hostIds: ['ali', 'sam'] }),
-            //Ali made it and has since come off the list of who runs it
             plan('handed-on', { hostIds: ['sam'] }),
             plan('set', { hostIds: ['sam'], status: 'closed', chosenDate: '2026-10-10' }),
             plan('been', { hostIds: ['sam'], status: 'closed', chosenDate: '2026-09-01' }),
@@ -107,7 +97,6 @@ describe('the plans someone is on', () => {
         expect(ids(await getActivePlansForUser('ali', '2026-10-01'))).toEqual(['listed', 'old']);
     });
 
-    //What /mylink lists: one server's, for guests and whoever runs them alike
     it('finds the same plans within one server', async () => {
         rows.push(plan('elsewhere', { guildId: 'g2', hostIds: ['sam'] }));
         expect(ids(await getLivePlansForUser('g1', 'sam', '2026-10-01'))).toEqual(['handed-on', 'listed', 'set']);
@@ -121,10 +110,6 @@ describe('the plans someone is on', () => {
         expect(ids(await getFinishedPlansForUser('bo', '2026-10-01'))).toEqual(['been', 'off']);
     });
 
-    /*
-        A plan whose dates went by with no day picked. It stays on for thirty days, for
-        whoever runs it to ask about new ones, and the day after that it never got a day.
-    */
     describe('with no day and its dates gone', () => {
         beforeEach(() => {
             rows.splice(0, rows.length);
@@ -166,7 +151,6 @@ describe('someone leaving the server', () => {
         expect(hostIdsOf(stored('p1'))).toEqual(['ali']);
     });
 
-    //Left as it was, a plan with no list would go on reading as run by whoever made it
     it('leaves a plan from before hosts run by nobody when whoever made it goes', async () => {
         rows.push(plan('p1'));
         await removeUserFromGuildPlans('g1', 'ali');
@@ -211,7 +195,6 @@ describe('taking a plan on', () => {
         expect(hostsOf('p1')).toEqual(['ali', 'sam']);
     });
 
-    //Adding to no list at all would leave the plan run by the newcomer alone
     it('writes down whoever made a plan from before hosts first', async () => {
         rows.push(plan('p1'));
         await addHost('p1', 'sam');

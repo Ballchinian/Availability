@@ -1,4 +1,3 @@
-/* Calendar grid */
 .grid-wrap {
     display: flex;
     flex-wrap: wrap;
@@ -6,12 +5,10 @@
     margin-top: 16px;
 }
 
-/* Seven cells plus the gaps, wide enough that a day number and its tally both sit at a readable size */
 .cal {
     width: 258px;
 }
 
-/* h2 straight under a page's h1, h3 under a section's h2. Either way the text colour, not a heading's */
 .cal h2,
 .cal h3 {
     margin: 0 0 8px;
@@ -19,7 +16,6 @@
     color: inherit;
 }
 
-/* How full the month is in figures, since its heading colour says the same thing in a way not everyone sees */
 .cal .tally {
     color: var(--muted);
     font-size: 12px;
@@ -40,10 +36,6 @@
     padding-bottom: 2px;
 }
 
-/*
-    Every day on the fill-in grid is as tall as a day with its clock under it, so
-    marking one never moves a row that a drag is crossing.
-*/
 .days.with-clocks > * {
     height: 58px;
 }
@@ -67,14 +59,12 @@
     font-size: 13px;
     cursor: cell;
     padding: 0;
-    /* Up and down stay the page's, so a swipe across the grid scrolls it rather than marking days */
     touch-action: pan-y pinch-zoom;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
 }
 
-/* While dragging across days, make it obvious and stop text selecting */
 .grid-wrap.painting {
     cursor: crosshair;
     user-select: none;
@@ -84,14 +74,14 @@
     cursor: crosshair;
 }
 
-/* Told apart by having no edge, not by fading: as text rather than a control it gets no pass on 4.5:1 */
+/*WCAG 1.4.3: no edge rather than faded, which would take the text under 4.5:1*/
 .day.out {
     border-color: transparent;
     color: var(--muted);
     cursor: default;
 }
 
-/* 0.3 is only 3:1 off the page on the darkest fill a marked day gets, one hour kept */
+/*WCAG 1.4.11: at 0.3 this edge is only 3:1 on the darkest fill a day gets*/
 .day.free {
     color: #fff;
     border-color: rgba(255, 255, 255, 0.4);
@@ -106,13 +96,11 @@
     padding-top: 8px;
 }
 
-/* Days past the front edge of their timetable, or a plan's days their calendar does not answer yet */
 .day.is-new {
     border-style: dashed;
     border-color: var(--accent);
 }
 
-/* Above the calendar while new days take the hours a clock was last closed on */
 .brush {
     display: inline-flex;
     align-items: center;
@@ -131,17 +119,13 @@
     font-size: 12px;
 }
 
-/*
-    Days past the date their calendar stands as their answer. Still tappable. Any
-    stronger a hatch and the muted number on it drops under 4.5:1.
-*/
+/*WCAG 1.4.3: a stronger hatch takes the number under 4.5:1*/
 .day.far {
     background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(230, 180, 80, 0.1) 4px 8px);
     border-color: rgba(230, 180, 80, 0.55);
     color: var(--muted);
 }
 
-/* The answer date that sits under a calendar */
 .horizon {
     margin-top: 16px;
     padding: 12px 14px;
@@ -166,11 +150,6 @@
     font-size: 14px;
 }
 
-/*
-    The bar that follows an availability grid down the page, since a two year range is
-    twenty-four month blocks. The negative margin takes it out to the panel's edges, so
-    no part of the grid shows past its ends while it is pinned.
-*/
 .actionbar {
     position: sticky;
     bottom: 0;
@@ -181,7 +160,6 @@
     border-top: 1px solid var(--border);
 }
 
-/* The count and the button. The save's own line sits under this row rather than in it, where an empty one would still take a gap */
 .actionbar .bar-row {
     display: flex;
     align-items: center;
@@ -201,7 +179,7 @@
     margin-top: 8px;
 }
 
-/* Pinned on a screen this short it hides most of it, 72% at 400% zoom, so it stays where it is drawn */
+/*WCAG 1.4.10: pinned, the bar hides 72% of the page at 400% zoom*/
 @media (max-height: 500px) {
     .actionbar {
         position: static;
@@ -216,7 +194,7 @@
     display: block;
 }
 
-/* 24px tall, the least a target can be, and under the day rather than on its corner so neither covers the other */
+/*WCAG 2.5.8: targets at least 24 by 24 css px*/
 .clock {
     flex: none;
     height: 24px;
@@ -244,7 +222,6 @@
     stroke-linejoin: round;
 }
 
-/* A calendar to look at, in someone's quick view. A day's hours are words beside a clock, with nothing to open */
 .grid-wrap.reading .day {
     cursor: default;
 }

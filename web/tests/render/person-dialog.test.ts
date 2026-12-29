@@ -5,13 +5,8 @@ import PersonDialog, { daysOf, daysLine, daysSpoken } from '../../src/overview/P
 import type { Participant } from '../../src/site/types.js';
 import type { FreePerson } from '../../src/overview/overlap.js';
 
-/*
-    The quick view: one person's days on a plan still finding its day, read off what the
-    overview was already sent. Bo has answered the first four days and is free on two.
-*/
 describe("someone's days", () => {
     const today = '2026-08-10';
-    //Mon 10 to Sun 16 Aug 2026
     const asked = { start: '2026-08-10', end: '2026-08-16', allowedWeekdays: null };
     const bo: Participant = {
         userId: 'bo',
@@ -62,7 +57,6 @@ describe("someone's days", () => {
         it('say where their answer stops when it stops part way', () => {
             expect(daysLine(week, week.slice(4), free)).toBe('Answered up to Thu 13 Aug, with 3 days after that still to answer.');
             expect(daysLine(week, week.slice(6), free)).toBe('Answered up to Sat 15 Aug, with 1 day after that still to answer.');
-            //Nothing answered at the front, so there is no day it runs up to
             expect(daysLine(week, week.slice(0, 2), free)).toBe('2 days of the 7 still to answer.');
         });
 
@@ -76,7 +70,6 @@ describe("someone's days", () => {
         });
     });
 
-    //The calendar is hidden from a screen reader, so this is the only way one gets the days
     it('are said in words too, in runs, with the hours of a day narrowed down', () => {
         const view = daysOf(bo, freeByDate, asked, today);
         expect(daysSpoken(view.days, view.left, view.free)).toBe('Free: Tue 11 Aug, 5pm to 10pm; Wed 12 Aug. Still to answer: Fri 14 Aug to Sun 16 Aug.');
@@ -87,7 +80,6 @@ describe("someone's days", () => {
     describe('drawn', () => {
         const body = bare(render(PersonDialog, { props: { person: bo, freeByDate, asked, today, onclose: () => {} } }).body);
 
-        //Only one month to draw, so the card stays at one month's width
         it('keep the card to one month when the plan asks about one', () => {
             expect(body).not.toContain('person-card wide');
             const long = render(PersonDialog, { props: { person: bo, freeByDate, asked: { ...asked, end: '2026-09-02' }, today, onclose: () => {} } }).body;

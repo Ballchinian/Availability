@@ -7,14 +7,12 @@ import { isoFromNow } from '../../src/calendar/calendar.js';
 import { formatDate, formatLong } from '../../src/site/format.js';
 import type { ComparePlan, CompareScreen, Participant } from '../../src/site/types.js';
 
-//The clock the device is on, which is all ClockNote asks the browser
 const device = vi.hoisted(() => ({ zone: 'America/New_York' }));
 vi.mock('../../src/calendar/zone.js', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../../src/calendar/zone.js')>()),
     browserZone: () => device.zone
 }));
 
-//The line under a plan's name: what kind of plan it is, and where it has got to
 describe('the state of a plan', () => {
     const plan = (over: Partial<ComparePlan> = {}) =>
         ({ status: 'collecting', start: '2026-08-05', end: '2026-08-19', chosenDate: null, chosenTime: null, ...over }) as ComparePlan;
@@ -25,10 +23,8 @@ describe('the state of a plan', () => {
         expect(planState(plan(), '2026-08-19')).toBe('Finding a day, Wed 5 Aug 2026 to Wed 19 Aug 2026');
     });
 
-    //It is still a live plan: whoever runs it can ask about new dates
     it('says when every day it asked about has gone', () => {
         expect(planState(plan(), '2026-08-20')).toBe('The dates it asked about have passed');
-        //Weekends only, and Sun 16 is the last one before the window ends on Wed 19
         expect(planState(plan({ allowedWeekdays: [0, 6] }), '2026-08-17')).toBe('The dates it asked about have passed');
     });
 
@@ -47,11 +43,6 @@ describe('the state of a plan', () => {
     });
 });
 
-/*
-    The overview as each kind of person gets it. Whoever runs the plan gets the panels that
-    change it. A guest gets the same picture to read and nothing to press, and is shown no
-    reason even if one were sent.
-*/
 describe('a plan overview', () => {
     const ahead = (days: number) => isoFromNow(days, 'day');
     const person = (userId: string, over: Partial<Participant> = {}): Participant => ({
@@ -114,7 +105,6 @@ describe('a plan overview', () => {
         person('di', { invited: false })
     ];
     const draw = (data: CompareScreen) => {
-        //The plan's own clock, so no line about the reader's gets in the way
         device.zone = 'America/New_York';
         return bare(render(PlanOverview, { props: { planId: 'ab12cd34ef', data, onrefresh: async () => {} } }).body);
     };
@@ -126,7 +116,6 @@ describe('a plan overview', () => {
         expect(body).toContain('Run by Ali and Sam.');
     });
 
-    //Nothing offers a day that has already gone, and every day of this one has
     it('says when the dates it asked about have passed, and stops offering them to fill in', () => {
         const body = draw(screen({}, { start: ahead(-10), end: ahead(-3) }));
         expect(body).toContain('<p class="muted">The dates it asked about have passed · The server</p>');
@@ -154,14 +143,12 @@ describe('a plan overview', () => {
             expect(draw(screen({}, set))).not.toContain('Comes round again');
         });
 
-        //Nothing is made until it has a day, so there is no date to give or calendar to draw
         it('waits for a day on a plan still finding one', () => {
             const body = draw(screen({}, { repeatWeeks: 2, repeatBy: 'Ali' }));
             expect(body).toContain('Every other week, set by Ali, once it has a day.');
             expect(body).not.toContain('class="rcal"');
         });
 
-        //A repeat turned on before anyone was written down as setting it
         it('names nobody it has no name for', () => {
             expect(repeatLine({ ...screen({}, { ...set, repeatWeeks: 1 }).plan }, [])).toBe(
                 'Every week. Nothing follows this one, since the next would land past the two years anything here reaches.'
@@ -169,7 +156,6 @@ describe('a plan overview', () => {
         });
     });
 
-    //The one thing everyone came for, so it keeps the box it had
     it('puts a day still to come in the box', () => {
         expect(draw(screen({}, set))).toMatch(new RegExp(`<div class="prompt good"><p>Set for ${formatDate(ahead(4))} at 7pm · The server</p>`));
     });
@@ -199,7 +185,6 @@ describe('a plan overview', () => {
             }
         });
 
-        //The only thing a guest can press on anyone, and only on someone whose days they are sent
         it('can look at the days of anyone who is in, by their name', () => {
             const body = draw(screen(guest));
             expect(body).toMatch(/<button class="bchip" data-user="ann" aria-haspopup="dialog">ANN\s*<\/button>/);
@@ -227,7 +212,6 @@ describe('a plan overview', () => {
             expect(draw(screen({ ...guest, isPlanner: true }))).toContain('Plan another like this');
         });
 
-        //Once there is a day there are no dates left to fill in
         it('reads the board on a set day, with nobody to move and nobody listed as left off', () => {
             const body = draw(screen({ ...guest, participants: voters, you: { vote: null, invited: true } }, set));
             expect(body).toContain('<h2>Where it stands</h2>');
@@ -238,7 +222,6 @@ describe('a plan overview', () => {
             }
         });
 
-        //People on those answered expecting only the planner to see, so a day has its counts and no list under it
         it('gets the grid with nothing under a day on a plan from before guests could see days', () => {
             const day = ahead(5);
             const old = screen({
@@ -251,13 +234,11 @@ describe('a plan overview', () => {
             const body = draw(old);
             expect(body).toContain(`${formatLong(day)}: 2 of 2 free, 24h in common, 1 hasn't answered it`);
 
-            //The panel under the grid is there before a day is picked, waiting to read it out, so it is counted by its line
             const lines = (html: string) => (html.match(/role="status"/g) || []).length;
             expect(lines(body)).toBe(lines(draw({ ...old, seesDays: true })) - 1);
         });
     });
 
-    //The board is for moving other people. Their own word is given here, by guests and by whoever runs it alike.
     describe('their own answer', () => {
         it('is asked of anyone on the list of a day still to come', () => {
             expect(draw(screen({ ...guest, participants: voters }, set))).toContain('Can you make it?');
@@ -314,7 +295,6 @@ describe('a plan overview', () => {
         });
     });
 
-    //For the few minutes a deploy takes, when the answer comes from a backend that only ever answered planners
     it('reads an answer with no role in it as one for whoever runs the plan', () => {
         const { role, hosts, canTakeOn, isPlanner, seesDays, you, ...old } = screen();
         void [role, hosts, canTakeOn, isPlanner, seesDays, you];
@@ -326,7 +306,6 @@ describe('a plan overview', () => {
     });
 });
 
-//The overview's side of the buttons on a DM, for anyone on a set day's list
 describe('your own answer for a set day', () => {
     const draw = (props: Record<string, unknown> = {}) =>
         bare(render(YourAnswer, { props: { planId: 'ab12cd34ef', onanswered: async () => {}, onleft: () => {}, ...props } }).body);

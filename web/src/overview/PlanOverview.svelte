@@ -4,7 +4,6 @@
     import { describeRepeat, formatDate, formatTime } from '../site/format.js';
     import type { ComparePlan } from '../site/types.js';
 
-    //What kind of plan it is and where it has got to, the line under its name
     export function planState(plan: ComparePlan, today: string): string {
         const when = plan.chosenDate ? `${formatDate(plan.chosenDate)}${plan.chosenTime ? ` at ${formatTime(plan.chosenTime)}` : ''}` : '';
         if (plan.status === 'cancelled') return when ? `Called off. It was set for ${when}` : 'Called off';
@@ -12,7 +11,6 @@
         return plan.chosenDate! < today ? `Was on ${when}` : `Set for ${when}`;
     }
 
-    //How a plan comes round, who set it to, and when next, which is nothing to say until it has a day
     export function repeatLine(plan: ComparePlan, series: PlanShape[]): string {
         const every = describeRepeat(plan.repeatWeeks);
         const how = `${every.charAt(0).toUpperCase()}${every.slice(1)}${plan.repeatBy ? `, set by ${plan.repeatBy}` : ''}`;
@@ -39,22 +37,10 @@
     import TakeOn from './TakeOn.svelte';
     import YourAnswer from './YourAnswer.svelte';
 
-    /*
-        A plan's overview, for everyone on it. Whoever runs the plan gets the way to the
-        edit form and the few things done from here, each of which owns its own message
-        and asks for a refetch when it changes something. A guest gets the same picture to
-        read: where everyone stands, everyone's days, what has happened. Once a plan is
-        over, called off or its day been, nobody changes anything.
-
-        Everything arrives as props so a test can draw it, which the route around it,
-        loading in onMount, never can be.
-    */
     let { planId, data, onrefresh, onleft = () => {} }: {
         planId: string;
         data: CompareScreen;
-        //A quiet refetch, with no loading flash to rebuild every panel and lose what one had just said
         onrefresh: () => Promise<void>;
-        //They took themselves off the plan, so a refetch may have nothing left to show them
         onleft?: (heard: LeftPlan) => void;
     } = $props();
 
@@ -63,30 +49,22 @@
     const cancelled = $derived(data.plan.status === 'cancelled');
     const over = $derived(cancelled || Boolean(data.plan.chosenDate && data.plan.chosenDate < today));
     const collecting = $derived(data.plan.status === 'collecting');
-    //Still finding its day with every day it asked about gone, so there are none left to fill in
     const passed = $derived(collecting && datesPassed(data.plan, today));
 
-    //Where coming round takes it, the same turns the sweep would make
     const series = $derived(
         data.plan.repeatWeeks
             ? repeatSeries({ repeatWeeks: data.plan.repeatWeeks, dateRange: { start: data.plan.start, end: data.plan.end }, chosenDate: data.plan.chosenDate, chosenTime: data.plan.chosenTime })
             : []
     );
 
-    //What the plan is set for right now, null while it is still open
     const chosen = $derived(
         data.plan.chosenDate ? { date: data.plan.chosenDate, time: data.plan.chosenTime || '', note: data.plan.chosenNote || '' } : null
     );
 
-    //A day already gone is out on the grid, so it cannot be the one picked there
     let selectedDate = $state<string | null>(
         untrack(() => (data.plan.chosenDate && data.plan.chosenDate >= todayIn(data.plan.timeZone) ? data.plan.chosenDate : null))
     );
 
-    /*
-        Setting a day takes the grid away, calling the plan off takes every control, and
-        taking it on takes the button, so focus goes to the line that says what is now so.
-    */
     let stateLine = $state<HTMLElement>();
     let runLine = $state<HTMLElement>();
 
@@ -105,9 +83,6 @@
     {planState(data.plan, today)}{data.plan.guildName ? ` · ${data.plan.guildName}` : ''}
 {/snippet}
 
-<!--A day still to come is the one thing on the page everyone came for, so it gets the box.
-    A box rather than one paragraph: the clock note is a paragraph of its own that says
-    nothing at all when everyone shares a clock.-->
 {#if chosen && !over}
     <div class="prompt good" bind:this={stateLine}>
         <p>{@render state()}</p>
@@ -122,7 +97,6 @@
     <p class="muted small">{data.plan.description}</p>
 {/if}
 
-<!--Missing altogether from a backend that predates hosts, which is different from nobody being left-->
 {#if data.hosts}
     <p class="muted small" bind:this={runLine}>
         {data.hosts.length ? `Run by ${listNames(data.hosts)}.` : 'Nobody who runs this is still in the server.'}
@@ -145,8 +119,6 @@
     {#if data.youAreIn && collecting && !passed}
         <a href="#/plan/{planId}">Fill in your own dates</a>
     {/if}
-    <!--Offered on a cancelled or finished plan too, since one that fell through or has
-        already been is the likeliest to be run again-->
     {#if data.isPlanner ?? true}
         <a href="#/g/{data.plan.guildId}?like={planId}">Plan another like this</a>
     {/if}
@@ -156,7 +128,6 @@
     <p class="muted small">Deleting its thread in Discord clears it for good.</p>
 {/if}
 
-<!--For anyone on the guest list, whoever runs the plan included: the board moves people, and this is their own word-->
 {#if data.you && chosen && !over}
     <YourAnswer
         {planId}
@@ -170,16 +141,10 @@
 
 <Standing {planId} {data} {host} {over} onmoved={onrefresh} />
 
-<!--Everyone's days leads the page while the day is still open, since which day is the
-    whole question then. Once it is set this section is gone and the grid is on the edit
-    form, under the date. A cancelled plan keeps it either way, to look back at.-->
 {#if !chosen || cancelled}
     <section class="group">
         <h2>Everyone's days</h2>
 
-        <!--Drawn even with nobody in. Every day in the window is clickable whether or not
-            anyone has marked it, so the grid is the way to a date on a plan nobody has
-            answered yet, and there is no second control for setting one by hand.-->
         {#if data.confirmedCount > 0 || !cancelled}
             <DayCompare
                 {planId}
@@ -204,7 +169,6 @@
     </section>
 {/if}
 
-<!--Not on a plan that is over, which has handed its repeat on to the next one-->
 {#if data.plan.repeatWeeks && !over}
     <section class="group">
         <h2>Comes round again</h2>
@@ -213,7 +177,6 @@
     </section>
 {/if}
 
-<!--One way in to changing it, since the form holds every part of the plan and says what a save sends before it does-->
 {#if host && !over}
     <p class="edit-plan"><a class="ghost" href="#/plan/{planId}/edit">Edit plan</a></p>
 {/if}

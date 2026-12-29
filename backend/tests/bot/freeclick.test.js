@@ -1,12 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { today, shiftDate, allowedDaysInRange } from '../../src/lib/dates.js';
 
-/*
-    A click on a /free picker that was drawn before the plan's dates moved. What matters
-    is that nothing is written: the old list's unticked days would otherwise wipe days on
-    the new window that the person never saw.
-*/
-
 const store = vi.hoisted(() => ({ plan: null }));
 vi.mock('../../src/db/plans/index.js', () => ({
     getPlan: vi.fn(async () => store.plan),
@@ -48,7 +42,6 @@ function pick(customId, values = []) {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    //The window the picker was drawn with was days 1 to 14, and it has since moved to 10 to 20
     store.plan = window(10, 20);
 });
 
@@ -71,7 +64,6 @@ describe('a picker drawn before the dates moved', () => {
         expect(saved.replaceAvailabilityInRange).not.toHaveBeenCalled();
     });
 
-    //Pickers already out there when this deploys carry no days at all
     it('redraws an id from before the days were carried', async () => {
         await handleFreeComponent(pick('free|day|ab12cd34ef|0', [day(12)]));
         expect(saved.replaceAvailabilityInRange).not.toHaveBeenCalled();
@@ -122,7 +114,6 @@ describe('a picker that still matches', () => {
         expect(users.addAnswered).toHaveBeenCalledWith('bo', { start: days[0], end: days.at(-1), allowedWeekdays: [0, 6] });
     });
 
-    //A slow DM to the planner used to hold the answer up past Discord's three seconds
     it('answers the click before telling the planner', async () => {
         order.length = 0;
         const click = pick(`free|all|ab12cd34ef|${day(10)}|${day(20)}`);
@@ -133,7 +124,6 @@ describe('a picker that still matches', () => {
         expect(order).toEqual(['answered', 'planner told']);
     });
 
-    //The window it saved answers their other plans over the same days too
     it('brings every plan they are finding a day for up to date', async () => {
         await handleFreeComponent(pick(`free|all|ab12cd34ef|${day(10)}|${day(20)}`));
         expect(answersMoved).toHaveBeenCalledWith('bo', ['ab12cd34ef', 'other']);

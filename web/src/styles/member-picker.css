@@ -1,10 +1,8 @@
-/* Member picker */
 .picker {
     display: flex;
     gap: 14px;
 }
 
-/* Names in two columns are unreadable on a phone, so the picked list drops under the pool */
 @media (max-width: 600px) {
     .picker {
         flex-direction: column;
@@ -35,7 +33,6 @@
     color: var(--muted);
 }
 
-/* The search box beside it is a .field input at 100%, so without this the count is what gives */
 .col-head > span:first-child {
     white-space: nowrap;
 }
@@ -98,7 +95,6 @@
     background: var(--accent-soft);
 }
 
-/* Picked and staying picked, so it has the border a card has rather than a control's */
 .chip.fixed,
 .chip.fixed:hover {
     border-color: var(--border);

@@ -1,9 +1,7 @@
-/* Create-plan form */
 .field {
     margin-top: 18px;
 }
 
-/* .group-label is the same thing over a set of controls, where a <label> would have nothing to point at */
 .field > label,
 .field > .group-label {
     display: block;
@@ -12,7 +10,7 @@
     color: var(--muted);
 }
 
-/* A field folded under its own label. 14px text alone is 21px tall, under the least a target can be. */
+/*WCAG 2.5.8: 14px text alone is only 21px tall*/
 .fold > summary.group-label {
     display: list-item;
     cursor: pointer;
@@ -52,13 +50,11 @@
     resize: vertical;
 }
 
-/* Not .field.range: the create form's range sits inside a field with the quick picks above it */
 .range {
     display: flex;
     gap: 16px;
 }
 
-/* Two date inputs side by side do not fit a phone */
 @media (max-width: 600px) {
     .range {
         flex-direction: column;
@@ -66,14 +62,12 @@
     }
 }
 
-/* Weekday picker on the create form, for pinning a plan to certain days */
 .quick-row {
     display: flex;
     gap: 8px;
     margin-bottom: 8px;
 }
 
-/* .quick is shared with the member picker's bulk buttons, so it is not weekday specific */
 .quick {
     background: var(--panel);
     border: 1px solid var(--control-border);
@@ -112,7 +106,7 @@
     cursor: pointer;
 }
 
-/* Bold as well, like the tabs, so a picked day is not told by colour alone */
+/*WCAG 1.4.1: bold, so a picked day is not told by colour alone*/
 .wday.on {
     background: var(--accent-soft);
     border-color: var(--accent);
@@ -142,7 +136,6 @@ a.primary {
     text-decoration: none;
 }
 
-/* A planner's way to a new plan, between the heading and their list */
 .start {
     margin-bottom: 18px;
 }
@@ -151,7 +144,6 @@ a.primary {
     margin-top: 0;
 }
 
-/* Pills rather than cards, so the choices under the button do not read as more plans */
 .start-in > p {
     margin: 12px 0 8px;
     font-size: 14px;
@@ -174,7 +166,6 @@ a.primary {
     color: #ff8080;
 }
 
-/* The other half of .error, for a status line reporting something that worked */
 .good {
     color: var(--good);
 }

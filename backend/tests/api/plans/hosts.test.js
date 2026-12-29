@@ -4,7 +4,6 @@ import * as db from '../../../src/db/plans/index.js';
 import { addHostToThread } from '../../../src/bot/plans/index.js';
 import { listMembers } from '../../../src/lib/members.js';
 
-//Adding people to a running plan needs the list, and whoever runs it may hold no planner role
 describe('the member list for a plan', () => {
     it('goes to whoever runs it, planner role or not', async () => {
         session.ctx = asMember;
@@ -30,10 +29,6 @@ describe('the member list for a plan', () => {
     });
 });
 
-/*
-    Taking a plan on. Ali made this one and has left the server, so nobody runs it. Cass
-    has nothing to do with it but holds the planner role.
-*/
 describe('taking a plan on', () => {
     const orphaned = { ...asPlanner, guild: serverOf('guest', 'stranger'), member: { displayName: 'Cass' } };
 
@@ -46,7 +41,6 @@ describe('taking a plan on', () => {
         const res = await post('/ab12cd34ef/takeon');
 
         expect(res.status).toBe(200);
-        //Ali comes off the list, having left
         expect(db.addHost).toHaveBeenCalledWith('ab12cd34ef', 'stranger', ['planner'], expect.objectContaining({ id: 'stranger' }));
         expect(db.addPlanEvent).toHaveBeenCalledWith('ab12cd34ef', { type: 'tookon', by: 'stranger', byName: 'Cass' });
     });
@@ -70,7 +64,6 @@ describe('taking a plan on', () => {
         expect(db.addHost).not.toHaveBeenCalled();
     });
 
-    //The way in on a plan being misused, so it waits on nobody leaving
     it('lets someone who can manage the server step in on any plan, and leaves whoever runs it on the list', async () => {
         session.ctx = { ...orphaned, isPlanner: false, canManage: true, guild: serverOf('planner', 'stranger') };
         expect((await post('/ab12cd34ef/takeon')).status).toBe(200);
@@ -91,7 +84,6 @@ describe('taking a plan on', () => {
         expect(db.addHost).not.toHaveBeenCalled();
     });
 
-    //A stranger who cannot take it on learns nothing about it, called off or not
     it('turns away someone who could not take it on before saying the plan is over', async () => {
         plans.set('ab12cd34ef', plan({ status: 'cancelled' }));
         session.ctx = { ...orphaned, isPlanner: false };

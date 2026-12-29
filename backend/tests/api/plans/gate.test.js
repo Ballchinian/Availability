@@ -5,15 +5,9 @@ import { announceAfter } from '../../../src/api/announce.js';
 import { refundAction } from '../../../src/db/ratelimits.js';
 import { todayIn } from '../../../src/lib/zones.js';
 
-//The routes that refuse to touch a cancelled plan, which is all of them bar the three below
 const changing = ['/choose', '/attendance', '/askagain', '/remind', '/edit'];
 
 describe('the plan gate', () => {
-    /*
-        Express runs a param callback before the route's own middleware, so the login
-        check has to sit on the router rather than on each route or a logged out request
-        would read a plan out of the database on its way to being refused.
-    */
     it('turns a logged out request away before anything is looked up', async () => {
         session.user = null;
         const res = await get('/ab12cd34ef');
@@ -63,7 +57,6 @@ describe('the plan gate', () => {
         expect(db.setPlanChosen).not.toHaveBeenCalled();
     });
 
-    //The planner role starts plans. It is no way into somebody else's.
     it('refuses a planner who does not run the plan', async () => {
         session.user = stranger;
         for (const path of [...changing, '/repair', '/cancel']) {
@@ -97,7 +90,6 @@ describe('the plan gate', () => {
         }
     });
 
-    //Or a host with no planner role could send last month's plan back out for dates as a new one
     it('refuses a plan whose day has been on every route that would change one', async () => {
         plans.set('ab12cd34ef', plan({ status: 'closed', chosenDate: ahead(-2), dateRange: { start: ahead(-10), end: ahead(10) } }));
         for (const path of [...changing, '/cancel']) {
@@ -114,7 +106,6 @@ describe('the plan gate', () => {
         expect((await post('/ab12cd34ef/choose', { date: today, time: '20:00' })).status).toBe(200);
     });
 
-    //The routes that deliberately go without it
     it('still reads a cancelled plan back on compare', async () => {
         plans.set('ab12cd34ef', plan({ status: 'cancelled' }));
         const res = await get('/ab12cd34ef/compare');
@@ -144,10 +135,6 @@ describe('the plan gate', () => {
         expect(refundAction).not.toHaveBeenCalled();
     });
 
-    /*
-        Saving availability checks the guest list before the cancelled status, so a
-        stranger is turned away rather than told the plan was called off.
-    */
     it('turns a stranger away before mentioning the plan is cancelled', async () => {
         session.user = stranger;
         plans.set('ab12cd34ef', plan({ status: 'cancelled' }));
@@ -169,7 +156,6 @@ describe('the plan gate', () => {
         expect(res.status).toBe(403);
     });
 
-    //What the site goes by to send someone on a set plan to its overview
     it('says where they stand on the plan they are reading', async () => {
         session.user = guest;
         expect((await (await get('/ab12cd34ef')).json()).role).toBe('guest');

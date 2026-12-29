@@ -3,17 +3,6 @@
     import { DAY_HOURS, HOUR_COUNT, hourLabel, formatHours, hoursOf, storedHours, withHour } from './hours.js';
     import { Press, fromKeyboard } from './paint.svelte.js';
 
-    /*
-        Narrow a free day down to certain hours, anywhere in the day. A day free
-        all day, the common case and the default, opens with every hour lit. Tap
-        an hour to take it off, press and drag across a run of them, or
-        shift-click to take the run from the last hour pressed, which is what a
-        keyboard gets instead of a drag. Switching every hour off takes the day
-        itself off once the picker closes.
-
-        A real dialog, not a styled div: Escape, the focus trap, focus going back
-        where it came from and the backdrop all come from showModal for nothing.
-    */
     let { date = '', hours = $bindable([]), onclose }: {
         date?: string;
         hours?: number[];
@@ -22,11 +11,9 @@
 
     let dialog: HTMLDialogElement;
 
-    //Every hour off, which hours cannot hold since an empty list already means all day
     let none = $state(false);
     const lit = $derived(none ? [] : hoursOf(hours));
 
-    //Mounted only while a day is being edited, so opening is the whole of it
     $effect(() => {
         dialog.showModal();
     });
@@ -36,7 +23,6 @@
         if (!none) hours = storedHours(next);
     }
 
-    //In display order, so a run from 10pm to 2am goes through midnight
     function hoursBetween(a: number, b: number) {
         const i = DAY_HOURS.indexOf(a);
         const j = DAY_HOURS.indexOf(b);
@@ -70,7 +56,6 @@
     aria-label={`Times free on ${formatLong(date)}`}
     onclose={() => onclose?.(none)}
     oncancel={(e) => {
-        //Escape mid-drag takes the drag back and leaves the picker open
         if (press.revert()) e.preventDefault();
     }}
     onclick={(e) => {
@@ -83,7 +68,6 @@
             <button class="link-btn" onclick={() => dialog.close()}>Done</button>
         </header>
 
-        <!--Live, since an hour's pressed state never says that switching off the last one takes the day off-->
         <p class="muted small" aria-live="polite">{summary}</p>
 
         <div class="hours" class:painting={press.phase === 'painting'} {@attach press.stopScroll}>

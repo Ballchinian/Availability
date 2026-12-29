@@ -50,16 +50,10 @@ describe('formatHours', () => {
         expect(formatHours([1, 0, 23])).toBe('11pm to 2am');
     });
 
-    /*
-        4am is the far end of the day and 5am the near end, so they sit at opposite
-        ends of the order and must not join up into one run.
-    */
     it('does not wrap the end of the day back round to the start', () => {
         expect(formatHours([4, 5])).toBe('5am to 6am, 4am to 5am');
     });
 
-    //The two the wider window is for: a morning that used to be unsayable, and a
-    //night that now runs past 2am without breaking in half
     it('takes an early morning', () => {
         expect(formatHours([6, 7, 8])).toBe('6am to 9am');
     });

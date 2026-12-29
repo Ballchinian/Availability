@@ -4,11 +4,6 @@
     import { invalidIf } from '../site/Status.svelte';
     import type { CompareScreen } from '../site/types.js';
 
-    /*
-        The day of a plan that already knows it, and its time. On a plan being edited, the
-        grid of who is free is under them once someone has answered, and picking a day off it
-        fills in the date. The form's save is what sets it.
-    */
     let { date = $bindable(''), time = $bindable(''), data = null, fault = '', errorId = '' }: {
         date?: string;
         time?: string;

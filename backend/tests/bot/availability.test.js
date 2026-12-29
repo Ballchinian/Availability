@@ -2,12 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { dayChunks, pickerComponents, pickerText } from '../../src/bot/availability.js';
 import { weekdayOf } from '../../src/lib/dates.js';
 
-/*
-    Mostly the parts that decide what goes on screen, which is where this can go wrong
-    quietly, then a click on a picker drawn before the plan's dates moved.
-
-    The picker starts at today, so the clock is held before every date written here.
-*/
+//Before every date in this file, since the picker starts at today
 
 beforeAll(() => vi.setSystemTime(new Date('2026-07-01T12:00:00Z')));
 afterAll(() => vi.useRealTimers());
@@ -28,7 +23,6 @@ describe('dayChunks', () => {
         expect(cut).toBe(0);
     });
 
-    //25 is Discord's cap on options in one select
     it('splits at 25 and nowhere else', () => {
         const { chunks } = dayChunks(plan('2026-08-01', '2026-09-09'));
         expect(chunks.map((c) => c.length)).toEqual([25, 15]);
@@ -55,10 +49,6 @@ describe('dayChunks', () => {
         expect(total).toBe(flat.length);
     });
 
-    /*
-        Four selects is the cap, since the fifth row on a message is spent on the buttons.
-        Past that the days are cut rather than paginated and the message says so.
-    */
     it('cuts a plan longer than four selects and owns up to how many', () => {
         const { chunks, total, cut } = dayChunks(plan('2026-08-01', '2026-12-31'));
         expect(chunks).toHaveLength(4);
@@ -67,7 +57,6 @@ describe('dayChunks', () => {
         expect(cut).toBe(53);
     });
 
-    //A weekday restriction that leaves nothing is refused at creation, but a picker still has to cope
     it('comes back with nothing rather than an empty select', () => {
         const { chunks, total } = dayChunks(plan('2026-08-03', '2026-08-07', [0, 6]));
         expect(chunks).toEqual([]);
@@ -84,7 +73,6 @@ describe('dayChunks', () => {
         expect(dayChunks(plan('2026-08-01', '2026-08-14'), '2026-08-15').chunks).toEqual([]);
     });
 
-    //Today on the plan's clock, not the machine's
     it('reads today where the plan is', () => {
         vi.setSystemTime(new Date('2026-08-09T20:00:00Z'));
         const auckland = { ...plan('2026-08-01', '2026-08-14'), timeZone: 'Pacific/Auckland' };
@@ -93,11 +81,6 @@ describe('dayChunks', () => {
     });
 });
 
-/*
-    toJSON is where discord.js runs its own validation, so building the real components
-    and asking for it is the cheapest way to find a cap that has been broken. Without
-    this the first sign would be a send failing in front of somebody.
-*/
 describe('pickerComponents', () => {
     const build = (p, free = []) => pickerComponents(p, dayChunks(p).chunks, new Set(free)).map((row) => row.toJSON());
 
@@ -108,7 +91,6 @@ describe('pickerComponents', () => {
         expect(rows[1].components).toHaveLength(3);
     });
 
-    //Five rows is the cap on a message, four of days and one of buttons
     it('never builds more rows than a message can hold', () => {
         expect(build(plan('2026-08-01', '2026-12-31'))).toHaveLength(5);
     });
@@ -143,12 +125,10 @@ describe('pickerText', () => {
         expect(pickerText(plan('2026-08-01', '2026-08-01'), 0, 1, 0)).toContain('of the 1 day this plan asks about');
     });
 
-    //The cut days are the one case where the page is not optional, so it says so
     it('says how many days are only on the page', () => {
         expect(pickerText(plan('2026-08-01', '2026-12-31'), 3, 100, 53)).toContain('the other 53 are on the page');
     });
 
-    //The button carries the link, so the text never does
     it('says the page is for hours when everything fitted, with no link in the text', () => {
         const text = pickerText(plan('2026-08-01', '2026-08-14'), 3, 14, 0);
         expect(text).toContain('Hours go on the page.');

@@ -6,7 +6,6 @@
     import type { CreatedPlan } from '../site/types.js';
     import type { PlanDraft } from './draft.svelte.js';
 
-    //What stands in for the create form once the plan is made
     let { result, draft, onanother }: {
         result: CreatedPlan;
         draft: PlanDraft;
@@ -28,7 +27,6 @@
             : []
     );
 
-    //The button that made the plan has gone with the form
     onMount(() => void refocus(() => box));
 
     async function copyLink() {
@@ -37,7 +35,7 @@
             copied = true;
             setTimeout(() => (copied = false), 2000);
         } catch {
-            //Blocked, or an old browser. The link is written out next to the button either way.
+            //Blocked, or an older browser
         }
     }
 </script>

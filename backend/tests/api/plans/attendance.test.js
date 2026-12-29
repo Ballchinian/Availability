@@ -11,7 +11,6 @@ describe('asking one person again', () => {
         plans.set('ab12cd34ef', plan({ participants: [{ userId: 'ann', in: true }, { userId: 'di', in: null }, { userId: 'cy', in: false }] }))
     );
 
-    //Their calendar stops answering, so they go over their dates again
     it('sends back someone in, and DMs them', async () => {
         queue();
         askAgain.mockResolvedValueOnce(true);
@@ -51,7 +50,6 @@ describe('asking one person again', () => {
 describe('the attendance board', () => {
     const set = (participants) =>
         plans.set('ab12cd34ef', plan({ status: 'closed', chosenDate: inWindow, probeActive: true, participants }));
-    //The queue run for real, so the route sees what the announcement handed back
     const queue = () => announceAfter.mockImplementationOnce(async (planId, label, run) => run(plans.get(planId)));
 
     beforeEach(() => set([{ userId: 'ann', invited: false }, { userId: 'bo', invited: true }]));
@@ -66,13 +64,11 @@ describe('the attendance board', () => {
         expect(applyAttendanceMove).toHaveBeenCalledWith(expect.objectContaining({ planId: 'ab12cd34ef' }), 'invite', 'ann', 'Ali', { rewrite: false });
     });
 
-    //The queue swallows a failure and hands back nothing
     it('does not claim one when sending it fell over', async () => {
         const res = await post('/ab12cd34ef/attendance', { userId: 'ann', status: 'invite' });
         expect(await res.json()).toEqual({ ok: true, dm: false });
     });
 
-    //A planner's yes standing in for an answer nobody was ever asked for
     it('no longer lets someone in by marking them as coming', async () => {
         const res = await post('/ab12cd34ef/attendance', { userId: 'ann', status: 'coming' });
 
@@ -120,7 +116,6 @@ describe('the attendance board', () => {
             expect(db.setAttendanceOverride).not.toHaveBeenCalled();
         });
 
-        //Their own yes stays under the call, so the board can still say what they said
         it('lays the new column over what they had anywhere else', async () => {
             set([{ userId: 'bo', invited: true, sentBack: back }]);
             await post('/ab12cd34ef/attendance', { userId: 'bo', status: 'cant' });

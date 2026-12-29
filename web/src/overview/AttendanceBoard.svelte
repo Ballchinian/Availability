@@ -1,5 +1,4 @@
 <script module lang="ts">
-    //Claims the DM only when the route says it landed. They were never taken out of the thread.
     export function invitedLine(name: string, dm: boolean): string {
         return dm ? `Invited ${name}. They have the yes/no in their DMs.` : `Invited ${name}, but I couldn't DM them. They can still answer in the thread.`;
     }
@@ -13,22 +12,11 @@
     import Status from '../site/Status.svelte';
     import { Panel } from './panel.svelte.js';
 
-    /*
-        The attendance board for a set date. Everyone still invited lands in a
-        column by where they stand, a host's manual call winning over their own
-        answer, and someone who said Not for me with no answer for the day under Can't
-        make it. The uninvited sit apart, and inviting one sends them the yes/no.
-
-        Whoever runs the plan moves people between columns. A guest gets the three
-        columns to read and nothing else: who was left off the day, and what anyone
-        said before a host's call, are the host's own working.
-    */
     let { planId, participants = [], chosenDate = null, host = true, readOnly = false, onmoved }: {
         planId: string;
         participants?: Participant[];
         chosenDate?: string | null;
         host?: boolean;
-        //A plan that is over, where whoever ran it still reads all of it
         readOnly?: boolean;
         onmoved: () => Promise<void>;
     } = $props();
@@ -37,7 +25,6 @@
 
     const panel = new Panel();
     let picked = $state<string | null>(null);
-    //One row of moves is open at a time, so one id does for every chip
     const uid = $props.id();
     let root = $state<HTMLDivElement>();
 
@@ -53,7 +40,6 @@
         };
     });
 
-    //What the person actually said, shown in brackets when a planner overrode it
     function bracket(p: Participant): string {
         const out = !p.vote && inOf(p) === false;
         if (out && !p.override) return "said it's not for them";
@@ -63,10 +49,6 @@
         return out ? "said it's not for them" : "hasn't answered";
     }
 
-    /*
-        The other two columns someone can be moved to from where they stand now. Not back to
-        waiting for someone out with nothing to put aside: nothing is sent to them to answer.
-    */
     function moveTargets(p: Participant, from: string) {
         const all = [
             { key: 'coming', label: 'coming' },
@@ -77,12 +59,6 @@
         return all.filter((t) => t.key !== from && !(stuck && t.key === 'waiting'));
     }
 
-    /*
-        The buttons pressed to move someone go with them, so focus goes on to whoever was
-        next in the list they left, and to the person themselves once that list is empty.
-        Only once run is done: until then the next Invite them is disabled, and focusing
-        a disabled button does nothing.
-    */
     async function move(p: Participant, status: string, from: Participant[], said: (dm: boolean) => string) {
         const at = from.findIndex((q) => q.userId === p.userId);
         const next = from[at + 1] ?? from[at - 1] ?? p;
@@ -99,7 +75,6 @@
     }
 </script>
 
-<!--A name with what a host knows about it beside it. A guest is sent none of that, and is not shown what it would add up to either.-->
 {#snippet who(p: Participant)}
     {p.displayName}
     {#if host}
@@ -143,7 +118,6 @@
                                         {#each moveTargets(p, colDef.key) as t (t.key)}
                                             <button class="ghost" disabled={panel.busy} onclick={() => move(p, t.key, colDef.people, () => `Marked ${p.displayName} as ${t.label}.`)}>Mark as {t.label}</button>
                                         {/each}
-                                        <!--The one thing the columns cannot show, said where the move is made-->
                                         <span class="muted small aside">They are not told, and answering later replaces this.</span>
                                     </div>
                                 {/if}

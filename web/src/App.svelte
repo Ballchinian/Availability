@@ -9,11 +9,6 @@
     import Privacy from './pages/Privacy.svelte';
     import NotFound from './pages/NotFound.svelte';
 
-    /*
-        Hash based routes so the static build works anywhere with no server
-        rewrites. The bot hands out links like /#/plan/<id>. The router maps each
-        path to the screen that handles it.
-    */
     export const routes = {
         '/': MyPlans,
         '/g/:guildId': PlanForm,
@@ -21,10 +16,10 @@
         '/past': PastPlans,
         '/plan/:planId': PlanDates,
         '/plan/:planId/overview': Overview,
-        //What the overview was called, and what every DM sent before the rename links to
+        //DMs already sent link to /compare
         '/plan/:planId/compare': Overview,
-        //The edit form is the create form opened on the plan. /dates is what it was before, and what /mylink and older pages link to.
         '/plan/:planId/edit': PlanForm,
+        //Older /mylink replies link to /dates
         '/plan/:planId/dates': PlanForm,
         '/terms': Terms,
         '/privacy': Privacy,
@@ -36,11 +31,7 @@
     import Router from 'svelte-spa-router';
     import SiteHeader from './site/SiteHeader.svelte';
 
-    /*
-        A hash route changes the page without the browser noticing, so a screen reader
-        is left on the link that was pressed. Each move lands it on the new page's h1.
-        Not the first route, which is the page loading and starts at the top anyway.
-    */
+    //A hash route moves the page without telling a screen reader, so focus goes to the new h1
     let arrived = false;
     function toHeading() {
         if (!arrived) {
@@ -56,7 +47,6 @@
 
 <div class="page">
     <SiteHeader />
-    <!--Focused by the skip link in the header-->
     <main id="content" tabindex="-1">
         <Router {routes} onRouteLoaded={toHeading} />
     </main>

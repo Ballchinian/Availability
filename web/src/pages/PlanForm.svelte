@@ -20,11 +20,6 @@
     import { PlanDraft } from '../plan-form/draft.svelte.js';
     import Status, { invalidIf } from '../site/Status.svelte';
 
-    /*
-        The create form, and the same form opened on a plan already running at
-        /plan/:planId/edit, every field filled in. Editing saves through a review of what
-        the save would change and who would hear, which the edit route works out.
-    */
     let { params = {} }: { params?: Record<string, string> } = $props();
     const editing = $derived(Boolean(params.planId));
 
@@ -39,15 +34,10 @@
 
     let submitting = $state(false);
     let formError = $state('');
-    //The field formError is about, empty when it is about the form as a whole
     let fault = $state('');
     let errorLine = $state<Status>();
     let result = $state<CreatedPlan | null>(null);
 
-    /*
-        Editing: the plan as the overview loads it, which is also what the grid under a
-        named day draws from, and the review of what a save would do once asked for.
-    */
     let editData = $state<CompareScreen | null>(null);
     const editPlan = $derived(editData?.plan ?? null);
     let review = $state<EditPreview | null>(null);
@@ -56,9 +46,7 @@
     let saveError = $state('');
     let reviewButton = $state<HTMLButtonElement>();
 
-    //Which kind it is now, so the choice it already is can say so
     const wasKind = $derived(editPlan ? (editPlan.chosenDate ? 'announce' : 'collect') : '');
-    //Whoever made the plan stays running it unless they are the one changing it, see the edit route
     const lockedHosts = $derived(
         editPlan?.createdBy && editPlan.createdBy !== auth.user?.id && (editData?.hostIds ?? []).includes(editPlan.createdBy)
             ? [editPlan.createdBy]
@@ -66,17 +54,13 @@
     );
     const todayIso = isoFromNow(0, 'day');
     const minStart = isoFromNow(1, 'day');
-    //A window that began before today can stay where it began, and nothing new can start before today
     const rangeMin = $derived(editing ? (editPlan && !editPlan.chosenDate && editPlan.start < todayIso ? editPlan.start : todayIso) : minStart);
 
-    //The form as it opened, and whether it went, for asking before anyone leaves with changes unsaved
     let opened = $state('');
     let saved = false;
     guardUnsaved(() => editing && !saved && opened !== '' && draft.key() !== opened, 'You have changes to this plan that have not been saved. Leave without saving them?');
 
-    //"Plan another like this" on the overview arrives as ?like=<planId>, so a form can be opened off a plan made weeks ago
     const likeId = new URLSearchParams(router.querystring || '').get('like');
-    //Set only once the copy has landed, since it is what the note at the top of the form reads
     let likeName = $state('');
 
     async function prefillFrom(planId: string) {
@@ -84,7 +68,6 @@
         try {
             from = await api<PlanTemplate>(`/plans/${planId}/template`);
         } catch {
-            //Gone, or not theirs to copy any more. An empty form is a fine answer to that.
             return;
         }
         draft.copy(from, members.map((m) => m.id), auth.user?.id);
@@ -92,7 +75,6 @@
         likeName = from.name;
     }
 
-    //Why a plan cannot be changed, or nothing when it can
     function shut(data: CompareScreen | TakeOnOffer): string {
         if (data.role === null || data.role === 'guest') return 'Only whoever runs this plan can change it.';
         if (data.plan.status === 'cancelled') return 'This plan was called off, so there is nothing left to change.';
@@ -127,7 +109,6 @@
             loadError = errorText(err);
         }
         draft.start = minStart;
-        //After the member list, which the crowd is filtered against
         if (likeId && guildInfo?.isPlanner) await prefillFrom(likeId);
     }
 
@@ -141,11 +122,9 @@
     function fail(field: string, msg: string) {
         fault = field;
         formError = msg;
-        //Once the line holds the text, so that is what gets read with focus on it
         tick().then(() => errorLine?.focus());
     }
 
-    //Whatever the form is missing, said against the field it is about. True when there was something.
     function missing(): boolean {
         formError = '';
         fault = '';
@@ -170,7 +149,6 @@
         submitting = false;
     }
 
-    //Sent with the version the form opened on, so a plan someone changed since is refused rather than written over
     const editBody = (extra: Record<string, unknown>) => JSON.stringify({ ...draft.body(), rev: editPlan?.rev ?? 0, ...extra });
 
     async function reviewChanges() {
@@ -197,7 +175,6 @@
         try {
             await api(`/plans/${params.planId}/edit`, { method: 'POST', body: editBody({ quiet }) });
             saved = true;
-            //Straight back to where the answers to it land. saving stays on, so nothing comes back to life while the page changes.
             push(`/plan/${params.planId}/overview`);
             return;
         } catch (err) {
@@ -270,7 +247,6 @@
         <DayField bind:date={draft.date} bind:time={draft.time} data={editData} {fault} errorId="form-error" />
     {/if}
 
-    <!--A plan already coming round keeps it while it goes back to finding a day, so only that plan is shown it there-->
     {#if draft.mode === 'announce' || draft.wasRepeating}
         <RepeatField
             bind:weeks={draft.repeatWeeks}

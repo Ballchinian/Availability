@@ -1,11 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    Calling a plan off from Discord. /cancel is for whoever runs the plan, asked when it
-    is run and again when its button is pressed. The button waits in the same queue as
-    the site's saves, so it cannot land halfway through one of their announcements.
-*/
-
 const sends = [];
 
 vi.mock('../../src/bot/client.js', () => ({
@@ -19,7 +13,6 @@ const store = vi.hoisted(() => new Map());
 const db = vi.hoisted(() => ({
     getPlan: vi.fn(async (planId) => store.get(planId) || null),
     getPlanByThread: vi.fn(async (threadId) => (threadId === 't1' ? store.get('ab12cd34ef') : null)),
-    //The real one comes back null when the plan was already cancelled
     markPlanCancelled: vi.fn(async (planId) => {
         const plan = store.get(planId);
         if (!plan || plan.status === 'cancelled') return null;
@@ -43,7 +36,6 @@ const press = (userId = 'ali') => ({
     editReply: vi.fn(async () => {})
 });
 
-//Ali made the plan, so runs it. Bo is on its guest list.
 const command = (userId = 'ali', channelId = 't1') => ({
     channelId,
     user: { id: userId },
@@ -77,7 +69,6 @@ describe('the /cancel command', () => {
         expect(said(run).components[0].components.map((b) => b.data.custom_id)).toEqual(['cancel|yes|ab12cd34ef', 'cancel|no']);
     });
 
-    //Nothing on the confirm shows it, and the next one never coming is the part to know
     it('says calling off a plan that repeats stops it coming round', async () => {
         store.set('ab12cd34ef', { ...store.get('ab12cd34ef'), repeatWeeks: 2 });
         const run = command();
@@ -118,7 +109,6 @@ describe('the /cancel command', () => {
 });
 
 describe('the /cancel button', () => {
-    //The question can sit there while they are taken off the plan, or handed the button by someone else
     it('asks again who runs the plan when it is pressed', async () => {
         const click = press('bo');
         await handlePlanComponent(click);

@@ -8,36 +8,12 @@ import { today, shiftDate, nextPlanShape } from '../lib/dates.js';
 import { safeZone, dayHasPassed } from '../lib/zones.js';
 import { hostIdsOf } from '../lib/hosts.js';
 
-/*
-    Plans that come round again, "every other Thursday" without anyone making a new plan
-    by hand every other Thursday.
-
-    The next one is not made until this one's day has been and gone, so a chain is only
-    ever one plan long. That is what keeps it honest: nothing is scheduled into a future
-    nobody has agreed to, cancelling a plan ends the chain without a separate way to say
-    so, and a planner who wants out just turns the repeat off on whichever plan is live.
-
-    Intervals are whole weeks, which is the whole reason they are not months: shifting by
-    a multiple of seven lands on the same weekday, so a plan pinned to weekends is still
-    pinned to weekends afterwards and nothing has to be re-derived.
-
-    Working out where the next one lands is nextPlanShape in shared/dates.js, since the
-    overview shows a planner those dates before they turn a repeat on.
-*/
-
-//How often to look. A plan falls due at midnight somewhere, so this is about how late it can be.
 const SWEEP_MS = 30 * 60 * 1000;
-//Long enough after boot to be past the gateway and the first database connection
 const FIRST_SWEEP_MS = 60 * 1000;
 
 let timer = null;
 
-/*
-    Whoever runs the plan and is still in the server, as members. Unknown Member (10007)
-    and Unknown User (10013) are the only answers read as gone. Anything else throws,
-    since Discord having a bad minute would otherwise read as everyone having left, and
-    that stops the repeat for good.
-*/
+//10007 is Unknown Member and 10013 Unknown User. Anything else is Discord failing, not people gone
 async function hostsHere(plan) {
     const guild = await client.guilds.fetch(plan.guildId);
     const found = await Promise.all(
@@ -53,24 +29,17 @@ async function hostsHere(plan) {
     return found.filter(Boolean);
 }
 
-//For a reason that will still be there next sweep, so the repeat goes rather than failing every half hour forever
 async function stopRepeat(plan, why) {
     console.warn(`[repeat] ${plan.planId}: ${why}, stopping the repeat`);
     await setPlanRepeat(plan.planId, null);
 }
 
-/*
-    Whoever the next one is made for, or null when it is not to be made now. Making it is
-    starting a plan, which takes the planner role, so one of the people running this one
-    has to hold it still. That stop goes in the history, since it is the one a person could
-    not have seen coming. Discord not answering is the one thing left for the next sweep.
-*/
 async function whoCarriesOn(plan, cfg) {
     let hosts;
     try {
         hosts = await hostsHere(plan);
     } catch (err) {
-        //Unknown Guild: the bot was taken out while it was down, so no guildDelete came to clear the setup
+        //10004 is Unknown Guild
         if (err?.code === 10004) await stopRepeat(plan, `no longer in server ${plan.guildId}`);
         else console.warn(`[repeat] ${plan.planId}: could not check who runs it, leaving it for the next sweep:`, err.message);
         return null;
@@ -83,7 +52,6 @@ async function whoCarriesOn(plan, cfg) {
     return hosts;
 }
 
-//The next plan in the series under the id already claimed for it, or null when it could not be made
 async function makeNext(plan, nextId, { cfg, hosts, shape }) {
     try {
         return await createPlan({
@@ -92,25 +60,18 @@ async function makeNext(plan, nextId, { cfg, hosts, shape }) {
             name: plan.name,
             description: plan.description,
             createdBy: plan.createdBy,
-            //Said outright, or createPlan would put whoever made the first one back after they had left
             hostIds: hosts.map((m) => m.id),
-            //Carried off the old plan's own history, so the new one does not open with "Someone started the plan"
             actorName: (plan.history || []).find((e) => e.type === 'created')?.byName || '',
             dateRange: shape.dateRange,
             participantIds: plan.participants.map((p) => p.userId),
             allowedWeekdays: plan.allowedWeekdays || null,
             timeZone: safeZone(cfg.timeZone),
-            //The chain carries on by itself, and turning it off on this one is what ends it
             repeatWeeks: plan.repeatWeeks,
             repeatBy: plan.repeatBy || null,
             repeatedFrom: plan.planId
         });
     } catch (err) {
-        /*
-            An insert can throw after it landed (a timeout on the reply), so the claim goes
-            only once the plan is known not to be there. Let go with the plan made, it is a new
-            plan and thread every half hour for as long as the announcement fails.
-        */
+        //An insert can throw after it landed, so the claim goes only once the plan is known not to exist
         console.error(`[repeat] ${plan.planId} failed:`, err);
         if (await getPlan(nextId).catch(() => null)) await setNeedsRepair(nextId, true).catch(() => {});
         else await releaseRepeatClaim(plan.planId).catch(() => {});
@@ -118,7 +79,6 @@ async function makeNext(plan, nextId, { cfg, hosts, shape }) {
     }
 }
 
-//One plan's turn, and whether it came round
 async function repeatOne(plan) {
     const cfg = await getGuildConfig(plan.guildId);
     if (!cfg?.setupComplete || !cfg.plansChannelId) {
@@ -137,11 +97,6 @@ async function repeatOne(plan) {
     const hosts = await whoCarriesOn(plan, cfg);
     if (!hosts) return false;
 
-    /*
-        The id is claimed on the old plan before the new one exists, so two sweeps running
-        at once cannot both get through here, and a crash in between leaves a claim rather
-        than a duplicate. The claim is let go again only if the plan is not actually made.
-    */
     const nextId = shortId(10);
     if (!(await claimForRepeat(plan.planId, nextId))) return false;
     const next = await makeNext(plan, nextId, { cfg, hosts, shape });
@@ -161,10 +116,6 @@ async function repeatOne(plan) {
     return true;
 }
 
-/*
-    A repeat that exists but never fully reached Discord. With a thread, syncPlan puts the
-    opener and cards back; without one the announcement never got that far, so it runs again.
-*/
 async function repairOne(plan) {
     const cfg = await getGuildConfig(plan.guildId);
     if (!cfg?.setupComplete || !cfg.plansChannelId) {
@@ -181,13 +132,6 @@ async function repairOne(plan) {
     console.log(`[repeat] ${plan.planId} repaired`);
 }
 
-/*
-    One pass over everything due, and how many came round.
-
-    Nothing to do without a database, and saying so quietly matters: a machine with no
-    MONGODB_URI is the normal local setup, and a stack trace every half hour forever
-    would be the loudest thing in its log.
-*/
 export async function sweepRepeats() {
     if (!isMongoReady()) return 0;
 
@@ -195,22 +139,15 @@ export async function sweepRepeats() {
         await repairOne(plan).catch((err) => console.error(`[repeat] repairing ${plan.planId} failed:`, err));
     }
 
-    //A day past the machine's own date, since a plan's day passes on its server's clock, not ours
     const due = await getPlansDueToRepeat(shiftDate(today(), 1));
     let made = 0;
     for (const plan of due) {
-        //The query above is only close enough to find candidates, this is the real check
         if (!dayHasPassed(plan)) continue;
         if (await repeatOne(plan)) made++;
     }
     return made;
 }
 
-/*
-    Started after boot rather than during it, so a database still finding its feet does not
-    turn the first sweep into an error in the log. Unref'd: a timer waiting half an hour
-    should never be the reason the process will not exit.
-*/
 export function startRepeats() {
     if (timer) return;
     const run = () => {

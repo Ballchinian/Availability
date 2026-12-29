@@ -3,12 +3,6 @@ import { carryOverAnswers } from '../../src/db/mongo.js';
 import { coverageOf, standing } from '../../../shared/coverage.js';
 import { today, shiftDate } from '../../src/lib/dates.js';
 
-/*
-    Plans saved before Phase B, carried over on boot. The database is two arrays behind
-    just enough of a query matcher for the filters this sends: equality, $gte, $exists,
-    $elemMatch and one arrayFilter.
-*/
-
 const day = (n) => shiftDate(today(), n);
 
 function valueAt(doc, path) {
@@ -114,7 +108,6 @@ describe('carrying plans from before Phase B over', () => {
         expect(participant('p1', 'ali').in).toBe(true);
     });
 
-    //Confirmed before a window grew is not an answer about the days it grew by
     it('leaves alone anyone whose in is already written', async () => {
         plans[0].participants = [{ userId: 'ali', confirmed: true, in: true }];
         await carryOverAnswers(database);

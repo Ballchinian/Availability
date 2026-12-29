@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fanOut, FAN_OUT } from '../../src/lib/fanout.js';
 
-//A worker that holds each job open until it is let go, so the width can be watched
 function tracker() {
     let live = 0;
     let peak = 0;
@@ -17,7 +16,6 @@ function tracker() {
     return { worker, gates, done, peak: () => peak };
 }
 
-//Lets every job currently waiting finish, then hands control back so the next batch can start
 async function release(gates) {
     while (gates.length) gates.shift()();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -65,10 +63,6 @@ describe('fanOut', () => {
         expect(t.peak()).toBe(2);
     });
 
-    /*
-        The reason for settling rather than racing: the throw must not leave the rest
-        of the list running behind a promise nobody is holding any more.
-    */
     it('finishes the list even when a worker throws, then rethrows', async () => {
         const ran = [];
         const boom = new Error('no');

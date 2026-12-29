@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { UserGuild } from '../site/types.js';
 
-    //One server goes straight to its form, and several ask which first
     let { guilds }: { guilds: UserGuild[] } = $props();
 
     const planning = $derived(guilds.filter((g) => g.setupComplete && g.isPlanner));

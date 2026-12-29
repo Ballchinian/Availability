@@ -28,7 +28,6 @@ describe('the attendance board', () => {
             }
         }).body;
 
-    //Kept on the list for a change of mind, but nothing asks them, so they are not waited on
     it("puts someone who said it is not for them under can't make it, with their reason", () => {
         const body = bare(draw([{ ...person('c', null), in: false, inReason: 'Away' }]));
         expect(body).toContain("<h3>Waiting to answer (1)</h3>");
@@ -47,17 +46,15 @@ describe('the attendance board', () => {
         expect(invitedLine('Ann', false)).toContain('thread');
     });
 
-    //Nothing else on the page can show it, and it says where they can still be reached
     it('says whose DMs are closed beside their name, in a column or off the day', () => {
         const body = draw([{ ...person('c', null), dmsClosed: true }, { ...person('d', null), invited: false, dmsClosed: true }]);
         expect(body.match(/\(DMs closed, only reachable in the thread\)/g)).toHaveLength(2);
-        //A space at the start of an {#if} is dropped, which read out as "Jo(DMs closed"
+        //Svelte drops a space at the start of an {#if}
         expect(body.replace(/<[^>]*>/g, '')).not.toMatch(/\S\(DMs closed/);
         expect(draw()).not.toContain('DMs closed');
     });
 });
 
-//A set plan's page is the yes/no page however it got its day
 describe('where a set plan stands', () => {
     const person = (userId: string, over: Partial<Participant> = {}): Participant => ({
         userId,
@@ -132,7 +129,6 @@ describe('the nudge', () => {
         invited: true
     }));
 
-    //The column above names them, so the button only says how many it reaches
     it('says how many it reaches and names nobody', () => {
         const body = render(RemindPanel, { props: { planId: 'ab12cd34ef', waiting } }).body;
         expect(body).toContain('Nudge the 2 still to answer');
@@ -161,7 +157,6 @@ describe('who has answered before there is a day', () => {
     ];
     const draw = (props: Record<string, unknown> = {}) =>
         bare(render(AnswerBoard, { props: { planId: 'ab12cd34ef', participants: crowd, onmoved: async () => {}, ...props } }).body);
-    //Each column as far as the next one, and the names in it in the order they are drawn
     const columns = (body: string) => body.split('<div class="bcol">').slice(1);
     const namesIn = (column: string) => [...column.matchAll(/<(?:button|span) class="b(?:chip|static)"[^>]*>([A-Z]+)/g)].map((m) => m[1]);
 
@@ -191,13 +186,11 @@ describe('who has answered before there is a day', () => {
         expect(draw({ participants: [person('bo', { in: true, standing: 'days-left', daysLeft: 1 })] })).toContain('1 day left');
     });
 
-    //One column holds both kinds now, so the line goes by the person and not by where they are listed
     it('says what asking again does to that person', () => {
         expect(askAside(crowd[3])).toBe("I'll DM them now. They can answer whenever they like.");
         for (const joined of crowd.slice(0, 3)) expect(askAside(joined)).toBe("I'll DM them now. Their calendar stops counting here until they save again.");
     });
 
-    //They get no DMs at all, so there is nothing to ask, and only whoever runs the plan sees why
     it('gives someone who said no their reason and nothing to press', () => {
         const body = draw();
         expect(body).toMatch(/<span class="bstatic">ED\s+<span class="muted small">Away<\/span><\/span>/);
@@ -208,7 +201,6 @@ describe('who has answered before there is a day', () => {
         expect(draw({ readOnly: true })).not.toContain('bchip');
     });
 
-    //With nothing else to do to them, the name itself is the way to their days
     it('leaves a name as the way to their days once nothing can be asked, for anyone whose days can be seen', () => {
         const body = draw({ readOnly: true, viewable: new Set(['ann']) });
         expect(body).toMatch(/<button class="bchip" data-user="ann" aria-haspopup="dialog">ANN/);
@@ -216,7 +208,6 @@ describe('who has answered before there is a day', () => {
         expect(body).not.toContain('aria-expanded');
     });
 
-    //The press on a name already opens the row for whoever runs the plan, so their days are a button in it
     it('keeps a name opening its row for whoever runs the plan', () => {
         const body = draw({ viewable: new Set(['ann', 'bo', 'cy']) });
         expect(body.match(/aria-expanded="false"/g)).toHaveLength(4);
@@ -265,7 +256,6 @@ describe('the board, read rather than worked', () => {
     const draw = (props: Record<string, unknown>) =>
         bare(render(AttendanceBoard, { props: { planId: 'ab12cd34ef', chosenDate: '2026-08-12', participants: people, onmoved: async () => {}, ...props } }).body);
 
-    //Even with everything a host is sent in hand, which a guest never is
     it('shows a guest each person in their column and nothing beside the name', () => {
         const body = draw({ host: false });
         expect(body).toContain("<h3>Can't make it (3)</h3>");

@@ -12,12 +12,6 @@
     import PlanList from '../calendar/PlanList.svelte';
     import Status, { invalidIf } from '../site/Status.svelte';
 
-    /*
-        The plan-free availability page. Same grid as a plan, but you choose the
-        window. We load the whole timetable up front so widening the window never
-        loses anything, and only the shown window is what gets saved.
-    */
-
     let loading = $state(true);
     let loadError = $state('');
     let lastFilled = $state<string | null>(null);
@@ -29,21 +23,14 @@
     const maxDate = isoFromNow(2, 'year');
 
     let selection = $state<Record<string, number[]>>({});
-    //What the server holds, mirrored so a close can tell whether anything moved
     let savedDays = $state<Record<string, number[]>>({});
-    /*
-        The date this calendar answers plans up to. Until one is stored or typed, it is
-        the end of the window being saved, and moves with it.
-    */
     let coveredUntil = $state('');
     let coveredOwn = $state(false);
     const coveredShown = $derived(coveredOwn ? coveredUntil : displayEnd);
-    //The clock these hours are read on, which is whatever the browser last told the server
     let timeZone = $state('');
     let saving = $state(false);
     let saved = $state<SavedTimetable | null>(null);
     let saveError = $state('');
-    //Set when saveError is about the window rather than the save
     let endAtFault = $state(false);
     let saveLine = $state<Status>();
 
@@ -60,7 +47,6 @@
 
     const stale = $derived(lastUpdatedAt ? daysSince(lastUpdatedAt) >= 30 : false);
 
-    //Only the window on screen counts, since the whole timetable is loaded but only that part is saved
     const freeCount = $derived(Object.keys(selection).filter((d) => d >= displayStart && d <= displayEnd).length);
     const totalDays = $derived(countDays(displayStart, displayEnd));
 
@@ -95,7 +81,6 @@
         coveredOwn = true;
     }
 
-    //The button goes once pressed, so the date it cleared takes focus
     function clearCovered() {
         setCovered('');
         refocus(() => document.getElementById('covered'));
@@ -116,7 +101,6 @@
                 body: JSON.stringify({ start: displayStart, end: displayEnd, days, coveredUntil: coveredShown || null })
             });
             setCovered(coveredShown);
-            //Only the shown window went up, so only that part of the mirror is now vouched for
             const mirror = { ...savedDays };
             for (const date of Object.keys(mirror)) {
                 if (date >= displayStart && date <= displayEnd) delete mirror[date];
@@ -184,8 +168,6 @@
             <p class="muted small">These will be counted as your answers on any plan this window covers.</p>
         </div>
 
-        <!--Pinned to the bottom while the grid runs on above it, so the count, the button
-            and whatever the last save said are all in reach of a two year page-->
         <div class="actionbar" {@attach measureBar}>
             <div class="bar-row">
                 <p class="status">{freeCount} of {totalDays} day{totalDays === 1 ? '' : 's'} marked free.</p>

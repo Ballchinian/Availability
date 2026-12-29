@@ -8,16 +8,9 @@ import { onThreadDelete, onChannelDelete, onGuildDelete, onGuildMemberRemove, on
 import { findAnnounceChannel, welcomeText, warmGuildMembers } from './util.js';
 import { inviteUrl } from './permissions.js';
 
-/*
-    Wires the gateway events to the bits that handle them. Kept separate from the
-    client itself so the login code stays short. Three things matter here: push
-    commands once we are ready, greet a server when we join it, and route every
-    interaction to the right handler.
-*/
 export function attachEvents(client) {
     client.once('clientReady', async (c) => {
         console.log(`[bot] logged in as ${c.user.tag}`);
-        //Handy to have the up to date invite link in the logs at all times
         console.log(`[bot] invite link: ${inviteUrl(c.user.id)}`);
         try {
             await registerCommands(c);
@@ -25,25 +18,19 @@ export function attachEvents(client) {
             console.error('[bot] could not register commands:', err.message);
         }
 
-        //Warm the member cache for every server, one at a time so we stay gentle on the
-        //gateway, so the picker can read from cache instead of the rate limited fetch
         for (const guild of c.guilds.cache.values()) {
             await warmGuildMembers(guild);
         }
     });
 
-    //Say hello and nudge an admin towards /setup when added to a server
     client.on('guildCreate', async (guild) => {
-        //The announcements channel is the natural home for this, with a fallback if there is none
         const channel = findAnnounceChannel(guild);
         if (channel) {
             await channel.send(welcomeText()).catch(() => {});
         }
-        //Warm the member cache now so the first plan's picker does not hit the gateway limit
         await warmGuildMembers(guild);
     });
 
-    //Tidy up after deletions and departures
     client.on('threadDelete', (thread) => onThreadDelete(thread).catch((err) => console.error('[cleanup] threadDelete:', err.message)));
     client.on('channelDelete', (channel) => onChannelDelete(channel).catch((err) => console.error('[cleanup] channelDelete:', err.message)));
     client.on('guildDelete', (guild) => onGuildDelete(guild).catch((err) => console.error('[cleanup] guildDelete:', err.message)));
@@ -52,7 +39,7 @@ export function attachEvents(client) {
 
     client.on('interactionCreate', async (interaction) => {
         try {
-            //Answered before anything else: this fires on every keystroke and has three seconds to reply
+            //Discord allows three seconds, and this fires on every keystroke
             if (interaction.isAutocomplete()) {
                 return await handleZoneAutocomplete(interaction);
             }
@@ -80,11 +67,10 @@ export function attachEvents(client) {
             if (interaction.isModalSubmit() && interaction.customId.startsWith('votemodal|')) {
                 return await handleVoteModal(interaction);
             }
-            //dropmodal is the box drop out opened before it became Not for me
+            //Boxes opened before drop out became Not for me still send dropmodal
             if (interaction.isModalSubmit() && (interaction.customId.startsWith('joinmodal|') || interaction.customId.startsWith('dropmodal|'))) {
                 return await handleJoinModal(interaction);
             }
-            //Covers the day selects and the two buttons beside them, which all rewrite the same message
             if (interaction.isMessageComponent() && interaction.customId.startsWith('free|')) {
                 return await handleFreeComponent(interaction);
             }
@@ -119,7 +105,6 @@ export function attachEvents(client) {
     });
 }
 
-//Best effort apology when a handler throws, without crashing the bot
 async function replyError(interaction) {
     const body = { content: 'something went wrong on my end, give it another go.', flags: MessageFlags.Ephemeral };
     try {
@@ -129,6 +114,6 @@ async function replyError(interaction) {
             await interaction.reply(body);
         }
     } catch {
-        //Nothing more we can do here
+        //Nothing left to answer
     }
 }

@@ -12,7 +12,6 @@ describe('describeRepeat', () => {
         expect(describeRepeat(4)).toBe('every 4 weeks');
     });
 
-    //A one off has nothing to say, which is what lets the callers drop the phrase entirely
     it('says nothing at all for a plan that does not repeat', () => {
         expect(describeRepeat(null)).toBe('');
         expect(describeRepeat(0)).toBe('');
@@ -20,11 +19,6 @@ describe('describeRepeat', () => {
     });
 });
 
-/*
-    The days the calendar draws. Chained through nextPlanShape rather than stepping the
-    interval, so a drawn date is one the sweep would make, and the shape of the plan is
-    what decides how many turns are worth drawing.
-*/
 describe('repeatSeries', () => {
     const setPlan = (repeatWeeks: number | null) => ({
         repeatWeeks: repeatWeeks as number,

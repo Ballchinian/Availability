@@ -1,11 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    The DMs everyone who runs a plan gets when someone drops out, says it is not for them
-    or comes back in, and the names handed back, which is all the site has to go on when
-    it tells the person who heard. Also the one they get on being picked to run it.
-*/
-
 const dms = [];
 const closed = new Set();
 let members = {};
@@ -80,7 +74,6 @@ describe('telling whoever runs it that someone dropped out', () => {
             expect(dms.map((d) => d.userId)).toEqual(['planner']);
         });
 
-        //Whoever made it is no longer one of them, so hears nothing
         it('goes by who runs it now, not by who made it', async () => {
             expect(await notifyHostsDropped({ ...plan, hostIds: ['sam'] }, 'guest', null)).toEqual({ told: ['Sam'], missed: [] });
             expect(dms.map((d) => d.userId)).toEqual(['sam']);

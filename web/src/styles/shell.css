@@ -1,4 +1,3 @@
-/* Terms of Service / Privacy Policy pages */
 .legal {
     max-width: 760px;
     margin: 0 auto;
@@ -31,12 +30,10 @@
     font-size: 13px;
 }
 
-/* A Status line with nothing to say: mounted, so a screen reader is already watching it, and no height at all */
 .silent {
     margin: 0;
 }
 
-/* The one bar above every screen: your plans, your calendar, and who you are */
 .site-head {
     display: flex;
     align-items: center;
@@ -50,7 +47,6 @@
     font-weight: 600;
 }
 
-/* The first thing a keyboard reaches, and out of sight until then */
 .skip {
     position: absolute;
     top: 8px;
@@ -73,7 +69,6 @@
     white-space: nowrap;
 }
 
-/* Takes the slack so the badge sits at the far end */
 .tabs {
     margin-right: auto;
     display: flex;
@@ -94,7 +89,7 @@
     border-color: var(--accent);
 }
 
-/* Bold as well as filled, so the page you are on is not told by colour alone */
+/*WCAG 1.4.1: bold, so the current page is not told by colour alone*/
 .tabs a[aria-current='page'] {
     background: var(--accent-soft);
     border-color: var(--accent);
@@ -102,7 +97,6 @@
     font-weight: 600;
 }
 
-/* The tabs get a row of their own under the name and the badge */
 @media (max-width: 600px) {
     .site-head .brand {
         margin-right: auto;
@@ -115,11 +109,6 @@
     }
 }
 
-/*
-    Discord's developer portal only needs the raw /#/terms and /#/privacy urls, but
-    the pages otherwise link to each other and to nothing else, so this is the only
-    way into them from inside the app.
-*/
 .site-foot {
     display: flex;
     justify-content: center;
@@ -163,7 +152,7 @@
     font-size: 16px;
 }
 
-/* inline-flex so the 24px floor takes on an <a> too, which ignores min-height inline */
+/*WCAG 2.5.8: flex, since an inline link ignores min-height*/
 .link-btn {
     display: inline-flex;
     align-items: center;

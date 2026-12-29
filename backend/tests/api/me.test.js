@@ -4,15 +4,9 @@ import { todayIn } from '../../src/lib/zones.js';
 import { shiftDate } from '../../src/lib/dates.js';
 import { nextStep } from '../../src/lib/coverage.js';
 
-/*
-    My plans as the site is sent it: each plan with where this person stands on it and
-    who else runs it. Ali made these, Sam runs them with him, and Bo is a guest.
-*/
-
 let sessionUser = null;
 const live = [];
 const over = [];
-//Who is still in the server, by the name they go by there
 const inServer = new Map();
 
 vi.mock('../../src/lib/session.js', () => ({
@@ -127,7 +121,6 @@ describe('my plans', () => {
         expect((await read()).plans[0]).toMatchObject({ role: 'host', hosts: [] });
     });
 
-    //Everyone's answers decide it, so theirs are read too, in the one query
     it('says the day can be picked once everyone on a plan they run has answered', async () => {
         sessionUser = { id: 'sam' };
         live.push(plan('cinema', { participants: [{ userId: 'bo', in: true }] }));
@@ -169,7 +162,6 @@ describe('my plans', () => {
         expect(body.past[0]).toMatchObject({ planId: 'been', role: 'guest', hosts: ['Ali', 'Sam'] });
     });
 
-    //Still a live plan, and what it wants is new dates from whoever runs it
     it('says when the dates a plan asked about have all gone, to its guests and whoever runs it', async () => {
         live.push(plan('cinema', { dateRange: { start: ahead(-14), end: ahead(-10) } }), plan('picnic'));
         const guest = (await read()).plans;

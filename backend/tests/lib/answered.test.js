@@ -32,7 +32,6 @@ describe('mergeAnswered', () => {
         expect(mergeAnswered([w('2026-09-07', '2026-09-11')], w('2026-09-13', '2026-09-15'), today)).toHaveLength(2);
     });
 
-    //Weekends answered says nothing about the weekdays between them
     it('keeps windows asking about different weekdays apart', () => {
         expect(mergeAnswered([w('2026-09-01', '2026-09-30', [0, 6])], w('2026-09-07', '2026-09-11'), today)).toHaveLength(2);
     });
@@ -65,11 +64,6 @@ describe('mergeAnswered', () => {
     });
 });
 
-/*
-    A users collection in a Map, enough of one for the write: it only goes through while
-    answered is still what was read, null matching a record that has none, the same as
-    the real one.
-*/
 const rows = new Map();
 const users = {
     findOne: async ({ userId }) => (rows.has(userId) ? structuredClone(rows.get(userId)) : null),

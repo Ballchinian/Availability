@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    Rounds: which day a yes/no button was sent about. A move starts a new one, and a move
-    back to a day the plan has been on gets that day's round and answers back.
-*/
-
 const store = vi.hoisted(() => ({ plan: null, writes: [], bulk: [] }));
 
 vi.mock('../../src/db/mongo.js', async (real) => ({
@@ -50,7 +45,6 @@ describe('roundFor', () => {
         expect(turn.restore).toEqual([]);
         expect(turn.pastVotes).toHaveLength(1);
         expect(turn.pastVotes[0]).toMatchObject({ date: SAT, round: 1 });
-        //Only people with an answer or a planner's call, and nothing else about them
         expect(turn.pastVotes[0].votes.map((v) => v.userId)).toEqual(['ali', 'bo', 'cass']);
         expect(turn.pastVotes[0].votes[1]).toEqual({ userId: 'bo', vote: 'no', voteReason: 'away', votedAt: 'then', override: null });
     });
@@ -61,18 +55,15 @@ describe('roundFor', () => {
 
         expect(back.round).toBe(1);
         expect(back.restore.map((v) => v.userId)).toEqual(['ali', 'bo', 'cass']);
-        //Sunday is kept in its place, so its buttons can say what they were about
         expect(back.pastVotes.map((d) => d.date)).toEqual([SUN]);
         expect(back.lastRound).toBe(2);
     });
 
-    //A later new day must not take a number an older button already carries
     it('numbers a new day past every round there has been, after a move back', () => {
         const plan = onDay(SAT, { round: 1, lastRound: 2, pastVotes: [{ date: SUN, round: 2, votes: [] }] });
         expect(roundFor(plan, '2026-09-19').round).toBe(3);
     });
 
-    //Everything sent before this carries no round, which reads as 0, the same as the plan
     it('reads a plan from before rounds as round 0, so its first move is round 1', () => {
         const turn = roundFor(onDay(SAT, { round: undefined }), SUN);
         expect(turn.round).toBe(1);
@@ -103,7 +94,6 @@ describe('moving the day', () => {
         expect(store.bulk[0].updateOne.update.$set['participants.$.vote']).toBe('yes');
     });
 
-    //What someone sent back held belongs to the day they were sent back from
     it('ends everyone being sent back', async () => {
         store.plan = onDay(SAT);
         await setPlanChosen('p1', SUN);

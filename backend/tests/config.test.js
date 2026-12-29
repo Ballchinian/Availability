@@ -1,11 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 
-/*
-    config.js reads BASE_URL once at import, so every case needs a fresh module.
-    All three variables are set on every load because dotenv fills in whatever the
-    local .env holds for anything left alone, which would otherwise make these
-    pass or fail depending on the machine they run on.
-*/
+//dotenv fills anything left unset from the local .env, so every load sets all three
 const before = { ...process.env };
 
 async function loadConfig({ nodeEnv, baseUrl, secret }) {

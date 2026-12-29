@@ -10,13 +10,11 @@ import { isoFromNow } from '../../src/calendar/calendar.js';
 import { formatDate } from '../../src/site/format.js';
 import type { PlanScreen, UserGuild, UserPlan } from '../../src/site/types.js';
 
-//The router reads window.location as it loads, and nothing drawn here goes anywhere
+//The router reads window.location as it loads
 vi.mock('svelte-spa-router', () => ({ replace: async () => {}, push: async () => {} }));
 
-//My plans and Past plans draw the same card, and only Past plans says it in the past tense
 describe('a plan card', () => {
     const day = isoFromNow(3, 'day');
-    //A guest who has not said, on a plan still finding its day
     const card = (over: Partial<UserPlan> = {}): UserPlan => ({
         planId: 'ab12cd34ef',
         name: 'Pub quiz',
@@ -45,7 +43,6 @@ describe('a plan card', () => {
     });
     const set: Partial<UserPlan> = { status: 'closed', start: day, end: day, chosenDate: day, standing: null };
     const draw = (plan: UserPlan, over = false) => bare(render(PlanCards, { props: { plans: [plan], over } }).body);
-    //The card's one button, as what it says and where it goes
     const button = (body: string) => {
         const found = [...body.matchAll(/<a class="ghost action" href="([^"]+)">([^<]+)<\/a>/g)];
         expect(found).toHaveLength(1);
@@ -85,7 +82,6 @@ describe('a plan card', () => {
         expect(draw(card({ status: 'cancelled' }), true)).toContain('Friends · called off');
     });
 
-    //Thirty days after its dates went by with no day picked, which is when it moves to Past plans
     it('says a plan that never got a day never got one', () => {
         const body = draw(card({ role: 'host', datesPassed: true }), true);
         expect(body).toContain('Friends · never got a day');
@@ -105,13 +101,11 @@ describe('a plan card', () => {
             expect(draw(card({ role: 'host', hosts: [] }))).not.toContain('class="tag');
         });
 
-        //Nothing is made until a plan has had its day, so before then there is no date to give
         it('say how often a plan comes round, and when next once it has its day', () => {
             expect(draw(card({ ...set, repeatWeeks: 2 }))).toContain(tag(`Repeats every other week · next ${formatDate(isoFromNow(17, 'day'))}`));
             expect(draw(card({ repeatWeeks: 1 }))).toContain(tag('Repeats every week'));
         });
 
-        //It comes round on the day it found, not as another window
         it('give the next date for a plan that found its day by asking, too', () => {
             expect(draw(card({ ...set, end: isoFromNow(9, 'day'), repeatWeeks: 2 }))).toContain(tag(`Repeats every other week · next ${formatDate(isoFromNow(17, 'day'))}`));
         });
@@ -121,7 +115,6 @@ describe('a plan card', () => {
         });
     });
 
-    //For the few minutes a deploy takes, when a plan comes with none of where they stand and only whoever made it gets its overview
     describe('from a backend older than the site', () => {
         const old = (over: Partial<UserPlan> = {}): UserPlan => ({
             planId: 'ab12cd34ef',
@@ -166,7 +159,6 @@ describe('a plan card', () => {
     });
 });
 
-//My plans shows no list of servers, so this button is the only way a planner starts a plan from the site
 describe('the start a plan button', () => {
     const guild = (guildId: string, over: Partial<UserGuild> = {}): UserGuild => ({
         guildId,
@@ -200,7 +192,6 @@ describe('the start a plan button', () => {
     });
 });
 
-//What a save names as now answered, each one a way to its page
 describe('a list of plans', () => {
     const link = (planId: string) => ({ planId, name: planId.toUpperCase() });
     const draw = (ids: string[]) => render(PlanList, { props: { plans: ids.map(link) } }).body.replace(/<!--[^>]*-->/g, '');
@@ -212,7 +203,6 @@ describe('a list of plans', () => {
     });
 });
 
-//Old DMs and My plans both link a set plan to the page that asks for dates, which has none left to ask for
 describe('the page of a plan that has its day', () => {
     const page = (status: string, role?: 'host' | 'guest') => ({ plan: { status }, role }) as PlanScreen;
 

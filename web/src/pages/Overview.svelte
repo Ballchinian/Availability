@@ -8,15 +8,10 @@
     import PlanOverview from '../overview/PlanOverview.svelte';
     import TakeOn from '../overview/TakeOn.svelte';
 
-    /*
-        A plan's overview, for everyone on it. This holds the plan and how it loaded, and
-        PlanOverview draws it from there.
-    */
     let { params = {} }: { params?: Record<string, string> } = $props();
 
     let loading = $state(true);
     let data = $state<CompareScreen | null>(null);
-    //For someone who is not on the plan but could take it on, which is all they are sent
     let offer = $state<TakeOnOffer | null>(null);
     let loadError = $state('');
 
@@ -44,16 +39,6 @@
         loading = false;
     }
 
-    /*
-        A quiet refetch for everything a panel does, no loading flash. The flash is not
-        only cosmetic: it swaps the whole page out and back, which builds every panel
-        again from nothing, so the line one had just written about who was DMed went
-        with it.
-
-        Quiet stops at a session that has gone or a place on the plan taken away:
-        nothing forces a full load, so every panel on this page would go on looking
-        like it worked.
-    */
     async function refresh() {
         try {
             await fetchPlan();
@@ -64,16 +49,11 @@
 
     let heading = $state<HTMLElement>();
 
-    //The offer and its button go once it is taken, and the whole page arrives in their place
     async function taken() {
         await load();
         refocus(() => heading);
     }
 
-    /*
-        Someone who leaves a plan they do not run has no overview to come back to, so the
-        page becomes the line saying they have left. Someone who runs it still has one.
-    */
     let left = $state<LeftPlan | null>(null);
     let leftLine = $state<HTMLElement>();
 
@@ -83,7 +63,7 @@
             await fetchPlan();
             still = data !== null;
         } catch {
-            //No longer on it, which is what the refusal says
+            //No longer on the plan
         }
         if (still) return;
         left = heard;
@@ -100,12 +80,9 @@
     });
 </script>
 
-<!--The plan's name first, since two of these open at once is the whole reason for the title
-    and a tab cuts off the end-->
 <svelte:head><title>{name ? `${name} · overview` : 'Overview'}</title></svelte:head>
 
 <section class="screen">
-    <!--There before the plan is, since a move from another page sends focus to it-->
     <h1 bind:this={heading}>{name || 'Overview'}</h1>
 
     {#if loading}

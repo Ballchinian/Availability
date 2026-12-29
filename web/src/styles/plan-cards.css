@@ -1,4 +1,3 @@
-/* Plans on My plans and Past plans */
 .cards {
     list-style: none;
     margin: 10px 0 0;
@@ -8,7 +7,6 @@
     gap: 12px;
 }
 
-/* A column whose body takes the slack, so the buttons along a row of cards line up however much each says above its own */
 .card {
     display: flex;
     flex-direction: column;
@@ -24,7 +22,7 @@
     min-width: 0;
 }
 
-/* 15px text on its own line is 23px tall, a pixel under the least a target can be */
+/*WCAG 2.5.8: 15px text alone is only 23px tall*/
 .card .name {
     display: block;
     min-height: 24px;
@@ -32,14 +30,12 @@
     overflow-wrap: anywhere;
 }
 
-/* The line under a card's title */
 .card .note {
     display: block;
     margin-top: 2px;
     font-size: 13px;
 }
 
-/* What the note and the button leave out: who else runs it, when it comes round next */
 .card .tags {
     display: flex;
     flex-wrap: wrap;
@@ -47,7 +43,6 @@
     margin-top: 6px;
 }
 
-/* --border and not --control-border, so it does not read as something to press */
 .card .tag {
     border: 1px solid var(--border);
     border-radius: 999px;
@@ -56,7 +51,7 @@
     color: var(--muted);
 }
 
-/* The one thing the plan wants next. Flex for a 24px floor, which an inline <a> ignores, and held to its own width */
+/*WCAG 2.5.8: flex, since an inline link ignores min-height*/
 .card .action {
     display: inline-flex;
     align-items: center;

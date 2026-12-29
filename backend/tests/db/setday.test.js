@@ -4,9 +4,6 @@ import { shiftDate } from '../../../shared/dates.js';
 
 import { askOnSetDays } from '../../src/db/mongo.js';
 
-//A set day always asks who can make it, and this switches the asking on at boot for plans set before that was so
-
-//Plans in an array, and enough of a query matcher to run the filters askOnSetDays sends
 function fakeDatabase(rows) {
     const value = (doc, key) => doc[key] ?? null;
     const matches = (doc, filter) =>
@@ -53,7 +50,7 @@ describe('askOnSetDays', () => {
         expect(asking(rows)).toEqual([]);
     });
 
-    //Late morning in London is already tomorrow in Kiritimati, so the same date has been there
+    //Late morning in London is already tomorrow in Kiritimati
     it('reads today on the clock of each plan', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-09-26T11:00:00Z'));
