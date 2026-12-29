@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 
 /*
     What one save on the edit form sends, over a Discord that records every thread post,
@@ -107,6 +107,10 @@ const plan = (over = {}) => ({
 //The save as the route hands it over: the plan before, what moved, and whoHears's answer
 const announce = (before, after, extra = {}) =>
     announceEdit(after, cfg, { before, changes: diffPlan(before, after), actorName: 'Ali', ...extra });
+
+//Before the plan's window opens, since a window that has passed counts as everyone having answered
+beforeAll(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-20T12:00:00Z') }));
+afterAll(() => vi.useRealTimers());
 
 beforeEach(() => {
     vi.clearAllMocks();
