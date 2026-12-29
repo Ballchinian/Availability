@@ -114,7 +114,7 @@ async function repeatOne(plan) {
     const nextId = shortId(10);
     if (!(await claimForRepeat(plan.planId, nextId))) return false;
 
-    let next = null;
+    let next;
     try {
         next = await createPlan({
             planId: nextId,
