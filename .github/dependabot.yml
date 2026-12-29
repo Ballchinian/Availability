@@ -6,10 +6,20 @@ updates:
       - /backend
     schedule:
       interval: weekly
-    # 0 turns off routine version updates only, security updates have their own limit
-    open-pull-requests-limit: 0
+    # a week for a bad release to be noticed and pulled, security updates skip the wait
+    cooldown:
+      default-days: 7
+    # open major updates count towards this, and at the default of 5 they could hold up the weekly group
+    open-pull-requests-limit: 10
     groups:
       security:
         applies-to: security-updates
         patterns:
           - "*"
+      patch-and-minor:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - patch
+          - minor
