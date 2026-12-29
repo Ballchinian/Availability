@@ -1,7 +1,7 @@
 name: dependabot auto-merge
 
-# pull_request_target gives a write token, so this job never checks out or runs the pull request's code
-on: pull_request_target
+# github blocks pull_request_target on public repositories by default
+on: pull_request
 
 permissions:
   contents: write
