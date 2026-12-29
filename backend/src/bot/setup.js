@@ -77,10 +77,9 @@ export async function handleSetupComponent(interaction) {
     Step 1: either there is already a planner role to keep or adopt, or we just make
     one.
 
-    A rerun on a server whose saved role is still there keeps it and asks nothing.
-    Which role it is was never the interesting question: who can plan is who holds
-    that role, which is Discord's own business, and swapping the role for a fresh one
-    only takes planning off everybody at once. So setup no longer offers to.
+    A rerun on a server whose saved role is still there keeps it and asks nothing. Who
+    can plan is who holds that role, which is Discord's own business, and swapping it for
+    a fresh one only takes planning off everybody at once.
 
     fresh is true when this comes straight off the slash command, so we reply
     instead of editing a component message that does not exist yet.
@@ -127,9 +126,44 @@ async function askAboutRole(interaction, fresh, zone) {
 }
 
 /*
-    Step 2: place the intro, save config, report back. keptRole is true when the role
-    was already the server's and is being left alone, which is the one case where
-    nothing about who can plan should move.
+    Hand the planner role to whoever ran setup so somebody can plan right away. Best
+    effort, since the role can be given out by hand just as well.
+*/
+async function givePlannerRole(guild, userId, roleId) {
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (member && !member.roles.cache.has(roleId)) await member.roles.add(roleId).catch(() => {});
+}
+
+/*
+    Whether the intro is pinned by the end. Asked of the message first, so a rerun does not
+    pin it twice, and one that went up unpinned for want of Manage Messages gets another go.
+*/
+async function pinIntro(intro) {
+    if (intro.pinned) return true;
+    try {
+        await pinMessage(intro);
+        return true;
+    } catch (err) {
+        console.warn('[setup] could not pin intro:', err.message);
+        return false;
+    }
+}
+
+function setupDone({ channel, madeChannel, pinned, plannerRoleId, zoneLine }) {
+    //A rerun has to say what it actually did, since the answer is "nothing to the channel"
+    const opening = madeChannel
+        ? `All set. I made the ${channel} channel, read only so it stays clean, with the intro and the link pinned at the top.`
+        : `All set. ${channel} was already there, so I left it and its plan threads alone and brought the pinned intro up to date.`;
+    const pinNote = pinned
+        ? ''
+        : '\n\nI could not pin the intro. Give me the Manage Messages permission and rerun `/setup` if you want it pinned.';
+    return `${opening} ${whoCanPlan(plannerRoleId)}${zoneLine}${pinNote}`;
+}
+
+/*
+    Step 2: place the intro, save config, report back. keptRole is true when the role was
+    already the server's and holds people. Nobody is handed it then: a rerun would widen who
+    can plan by one every time, quietly, on nothing more than Manage Server.
 */
 async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
     const guild = interaction.guild;
@@ -137,18 +171,7 @@ async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
     try {
         const prev = await getGuildConfig(guild.id);
         const timeZone = chooseZone(zone, prev);
-
-        /*
-            Hand the planner role to whoever ran setup so somebody can plan right away.
-            Not when the role was already here and holds people: a rerun would widen who
-            can plan by one every time, quietly, on nothing more than Manage Server.
-        */
-        if (!keptRole) {
-            const setupMember = await guild.members.fetch(interaction.user.id).catch(() => null);
-            if (setupMember && !setupMember.roles.cache.has(plannerRoleId)) {
-                await setupMember.roles.add(plannerRoleId).catch(() => {});
-            }
-        }
+        if (!keptRole) await givePlannerRole(guild, interaction.user.id, plannerRoleId);
 
         //The read-only channel the intro lives in and every plan thread spawns off, kept across a rerun
         const { channel, intro, madeChannel } = await placeIntro(guild, prev, {
@@ -156,34 +179,17 @@ async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
             //Show the role as a styled mention without actually pinging it
             allowedMentions: { parse: [] }
         });
-
-        /*
-            Asked of the message rather than done again, so a rerun does not re-pin what
-            is already pinned. An intro that went up unpinned for want of Manage Messages
-            still gets another go, which is what the note at the bottom promises.
-        */
-        let pinned = intro.pinned;
-        if (!pinned) {
-            try {
-                await pinMessage(intro);
-                pinned = true;
-            } catch (err) {
-                console.warn('[setup] could not pin intro:', err.message);
-            }
-        }
+        const pinned = await pinIntro(intro);
 
         const next = {
             guildName: guild.name,
-            //The info channel is also the parent every plan thread spawns from
             plansChannelId: channel.id,
             infoChannelId: channel.id,
             plannerRoleId,
-            //Clear any trusted role a previous setup saved, the split is gone now
+            //Cleared, since a config saved by an older setup can still hold either
             trustedRoleId: null,
-            //No more intro thread, the intro lives in the channel itself now
             introThreadId: null,
             introMessageId: intro.id,
-            //What "Wednesday" and "8pm" mean here, for the grid and every stamp
             timeZone,
             setupBy: interaction.user.id,
             setupComplete: true
@@ -195,25 +201,14 @@ async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
             the intro appearing at all. The reply below is ephemeral, so without this a
             run that moves who can plan, or what every time here means, is invisible to
             everybody it lands on, the owner of the server included.
-
-            Best effort, since a server that has taken the bot's posting rights away
-            should still get its setup rather than an error about a notice.
         */
         if (prev?.setupComplete) {
             await announceToServer(guild, channel.id, rerunNotice(interaction.user.id, setupChanges(prev, next)));
         }
 
-        const pinNote = pinned
-            ? ''
-            : '\n\nI could not pin the intro. Give me the Manage Messages permission and rerun `/setup` if you want it pinned.';
-
-        //A rerun has to say what it actually did, since the answer is now "nothing to the channel"
-        const opening = madeChannel
-            ? `All set. I made the ${channel} channel, read only so it stays clean, with the intro and the link pinned at the top.`
-            : `All set. ${channel} was already there, so I left it and its plan threads alone and brought the pinned intro up to date.`;
-
+        const zoneLine = setupZoneLine(timeZone, Boolean(zone) || Boolean(prev?.timeZone));
         return interaction.editReply({
-            content: `${opening} ${whoCanPlan(plannerRoleId)}${setupZoneLine(timeZone, Boolean(zone) || Boolean(prev?.timeZone))}${pinNote}`,
+            content: setupDone({ channel, madeChannel, pinned, plannerRoleId, zoneLine }),
             allowedMentions: { parse: [] }
         });
     } catch (err) {

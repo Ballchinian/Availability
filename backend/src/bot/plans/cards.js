@@ -143,6 +143,65 @@ function probeTally(plan) {
     return bits.join(' · ');
 }
 
+//Never names the stored actor, which is whoever set the day or sent the invite
+function cancelledCard(plan, { where, actorName, title }) {
+    const lead = actorName ? `${actorName} called off "${plan.name}"${where}.` : `"${plan.name}"${where} is off.`;
+    return { content: banner(title || 'CALLED OFF') + `${lead}${noMoreLine(plan)} Nothing more to fill in.`, components: [] };
+}
+
+//Still collecting: the card is the invitation, the question, and the way to the dates and the thread
+function invitationCard(plan, p, { where, who, title, aside, ask }) {
+    const range = `${formatDate(plan.dateRange.start)} to ${formatDate(plan.dateRange.end)}`;
+    let lead = `You are on the plan "${plan.name}"${where} (${range}).`;
+    if (plan.repeatedFrom) lead = `"${plan.name}" is back round again${where} (${range}).`;
+    else if (who) lead = `${who} added you to the plan "${plan.name}"${where} (${range}).`;
+
+    const joined = inOf(p);
+    const stand = joined === false ? "You said it's not for you." : [joined ? "You're in." : 'Are you in?', ask].filter(Boolean).join(' ');
+    const links = new ActionRowBuilder().addComponents(datesButton(plan));
+    //Left off rather than guessed at when there is no thread yet, since the card outlives the send
+    if (plan.threadId) links.addComponents(linkButton('Open the thread', threadUrl(plan.guildId, plan.threadId)));
+    return {
+        content: banner(title || 'INVITED') + [lead, aboutLine(plan).trimEnd(), aside].filter(Boolean).join('\n') + `\n\n${stand}`,
+        components: [joinRow(plan.planId, joined), links]
+    };
+}
+
+function setDayLead(plan, { where, who, wasMoved }, when) {
+    if (plan.repeatedFrom) return `"${plan.name}" is back round again${where}, set for ${when}.`;
+    if (!who) return `"${plan.name}"${where} is set for ${when}.`;
+    return wasMoved ? `${who} moved the plan "${plan.name}"${where} to ${when}.` : `${who} set the plan "${plan.name}"${where} for ${when}.`;
+}
+
+//A plan with its day: the question, or their answer once there is one, so a rewrite cannot undo what ackVote put there
+function setDayCard(plan, p, told) {
+    const when = whenLine(plan);
+    //Narrowed off the list. Their buttons are refused anyway, so the card stops asking.
+    if (p.invited === false) {
+        return {
+            content: banner('NOT THIS ONE') +
+                `"${plan.name}"${told.where} is set for ${when}, and you are not on the list for this one. ` +
+                `Nothing to do. Say so in the thread if that looks wrong.`,
+            components: []
+        };
+    }
+
+    const top = banner(told.title || (!plan.repeatedFrom && told.wasMoved ? 'CHANGED' : 'DAY SET'));
+    const details = [plan.description && `What it is about: ${plan.description}`, plan.chosenNote, told.aside]
+        .filter(Boolean)
+        .map((line) => `\n${line}`)
+        .join('');
+
+    const vote = plan.probeActive ? p.vote || null : null;
+    if (vote) {
+        const line = vote === 'yes' ? "You're down as coming." : "You're down as not coming.";
+        return { content: `${top}**${plan.name}** is set for ${when}.${details}\n${line}`, components: [votedDmRow(plan, vote)] };
+    }
+    const lead = setDayLead(plan, told, when);
+    if (plan.probeActive) return { content: `${top}${lead}${details}\n\nCan you make it?`, components: [probeRow(plan)] };
+    return { content: top + lead + details, components: [] };
+}
+
 /*
     The one DM per person saying what the plan currently is, rebuilt from the plan every
     time so a send and a later rewrite agree. Every DM that tells a guest something about
@@ -150,97 +209,22 @@ function probeTally(plan) {
     notes about other people are the only DMs that are not.
 
     actor and moved fall back to the participant, which is how a rebuild months later still
-    names the right person. Their own vote goes on it, or a rewrite would blank a voted DM
-    back to the question. title and aside are for this send only, so a banner or a line
+    names the right person. title and aside are for this send only, so a banner or a line
     about why it arrived does not outlive its moment. ask is the line under Count me in,
     from askLines, and a card built without one just asks.
 */
 export function planCard(plan, p, { guildName = '', actorName = null, moved = null, title = null, aside = '', ask = '' } = {}) {
-    const who = actorName ?? p.cardActor ?? '';
-    const wasMoved = moved ?? Boolean(p.cardMoved);
-    const again = Boolean(plan.repeatedFrom);
     const where = guildName ? ` in ${guildName}` : '';
-    const top = (fallback) => banner(title || fallback);
-    const extra = aside ? `\n${aside}` : '';
 
     //Only ever set on the copy onThreadDelete keeps after the plan itself has gone
     if (plan.deleted) {
         return { content: `"${plan.name}"${where} was deleted, so there is nothing more to answer here.`, components: [] };
     }
+    //Ahead of the day, so nobody is left holding a card that still has them coming on the twelfth
+    if (plan.status === 'cancelled') return cancelledCard(plan, { where, actorName, title });
 
-    //First, so nobody is left holding a card that still has them coming on the twelfth
-    if (plan.status === 'cancelled') {
-        //Never the stored actor, which is whoever set the day or sent the invite
-        const lead = actorName ? `${actorName} called off "${plan.name}"${where}.` : `"${plan.name}"${where} is off.`;
-        return {
-            content: top('CALLED OFF') + `${lead}${noMoreLine(plan)} Nothing more to fill in.`,
-            components: []
-        };
-    }
-
-    //Still collecting: the card is the invitation, the question, and the way to the dates and the thread
-    if (plan.status !== 'closed' || !plan.chosenDate) {
-        const range = `${formatDate(plan.dateRange.start)} to ${formatDate(plan.dateRange.end)}`;
-        const lead = again
-            ? `"${plan.name}" is back round again${where} (${range}).`
-            : who
-                ? `${who} added you to the plan "${plan.name}"${where} (${range}).`
-                : `You are on the plan "${plan.name}"${where} (${range}).`;
-        const joined = inOf(p);
-        const stand = joined === false ? "You said it's not for you." : [joined ? "You're in." : 'Are you in?', ask].filter(Boolean).join(' ');
-        const links = new ActionRowBuilder().addComponents(datesButton(plan));
-        //Left off rather than guessed at when there is no thread yet, since the card outlives the send
-        if (plan.threadId) links.addComponents(linkButton('Open the thread', threadUrl(plan.guildId, plan.threadId)));
-        return {
-            content: top('INVITED') + [lead, aboutLine(plan).trimEnd(), aside].filter(Boolean).join('\n') + `\n\n${stand}`,
-            components: [joinRow(plan.planId, joined), links]
-        };
-    }
-
-    const when = whenLine(plan);
-    const about = plan.description ? `\nWhat it is about: ${plan.description}` : '';
-    const note = plan.chosenNote ? `\n${plan.chosenNote}` : '';
-
-    //Narrowed off the list. Their buttons are refused anyway, so the card stops asking.
-    if (p.invited === false) {
-        return {
-            content: banner('NOT THIS ONE') +
-                `"${plan.name}"${where} is set for ${when}, and you are not on the list for this one. ` +
-                `Nothing to do. Say so in the thread if that looks wrong.`,
-            components: []
-        };
-    }
-    const lead = again
-        ? `"${plan.name}" is back round again${where}, set for ${when}.`
-        : who
-            ? wasMoved
-                ? `${who} moved the plan "${plan.name}"${where} to ${when}.`
-                : `${who} set the plan "${plan.name}"${where} for ${when}.`
-            : `"${plan.name}"${where} is set for ${when}.`;
-    const day = !again && wasMoved ? 'CHANGED' : 'DAY SET';
-
-    //Their answer, kept on the card so a rewrite cannot undo what ackVote put there
-    const vote = plan.probeActive ? p.vote || null : null;
-    if (vote) {
-        const line = vote === 'yes' ? "You're down as coming." : "You're down as not coming.";
-        return {
-            content: top(day) + `**${plan.name}** is set for ${when}.${about}${note}${extra}\n${line}`,
-            components: [votedDmRow(plan, vote)]
-        };
-    }
-
-    if (plan.probeActive) {
-        return {
-            content: top(day) + lead + about + note + extra + `\n\nCan you make it?`,
-            components: [probeRow(plan)]
-        };
-    }
-
-    return {
-        content: top(day) +
-            lead + about + note + extra,
-        components: []
-    };
+    const told = { where, who: actorName ?? p.cardActor ?? '', wasMoved: moved ?? Boolean(p.cardMoved), title, aside, ask };
+    return plan.status === 'closed' && plan.chosenDate ? setDayCard(plan, p, told) : invitationCard(plan, p, told);
 }
 
 /*

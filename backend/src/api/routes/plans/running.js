@@ -8,30 +8,69 @@ import { takeAction, refundAction } from '../../../db/ratelimits.js';
 import { DAILY_LIMIT } from '../../../lib/limits.js';
 import { requireHost, byOf, refuseFinished, finished } from './gates.js';
 
+//The day and time a request picks, or why the plan cannot take them
+function readDay(plan, { date, time }) {
+    if (typeof date !== 'string' || date < plan.dateRange.start || date > plan.dateRange.end) {
+        return { error: 'Pick a date inside the plan range.' };
+    }
+    if (date < todayIn(plan.timeZone)) return { error: 'That date is in the past.' };
+    if (!weekdayAllowed(date, plan.allowedWeekdays)) return { error: 'That day is not one this plan asked about.' };
+    const read = readTime(time);
+    return read === false ? { error: BAD_TIME } : { date, time: read };
+}
+
+/*
+    Who is still invited once the date is set, null for everyone. "attending" narrows the
+    plan to the people the site worked out can make the day, plus by default anyone who has
+    not answered for it, so only they get pinged, DMed and counted in the tally.
+
+    Anyone who said Not for me stays on a narrowed list without being asked, since
+    nothing is sent to them and their card has to keep I'm coming for a change of mind.
+*/
+function narrowedTo(plan, { inviteMode, attendingIds }) {
+    if (inviteMode !== 'attending' || !Array.isArray(attendingIds)) return null;
+    const here = new Set(plan.participants.map((p) => p.userId));
+    const kept = attendingIds.filter((id) => here.has(id));
+    if (!kept.length) return null;
+    const out = plan.participants.filter((p) => inOf(p) === false).map((p) => p.userId);
+    return [...new Set([...kept, ...out])];
+}
+
+/*
+    The day the plan is already on, so only the time moves. Every vote, the confirmation
+    and the invite list all stand, since nobody answered about a different day.
+*/
+async function editTime(req, time) {
+    const { plan, ctx } = req;
+    const actorName = ctx.member.displayName;
+    const was = { time: plan.chosenTime || null, note: plan.chosenNote || null };
+    await setPlanWhen(plan.planId, time, was.note, byOf(req));
+    await addPlanEvent(plan.planId, { type: 'when', by: req.user.id, byName: actorName, time });
+    announceAfter(plan.planId, 'when edit', (current) => announceWhenEdit(current, ctx.cfg, { actorName, was }));
+}
+
+//A day the plan was not on, which starts the round of answers again. Answers whether it moved off another one.
+async function setDay(req, { date, time }) {
+    const { plan, ctx } = req;
+    const actorName = ctx.member.displayName;
+    const changed = Boolean(plan.chosenDate && plan.chosenDate !== date);
+    await setPlanChosen(plan.planId, date, time, plan.chosenNote || null, narrowedTo(plan, req.body), byOf(req));
+
+    const event = { type: changed ? 'moved' : 'chosen', by: req.user.id, byName: actorName, date, time, probe: true };
+    if (changed) event.from = plan.chosenDate;
+    await addPlanEvent(plan.planId, event);
+
+    announceAfter(plan.planId, 'outcome post', (current) => announceOutcome(current, ctx.cfg, { changed, actorName }));
+    return changed;
+}
+
 //Whoever runs the plan setting its day, sorting who is coming, nudging, and calling it off
 export function runningRoutes(router) {
     //Lock in the winning date, close the plan, and announce it
     router.post('/:planId/choose', requireHost, refuseFinished, async (req, res) => {
-        const { plan, ctx } = req;
-
-        const { date, time, inviteMode, attendingIds } = req.body || {};
-        if (typeof date !== 'string' || date < plan.dateRange.start || date > plan.dateRange.end) {
-            return res.status(400).json({ error: 'Pick a date inside the plan range.' });
-        }
-        if (date < todayIn(plan.timeZone)) return res.status(400).json({ error: 'That date is in the past.' });
-        //A weekday-pinned plan can only land on one of the days it collected for
-        if (!weekdayAllowed(date, plan.allowedWeekdays)) {
-            return res.status(400).json({ error: 'That day is not one this plan asked about.' });
-        }
-
-        const cleanTime = readTime(time);
-        if (cleanTime === false) return res.status(400).json({ error: BAD_TIME });
-        /*
-            Carried through rather than taken from the caller. What a plan is about is one field
-            now, changed on the edit form, and a day being moved is not a reason to lose the line
-            an older plan still holds beside it.
-        */
-        const cleanNote = plan.chosenNote || null;
+        const { plan } = req;
+        const { error, date, time } = readDay(plan, req.body || {});
+        if (error) return res.status(400).json({ error });
 
         //A high daily backstop on locking in or moving a date, since it pings and DMs everyone
         const rl = await takeAction(req.user.id, plan.guildId, 'choose', DAILY_LIMIT);
@@ -40,58 +79,20 @@ export function runningRoutes(router) {
         }
 
         /*
-            The day it is already on, so this edits the time and nothing else. Every vote, the
-            confirmation and the invite list all stand, since nobody answered about a different
-            day. This used to run through setPlanChosen and wipe the lot.
-
-            The status half is belt and braces: going back out for dates nulls the day and
-            reopens in one write, so a collecting plan never has a day to be already on.
+            The note is carried through rather than taken from the caller. What a plan is about
+            is one field, changed on the edit form, and a day being moved is not a reason to lose
+            the line an older plan still holds beside it.
         */
+        const answer = { ok: true, chosenDate: date, chosenTime: time, chosenNote: plan.chosenNote || null };
+
         if (plan.status === 'closed' && plan.chosenDate === date) {
-            if (cleanTime === (plan.chosenTime || null)) {
+            if (time === (plan.chosenTime || null)) {
                 return res.status(400).json({ error: 'Nothing changed there. Move the time to update it.' });
             }
-
-            const was = { time: plan.chosenTime || null, note: cleanNote };
-            await setPlanWhen(plan.planId, cleanTime, cleanNote, byOf(req));
-
-            await addPlanEvent(plan.planId, { type: 'when', by: req.user.id, byName: ctx.member.displayName, time: cleanTime });
-
-            announceAfter(plan.planId, 'when edit', (current) => announceWhenEdit(current, ctx.cfg, { actorName: ctx.member.displayName, was }));
-
-            return res.json({ ok: true, chosenDate: date, chosenTime: cleanTime, chosenNote: cleanNote, changed: false, edited: true });
+            await editTime(req, time);
+            return res.json({ ...answer, changed: false, edited: true });
         }
-
-        /*
-            Who is still invited once the date is set. "attending" narrows the plan to
-            the people the site worked out can make the day, plus by default anyone who
-            has not answered for it, so only they get pinged, DMed and counted in the tally.
-            Anything else keeps everyone on the list, and moving the date invites everyone
-            back too.
-
-            Anyone who said Not for me stays on a narrowed list without being asked, since
-            nothing is sent to them and their card has to keep I'm coming for a change of mind.
-        */
-        let invitedIds = null;
-        if (inviteMode === 'attending' && Array.isArray(attendingIds)) {
-            const here = new Set(plan.participants.map((p) => p.userId));
-            const kept = attendingIds.filter((id) => here.has(id));
-            const out = plan.participants.filter((p) => inOf(p) === false).map((p) => p.userId);
-            if (kept.length) invitedIds = [...new Set([...kept, ...out])];
-        }
-
-        //If a date was already set and this is a different one, it is a reorganise
-        const changed = Boolean(plan.chosenDate && plan.chosenDate !== date);
-        await setPlanChosen(plan.planId, date, cleanTime, cleanNote, invitedIds, byOf(req));
-
-        const event = { type: changed ? 'moved' : 'chosen', by: req.user.id, byName: ctx.member.displayName, date, time: cleanTime, probe: true };
-        //The day it moved off, which is the whole point of recording a move rather than a set
-        if (changed) event.from = plan.chosenDate;
-        await addPlanEvent(plan.planId, event);
-
-        announceAfter(plan.planId, 'outcome post', (current) => announceOutcome(current, ctx.cfg, { changed, actorName: ctx.member.displayName }));
-
-        res.json({ ok: true, chosenDate: date, chosenTime: cleanTime, chosenNote: cleanNote, changed });
+        res.json({ ...answer, changed: await setDay(req, { date, time }) });
     });
 
     /*
@@ -101,7 +102,6 @@ export function runningRoutes(router) {
         Every change already does this on its way past, so this is for when that failed and
         nothing said so. announceAfter runs the Discord side after the response and only logs a
         failure, so a Discord outage leaves the plan set, the database right and not a word sent.
-        Until now there was no second attempt.
 
         Sends nothing and pings nobody, so it is safe to lean on. Answers with what it managed.
 

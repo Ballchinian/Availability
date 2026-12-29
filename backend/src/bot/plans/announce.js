@@ -180,6 +180,36 @@ export async function announceWhenEdit(plan, cfg, { actorName, was = {} }) {
 }
 
 /*
+    Whoever set or moved the day is who every later rewrite of a card names, so it is
+    written down before any reads it back. The plan as those rewrites should see it.
+*/
+async function nameOnCards(plan, lead) {
+    const held = plan.participants.filter((p) => p.cardMessageId);
+    await setPlanCards(plan.planId, held.map((p) => ({ userId: p.userId, messageId: p.cardMessageId })), lead);
+    return { ...plan, participants: plan.participants.map((p) => ({ ...p, cardActor: lead.actorName, cardMoved: lead.moved })) };
+}
+
+//Told, or on a quiet save their card turned into saying so, and out of the thread unless they run it
+async function takeOff(plan, ids, { before, line, tell, thread }) {
+    const runs = new Set(hostIdsOf(plan));
+    await fanOut(ids, async (id) => {
+        const card = before.participants.find((p) => p.userId === id)?.cardMessageId;
+        if (tell) {
+            if ((await deliver(plan, id, line)) && card) await retireCard(id, card);
+        } else if (card) {
+            await rewriteCard(id, card, line);
+        }
+        if (thread && !runs.has(id)) await thread.members.remove(id).catch(() => {});
+    });
+}
+
+//The way to answer a change, under the post about it
+function answerRows(plan, { day, dates }) {
+    if (day) return [probeRow(plan)];
+    return dates ? [new ActionRowBuilder().addComponents(datesButton(plan))] : [];
+}
+
+/*
     The Discord side of one save on the edit form, sending what buildEditMessages built
     for the review. The pin and every card are brought in line whatever else happens,
     which is all a quiet save does for most people. before is the plan as the save read
@@ -188,22 +218,14 @@ export async function announceWhenEdit(plan, cfg, { actorName, was = {} }) {
 */
 export async function announceEdit(plan, cfg, { before, changes, actorName, quiet = false, heard = [], owing = [] }) {
     const guildName = cfg?.guildName || '';
-    const where = guildName ? ` in ${guildName}` : '';
     const messages = buildEditMessages(before, plan, changes, { actorName, guildName, quiet, heard });
     const message = (kind) => messages.find((m) => m.kind === kind);
     const of = (type) => changes.find((c) => c.type === type);
     const on = new Set(plan.participants.map((p) => p.userId));
-    const runs = new Set(hostIdsOf(plan));
-    const day = of('set') || of('day');
+    const day = Boolean(of('set') || of('day'));
 
-    //Whoever set or moved the day is who every later rewrite of a card names, so it is written down before any reads it back
     const lead = day ? { actorName, moved: Boolean(before.chosenDate) } : { keepLead: true };
-    let current = plan;
-    if (day) {
-        const held = plan.participants.filter((p) => p.cardMessageId);
-        await setPlanCards(plan.planId, held.map((p) => ({ userId: p.userId, messageId: p.cardMessageId })), lead);
-        current = { ...plan, participants: plan.participants.map((p) => ({ ...p, cardActor: actorName, cardMoved: lead.moved })) };
-    }
+    const current = day ? await nameOnCards(plan, lead) : plan;
 
     const thread = plan.threadId ? await client.channels.fetch(plan.threadId).catch(() => null) : null;
     if (thread) {
@@ -211,17 +233,11 @@ export async function announceEdit(plan, cfg, { before, changes, actorName, quie
         await updateOpener(current, thread).catch(() => {});
     }
 
-    //Told, or on a quiet save their card turned into saying so, and out of the thread unless they run it
-    const off = (of('removed')?.ids || []).filter((id) => !on.has(id));
-    await fanOut(off, async (id) => {
-        const card = before.participants.find((p) => p.userId === id)?.cardMessageId;
-        const line = { content: tookOffText(actorName, before, where), components: [] };
-        if (message('took off')) {
-            if ((await deliver(current, id, line)) && card) await retireCard(id, card);
-        } else if (card) {
-            await rewriteCard(id, card, line);
-        }
-        if (thread && !runs.has(id)) await thread.members.remove(id).catch(() => {});
+    await takeOff(current, (of('removed')?.ids || []).filter((id) => !on.has(id)), {
+        before,
+        line: { content: tookOffText(actorName, before, guildName ? ` in ${guildName}` : ''), components: [] },
+        tell: Boolean(message('took off')),
+        thread
     });
 
     //Not running it and not coming leaves nothing for them in the thread
@@ -238,24 +254,16 @@ export async function announceEdit(plan, cfg, { before, changes, actorName, quie
     const added = (of('added')?.ids || []).filter((id) => on.has(id));
     if (added.length) await announceAddition(current, added, actorName);
 
-    const fresh = (message('card')?.to || []).filter((id) => on.has(id));
-    const asks = await askLines(current, fresh);
-    const sent = fresh.length
-        ? await sendCards(current, fresh, (id) =>
-            planCard(current, current.participants.find((p) => p.userId === id), {
-                guildName,
-                actorName: '',
-                title: 'CHANGED',
-                aside: message('card').text,
-                ask: asks[id]
-            }), lead)
-        : [];
+    const card = message('card');
+    const sent = await sendChanged(current, (card?.to || []).filter((id) => on.has(id)), { guildName, aside: card?.text, lead });
     const reached = new Set([...sent.map((s) => s.userId), ...added]);
 
     const post = message('post');
     if (post && thread) {
-        const buttons = day ? [probeRow(current)] : of('collect') || of('window') ? [new ActionRowBuilder().addComponents(datesButton(current))] : [];
-        await postMentioning(thread, owing.filter((id) => on.has(id) && !reached.has(id)), { content: post.text, components: buttons });
+        await postMentioning(thread, owing.filter((id) => on.has(id) && !reached.has(id)), {
+            content: post.text,
+            components: answerRows(current, { day, dates: Boolean(of('collect') || of('window')) })
+        });
     }
 
     //Everyone else's card says what the plan says now
@@ -265,6 +273,14 @@ export async function announceEdit(plan, cfg, { before, changes, actorName, quie
     if (thread) renameThread(thread, threadName(current));
     await notifyHostsIfAllIn(current).catch(() => {});
     await notifyHostsAllYes(current).catch(() => {});
+}
+
+//A fresh card with the list of what changed on it. The lead stays off it, since the list already names who changed it.
+async function sendChanged(plan, ids, { guildName, aside, lead }) {
+    const asks = await askLines(plan, ids);
+    if (!ids.length) return [];
+    return sendCards(plan, ids, (id) =>
+        planCard(plan, plan.participants.find((p) => p.userId === id), { guildName, actorName: '', title: 'CHANGED', aside, ask: asks[id] }), lead);
 }
 
 /*

@@ -46,26 +46,56 @@ router.get('/:guildId/members', requireUser, async (req, res) => {
     }
 });
 
+/*
+    Makes the plan a form describes and answers what the create form shows for it.
+
+    The thread, the pings and the DMs all run after the response. Everything the planner
+    gets back is known the moment createPlan returns, and announcing is forty odd sequential
+    Discord calls for a plan of twenty. If it stumbles the plan still exists.
+*/
+async function startPlan(ctx, userId, form, { guests, hosts }) {
+    const actorName = ctx.member.displayName;
+    const { planId } = await createPlan({
+        guildId: ctx.cfg.guildId,
+        name: form.name,
+        description: form.description,
+        createdBy: userId,
+        hostIds: hosts,
+        actorName,
+        //A plan that already knows its day is announced as decided, and its window is that one day
+        dateRange: form.set ? { start: form.date, end: form.date } : form.window,
+        participantIds: guests,
+        allowedWeekdays: form.set ? null : form.allowedWeekdays,
+        timeZone: safeZone(ctx.cfg.timeZone),
+        //Coming round is always the day it was on, some weeks later, so a plan with no day yet starts as a one off
+        repeatWeeks: form.set ? form.repeatWeeks : null,
+        repeatBy: { id: userId, name: actorName }
+    });
+
+    if (form.set) {
+        await setPlanChosen(planId, form.date, form.time, null);
+        announceAfter(planId, 'set-plan announce', (current) => announceSetPlan(current, ctx.cfg, actorName));
+    } else {
+        announceAfter(planId, 'announce', (current) => announcePlan(current, ctx.cfg, actorName));
+    }
+    announceAfter(planId, 'hosts picked', (current) => notifyHostsPicked(current, userId));
+
+    //Counted once each, since someone can be named to come and to run it
+    const kept = new Set([...guests, ...hosts]);
+    const dropped = new Set([...form.participantIds, ...form.hostIds].filter((id) => !kept.has(id))).size;
+    return { planId, url: planUrl(planId), invited: guests.length, dropped, ...(form.set ? { set: true } : {}) };
+}
+
 router.post('/:guildId/plans', requireUser, async (req, res) => {
     const ctx = await guildContext(req.params.guildId, req.user.id);
     if (ctx.error) return res.status(ctx.error).json({ error: ctx.message });
     if (!ctx.isPlanner) return res.status(403).json({ error: 'You need the planner role to start a plan.' });
 
-    const read = readPlanForm(req.body, { today: todayIn(ctx.cfg.timeZone) });
-    if (read.error) return res.status(400).json({ error: read.error });
-    const { form } = read;
+    const { error, form } = readPlanForm(req.body, { today: todayIn(ctx.cfg.timeZone) });
+    if (error) return res.status(400).json({ error });
 
-    /*
-        Two ways to start a plan. The usual one collects availability over a date
-        range. The set-plan one already knows the day, so it is announced as decided,
-        no collecting, and its window is that one day.
-    */
-    const setMode = form.set;
-    const dateRange = setMode ? { start: form.date, end: form.date } : form.window;
-
-    //Only keep ids that are real, non bot members of this server
-    const validIds = await realMembers(ctx.guild, form.participantIds);
-    if (validIds.length === 0) return res.status(400).json({ error: 'None of those people are in the server.' });
+    const guests = await realMembers(ctx.guild, form.participantIds);
+    if (guests.length === 0) return res.status(400).json({ error: 'None of those people are in the server.' });
     //Whoever made it leads the list, whether or not the form named them
     const hosts = [req.user.id, ...(await realMembers(ctx.guild, form.hostIds)).filter((id) => id !== req.user.id)];
 
@@ -76,45 +106,7 @@ router.post('/:guildId/plans', requireUser, async (req, res) => {
     }
 
     try {
-        let plan = await createPlan({
-            guildId: req.params.guildId,
-            name: form.name,
-            description: form.description,
-            createdBy: req.user.id,
-            hostIds: hosts,
-            actorName: ctx.member.displayName,
-            dateRange,
-            participantIds: validIds,
-            allowedWeekdays: setMode ? null : form.allowedWeekdays,
-            //The clock the plan's day and time are read in, which is the server's
-            timeZone: safeZone(ctx.cfg.timeZone),
-            //Coming round is always the day it was on, some weeks later, so a plan with no day yet starts as a one off
-            repeatWeeks: setMode ? form.repeatWeeks : null,
-            repeatBy: { id: req.user.id, name: ctx.member.displayName }
-        });
-
-        //Counted once each, since someone can be named to come and to run it
-        const kept = new Set([...validIds, ...hosts]);
-        const dropped = new Set([...form.participantIds, ...form.hostIds].filter((id) => !kept.has(id))).size;
-
-        /*
-            The thread, the pings and the DMs all run after the response. Everything the
-            planner gets back is known the moment createPlan returns, and announcing is
-            forty odd sequential Discord calls for a plan of twenty, so waiting on it only
-            ever meant sitting on "Setting it up...". If it stumbles the plan still exists.
-        */
-        if (setMode) {
-            //Record the date straight away, then announce it as decided
-            plan = await setPlanChosen(plan.planId, form.date, form.time, null);
-            announceAfter(plan.planId, 'set-plan announce', (current) => announceSetPlan(current, ctx.cfg, ctx.member.displayName));
-            announceAfter(plan.planId, 'hosts picked', (current) => notifyHostsPicked(current, req.user.id));
-            return res.json({ planId: plan.planId, url: planUrl(plan.planId), invited: validIds.length, dropped, set: true });
-        }
-
-        announceAfter(plan.planId, 'announce', (current) => announcePlan(current, ctx.cfg, ctx.member.displayName));
-        announceAfter(plan.planId, 'hosts picked', (current) => notifyHostsPicked(current, req.user.id));
-
-        res.json({ planId: plan.planId, url: planUrl(plan.planId), invited: validIds.length, dropped });
+        res.json(await startPlan(ctx, req.user.id, form, { guests, hosts }));
     } catch (err) {
         console.error('[plans] create failed:', err);
         res.status(500).json({ error: 'Could not create the plan.' });

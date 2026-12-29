@@ -6,14 +6,51 @@ import { addPlanEvent, addHost } from '../../../db/plans/index.js';
 import { getAvailabilityForUsersInRange, getLastUpdated } from '../../../db/availability.js';
 import { getPlanningPrefs } from '../../../db/users.js';
 import { addHostToThread } from '../../../bot/plans/index.js';
-import { threadUrl } from '../../../bot/util.js';
+import { planView, personView } from '../../planview.js';
 import { shiftDate } from '../../../lib/dates.js';
 import { safeZone } from '../../../lib/zones.js';
 import { gatherFreeDays } from '../../../lib/freedays.js';
-import { answersOn, daysToFill, toFillRuns, coverageOf, standing, inOf } from '../../../lib/coverage.js';
+import { answersOn, daysToFill, inOf } from '../../../lib/coverage.js';
 import { realMembers, listMembers, memberOf } from '../../../lib/members.js';
 import { hostIdsOf } from '../../../lib/hosts.js';
 import { requireHost, requirePlanner, finished } from './gates.js';
+
+/*
+    The reads the overview needs, in one wait: everyone's clocks and answers, their names
+    and avatars, the hours of whoever is in, and when each last saved, which only a host is
+    shown. The hours reach a day past each end because everyone writes theirs in their own
+    clock and the plan runs on the server's. gatherFreeDays drops whatever still lands outside.
+*/
+async function readAnswers(plan, guild, joinedIds, host) {
+    const everyone = plan.participants.map((p) => p.userId);
+    const [prefs, members, rows, updated] = await Promise.all([
+        getPlanningPrefs(everyone),
+        Promise.all(everyone.map((id) => memberOf(guild, id))),
+        getAvailabilityForUsersInRange(joinedIds, shiftDate(plan.dateRange.start, -1), shiftDate(plan.dateRange.end, 1)),
+        host ? getLastUpdated(everyone) : {}
+    ]);
+    const answers = Object.fromEntries(plan.participants.map((p) => [p.userId, answersOn(plan, prefs[p.userId], p)]));
+    return { prefs, members, rows, updated, answers };
+}
+
+//Who runs it and is still in the server, as ids and as names
+async function hostsHere(plan, guild) {
+    const listed = hostIdsOf(plan);
+    const found = await Promise.all(listed.map((id) => memberOf(guild, id)));
+    return { hostIds: listed.filter((_, i) => found[i]), hosts: found.filter(Boolean).map((m) => m.displayName) };
+}
+
+/*
+    Who is free each day, by name only where the reader may see that. Only people who are
+    in count, and only on the days their answer reaches, since a day marked on My calendar
+    past their answer date is not an answer.
+*/
+function freeDays(plan, zone, joinedIds, { rows, prefs, answers }, seesDays) {
+    const free = gatherFreeDays(rows, { userIds: joinedIds, prefs, zone, start: plan.dateRange.start, end: plan.dateRange.end, answeredOnly: true });
+    if (seesDays) return { freeByDate: free };
+    const toFill = Object.fromEntries(joinedIds.map((id) => [id, daysToFill(answers[id])]));
+    return { freeByDate: nameless(free), unansweredCounts: unansweredCounts(toFill, free) };
+}
 
 //The overview and what hangs off it
 export function overviewRoutes(router) {
@@ -30,11 +67,7 @@ export function overviewRoutes(router) {
         if (!ctx.isMember) return res.status(403).json({ error: 'You are not in that server.' });
         const role = planRole(plan, req.user.id);
 
-        const member = (id) => memberOf(ctx.guild, id);
-        const running = await Promise.all(hostIdsOf(plan).map(member));
-        //Who runs it, by name, leaving out anyone no longer in the server
-        const hosts = running.filter(Boolean).map((m) => m.displayName);
-        const hostIds = hostIdsOf(plan).filter((id, i) => running[i]);
+        const { hostIds, hosts } = await hostsHere(plan, ctx.guild);
         const takeOn = canTakeOn(plan, req.user.id, ctx, hosts);
 
         /*
@@ -50,112 +83,25 @@ export function overviewRoutes(router) {
         //Guests see each other's days by name only on a plan made since they could
         const seesDays = host || plan.guestsSeeDays === true;
 
-        /*
-            Only people who are in count, and only on the days their answer reaches, since
-            a day marked on My calendar past their answer date is not an answer. Their hours
-            go out so the site can work out the overlap window for each day. The query below
-            reaches a day past each end because everyone writes their hours in their own
-            clock and the plan runs on the server's, so a day of theirs spills onto a day of
-            ours either side. gatherFreeDays does that reading and drops whatever still lands
-            outside.
-        */
-        const guildZone = safeZone(ctx.cfg.timeZone);
-        const joined = plan.participants.filter((p) => inOf(p) === true);
-        const everyone = plan.participants.map((p) => p.userId);
+        const zone = safeZone(ctx.cfg.timeZone);
+        const joinedIds = plan.participants.filter((p) => inOf(p) === true).map((p) => p.userId);
+        const read = await readAnswers(plan, ctx.guild, joinedIds, host);
 
-        /*
-            The reads this page needs, together: everyone's clocks and answers, their names
-            and avatars, the hours themselves, and when each last saved, which only a host
-            is shown. Who is in comes off the plan we already hold, so nothing here waits on
-            anything else here. The member fetches are one wait for twenty people rather
-            than twenty on their own.
-        */
-        const [prefs, members, rows, updated] = await Promise.all([
-            getPlanningPrefs(everyone),
-            Promise.all(everyone.map(member)),
-            getAvailabilityForUsersInRange(
-                joined.map((p) => p.userId),
-                shiftDate(plan.dateRange.start, -1),
-                shiftDate(plan.dateRange.end, 1)
-            ),
-            host ? getLastUpdated(everyone) : {}
-        ]);
-
-        const answers = Object.fromEntries(plan.participants.map((p) => [p.userId, answersOn(plan, prefs[p.userId], p)]));
-
-        const people = plan.participants.map((p, i) => {
-            const m = members[i];
-            const joinedNow = inOf(p);
-            const coverage = coverageOf(answers[p.userId]);
-            return {
-                userId: p.userId,
-                displayName: m?.displayName || 'Someone who left',
-                avatarUrl: m?.displayAvatarURL({ size: 64 }) || '',
-                confirmed: p.confirmed,
-                in: joinedNow,
-                //Why it's not for them, which only whoever runs the plan reads
-                inReason: joinedNow === false ? p.inReason || null : null,
-                standing: standing(p, coverage),
-                daysLeft: coverage.daysLeft,
-                coveredUntil: prefs[p.userId]?.coveredUntil || null,
-                //Their last save anywhere, so a host can see a calendar has gone stale
-                updatedAt: updated[p.userId] ? new Date(updated[p.userId]).toISOString() : null,
-                //The days still to answer, as runs, only for people whose days the grid counts
-                unanswered: joinedNow === true && seesDays ? toFillRuns(answers[p.userId]) : [],
-                //The confirmation vote, so whoever runs it can watch who is in without leaning on DMs
-                vote: p.vote || null,
-                voteReason: p.voteReason || null,
-                //A host's manual call on them, sitting over whatever they answered
-                override: p.override || null,
-                //Whether they are still on the invite list for the set date
-                invited: p.invited !== false,
-                dmsClosed: Boolean(p.dmsClosed),
-                //Only who moved them: what they had is for putting back, not for showing
-                sentBack: p.sentBack ? { byName: p.sentBack.byName || '' } : null
-            };
-        });
-
-        const free = gatherFreeDays(rows, {
-            userIds: joined.map((p) => p.userId),
-            prefs,
-            zone: guildZone,
-            start: plan.dateRange.start,
-            end: plan.dateRange.end,
-            answeredOnly: true
-        });
-
-        //Oldest first. Dates go over the wire as strings like every other date here.
+        const people = plan.participants.map((p, i) =>
+            personView(p, {
+                member: read.members[i],
+                prefs: read.prefs[p.userId],
+                answers: read.answers[p.userId],
+                updatedAt: read.updated[p.userId],
+                seesDays
+            })
+        );
+        //Oldest first
         const history = (plan.history || []).map((e) => ({ ...e, at: new Date(e.at).toISOString() }));
         const me = plan.participants.find((p) => p.userId === req.user.id);
 
         res.json({
-            plan: {
-                planId: plan.planId,
-                name: plan.name,
-                description: plan.description || '',
-                guildId: plan.guildId,
-                guildName: ctx.cfg.guildName,
-                start: plan.dateRange.start,
-                end: plan.dateRange.end,
-                allowedWeekdays: plan.allowedWeekdays || null,
-                //Which clock the grid, the hours and the set time are all read in
-                timeZone: guildZone,
-                status: plan.status,
-                chosenDate: plan.chosenDate,
-                chosenTime: plan.chosenTime || null,
-                chosenNote: plan.chosenNote || null,
-                probeActive: Boolean(plan.probeActive),
-                //Whether this comes round again once its day has been, who set it to, and where the chain has got to
-                repeatWeeks: plan.repeatWeeks || null,
-                repeatBy: plan.repeatWeeks ? plan.repeatBy?.name || null : null,
-                repeatedFrom: plan.repeatedFrom || null,
-                repeatedInto: plan.repeatedInto || null,
-                //The way back to where the plan is actually being talked about
-                threadUrl: plan.threadId ? threadUrl(plan.guildId, plan.threadId) : null,
-                //What the edit form sends back, so a save made since it opened is caught
-                rev: plan.rev || 0,
-                createdBy: plan.createdBy
-            },
+            plan: planView(plan, ctx.cfg.guildName, zone),
             role,
             hosts,
             //The same people by id, for the edit form's picker
@@ -165,16 +111,12 @@ export function overviewRoutes(router) {
             isPlanner: ctx.isPlanner,
             seesDays,
             participants: host ? people : people.map(forGuest),
-            //Whether they are on the guest list themselves, so they get their own way to fill dates in
             youAreIn: Boolean(me),
             //Their own answer for a set day, which a guest's row above has a host's call folded into
             you: me ? { vote: me.vote || null, invited: me.invited !== false } : null,
             confirmedCount: plan.participants.filter((p) => p.confirmed).length,
             totalParticipants: plan.participants.length,
-            freeByDate: seesDays ? free : nameless(free),
-            ...(seesDays
-                ? {}
-                : { unansweredCounts: unansweredCounts(Object.fromEntries(joined.map((p) => [p.userId, daysToFill(answers[p.userId])])), free) }),
+            ...freeDays(plan, zone, joinedIds, read, seesDays),
             history: host ? history : historyForGuest(history)
         });
     });
