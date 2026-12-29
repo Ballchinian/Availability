@@ -1,4 +1,4 @@
-import { Client, GatewayIntentBits } from 'discord.js';
+import { Client, GatewayIntentBits, Partials } from 'discord.js';
 import { config } from '../config.js';
 import { attachEvents } from './events.js';
 
@@ -7,7 +7,9 @@ export const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMembers
-    ]
+    ],
+    //discord.js drops a thread leave for anyone it never cached, unless partials are on
+    partials: [Partials.ThreadMember]
 });
 
 let started = false;

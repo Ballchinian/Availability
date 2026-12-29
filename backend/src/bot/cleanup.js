@@ -1,11 +1,14 @@
 import { client } from './client.js';
 import { getGuildConfig, deleteGuildConfig, markSetupBroken } from '../db/guilds.js';
-import { getPlanByThread, deletePlan, deletePlansForGuild, deletePlansUnderChannel, removeUserFromGuildPlans } from '../db/plans/index.js';
+import { addParticipants, getPlanByThread, deletePlan, deletePlansForGuild, deletePlansUnderChannel, removeUserFromGuildPlans } from '../db/plans/index.js';
 import { getUserById, forgetUser, getUsersInGuild, removeUserGuild, addUserGuild } from '../db/users.js';
 import { deleteAllForUser } from '../db/availability.js';
 import { findWritableChannel } from './util.js';
-import { syncPlanCards, afterLeaving } from './plans/index.js';
+import { syncPlanCards, afterLeaving, leavePlan, announceAddition } from './plans/index.js';
+import { announceAfter } from '../api/announce.js';
 import { dayHasPassed } from '../lib/zones.js';
+import { hostIdsOf } from '../lib/hosts.js';
+import { namesFor, realMembers } from '../lib/members.js';
 
 //A record made by /free has no list of servers, and reading that as none would wipe their calendar
 async function forgetIfOrphaned(userId) {
@@ -91,4 +94,29 @@ export async function computeUserGuilds(userId) {
         if (member) ids.push(guildId);
     }
     return ids;
+}
+
+async function dropLeavers(plan, ids, guild) {
+    const gone = ids.filter((id) => plan.participants.some((p) => p.userId === id));
+    const names = await namesFor(guild, gone);
+    for (const id of gone) await leavePlan(plan, id, names[id] || '');
+}
+
+async function inviteJoiners(plan, ids, guild) {
+    const known = new Set([...plan.participants.map((p) => p.userId), ...hostIdsOf(plan)]);
+    const joiners = await realMembers(guild, ids.filter((id) => !known.has(id)));
+    if (!joiners.length) return;
+    const updated = await addParticipants(plan.planId, joiners);
+    if (updated) await announceAddition(updated, joiners, '');
+}
+
+export async function onThreadMembersUpdate(added, removed, thread) {
+    const found = await getPlanByThread(thread.id);
+    if (!found) return;
+    await announceAfter(found.planId, 'thread members', async (plan) => {
+        if (dayHasPassed(plan)) return;
+        const here = (id) => thread.members.cache.has(id);
+        await dropLeavers(plan, [...removed.keys()].filter((id) => !here(id)), thread.guild);
+        await inviteJoiners(plan, [...added.keys()].filter(here), thread.guild);
+    });
 }
