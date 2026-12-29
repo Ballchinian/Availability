@@ -4,19 +4,21 @@
     import { api, errorText, planMembers } from '../site/api.js';
     import { refocus } from '../site/focus.js';
     import { auth, loadMe } from '../site/auth.svelte.js';
-    import { isoFromNow, repeatSeries } from '../calendar/calendar.js';
-    import { formatDate, listNames } from '../site/format.js';
+    import { isoFromNow } from '../calendar/calendar.js';
+    import { formatDate } from '../site/format.js';
     import { guardUnsaved } from '../site/unsaved.js';
     import { todayIn } from '../calendar/zone.js';
     import type { CompareScreen, CreatedPlan, EditPreview, GuildInfo, Member, PlanTemplate, TakeOnOffer } from '../site/types.js';
-    import DayCompare from '../overview/DayCompare.svelte';
+    import DayField from '../plan-form/DayField.svelte';
     import EditReview from '../plan-form/EditReview.svelte';
+    import HostsField from '../plan-form/HostsField.svelte';
     import MemberPicker from '../plan-form/MemberPicker.svelte';
+    import PlanMade from '../plan-form/PlanMade.svelte';
     import RangeField from '../plan-form/RangeField.svelte';
-    import RepeatDates from '../calendar/RepeatDates.svelte';
     import RepeatField from '../plan-form/RepeatField.svelte';
+    import WeekdayPicker from '../plan-form/WeekdayPicker.svelte';
+    import { PlanDraft } from '../plan-form/draft.svelte.js';
     import Status, { invalidIf } from '../site/Status.svelte';
-    import WeekdayPicker, { chosenDays } from '../plan-form/WeekdayPicker.svelte';
 
     /*
         The create form, and the same form opened on a plan already running at
@@ -31,61 +33,9 @@
     let members = $state<Member[]>([]);
     let loadError = $state('');
 
-    //Collect availability to find a day, or announce a plan whose day is already set
-    let mode = $state('collect');
-
-    //The form
-    let planName = $state('');
-    let planDescription = $state('');
-    let startDate = $state('');
-    let endDate = $state('');
-    let selectedIds = $state<string[]>([]);
-    //Who runs it besides whoever is filling this in, who always does and so is never offered
-    let hostIds = $state<string[]>([]);
+    const draft = new PlanDraft();
     const others = $derived(members.filter((m) => m.id !== auth.user?.id));
-    //Folded to start with, since most plans are run by whoever made them and nobody else
     let hostsOpen = $state(false);
-    const hostNames = $derived(listNames(others.filter((m) => hostIds.includes(m.id)).map((m) => m.displayName)));
-
-    //Which weekdays a collect plan asks about, indexed Sunday (0) to Saturday (6). All on
-    //means the whole range, the default and how plans always were.
-    let dayOn = $state<boolean[]>([true, true, true, true, true, true, true]);
-    const chosenWeekdays = $derived(chosenDays(dayOn));
-
-    /*
-        Set-plan mode: a single day plus an optional time. Anything people need on the day
-        goes in the description above, which is the one field for what a plan is about: a
-        day used to carry a line of its own and the two were never tellable apart.
-    */
-    let setDate = $state('');
-    let setTime = $state('');
-
-    /*
-        Whether this comes round again once its day has been, which is always on that day a
-        whole number of weeks later, so it is only asked of a plan with its day. Null is a
-        one off, which is nearly every plan.
-    */
-    let repeatWeeks = $state<number | null>(null);
-
-    /*
-        The turns the picked interval takes, to draw rather than describe. Only announce
-        mode has them: a plan out collecting dates has no day of its own yet for a series
-        to count from, and nothing is made until it gets one.
-    */
-    const repeatDates = $derived(
-        mode === 'announce' && setDate && repeatWeeks
-            ? repeatSeries({
-                  repeatWeeks,
-                  dateRange: { start: setDate, end: setDate },
-                  chosenDate: setDate,
-                  chosenTime: setTime || null
-              })
-            : []
-    );
-
-    const todayIso = isoFromNow(0, 'day');
-    const minStart = isoFromNow(1, 'day');
-    const maxDate = isoFromNow(2, 'year');
 
     let submitting = $state(false);
     let formError = $state('');
@@ -93,9 +43,6 @@
     let fault = $state('');
     let errorLine = $state<Status>();
     let result = $state<CreatedPlan | null>(null);
-    //The form goes once the plan is made, so what was made takes focus in its place
-    let resultLine = $state<HTMLElement>();
-    let copied = $state(false);
 
     /*
         Editing: the plan as the overview loads it, which is also what the grid under a
@@ -111,38 +58,27 @@
 
     //Which kind it is now, so the choice it already is can say so
     const wasKind = $derived(editPlan ? (editPlan.chosenDate ? 'announce' : 'collect') : '');
-    const wasRepeating = $derived(Boolean(editPlan?.repeatWeeks));
     //Whoever made the plan stays running it unless they are the one changing it, see the edit route
     const lockedHosts = $derived(
         editPlan?.createdBy && editPlan.createdBy !== auth.user?.id && (editData?.hostIds ?? []).includes(editPlan.createdBy)
             ? [editPlan.createdBy]
             : []
     );
+    const todayIso = isoFromNow(0, 'day');
+    const minStart = isoFromNow(1, 'day');
     //A window that began before today can stay where it began, and nothing new can start before today
     const rangeMin = $derived(editing ? (editPlan && !editPlan.chosenDate && editPlan.start < todayIso ? editPlan.start : todayIso) : minStart);
 
     //The form as it opened, and whether it went, for asking before anyone leaves with changes unsaved
     let opened = $state('');
     let saved = false;
-    function formKey() {
-        return JSON.stringify([planName, planDescription, mode, startDate, endDate, dayOn, setDate, setTime, [...selectedIds].sort(), [...hostIds].sort(), repeatWeeks]);
-    }
-    guardUnsaved(() => editing && !saved && opened !== '' && formKey() !== opened, 'You have changes to this plan that have not been saved. Leave without saving them?');
+    guardUnsaved(() => editing && !saved && opened !== '' && draft.key() !== opened, 'You have changes to this plan that have not been saved. Leave without saving them?');
 
-    /*
-        "Plan another like this" on the overview arrives as ?like=<planId>, so a form
-        can be opened off a plan made weeks ago. startAnother only carries one made in
-        this sitting, which is why both exist.
-    */
+    //"Plan another like this" on the overview arrives as ?like=<planId>, so a form can be opened off a plan made weeks ago
     const likeId = new URLSearchParams(router.querystring || '').get('like');
     //Set only once the copy has landed, since it is what the note at the top of the form reads
     let likeName = $state('');
 
-    /*
-        Everything about the shape of a plan except when it runs. The range is left at
-        its default on purpose, since a plan made again is the same crowd in a different
-        month, and the quick picks above it are one click.
-    */
     async function prefillFrom(planId: string) {
         let from: PlanTemplate;
         try {
@@ -151,14 +87,8 @@
             //Gone, or not theirs to copy any more. An empty form is a fine answer to that.
             return;
         }
-        planName = from.name;
-        planDescription = from.description;
-        dayOn = dayOn.map((_, i) => !from.allowedWeekdays || from.allowedWeekdays.includes(i));
-        //Only people still in the server, so the picker's count is what actually gets invited
-        const here = new Set(members.map((m) => m.id));
-        selectedIds = from.participantIds.filter((id) => here.has(id));
-        hostIds = (from.hostIds ?? []).filter((id) => here.has(id) && id !== auth.user?.id);
-        hostsOpen = hostIds.length > 0;
+        draft.copy(from, members.map((m) => m.id), auth.user?.id);
+        hostsOpen = draft.hostIds.length > 0;
         likeName = from.name;
     }
 
@@ -179,95 +109,49 @@
             if (loadError || data.role === null) return;
             members = await planMembers(planId, data.plan.guildId);
             editData = data;
+            draft.open(data, auth.user?.id);
+            opened = draft.key();
         } catch (err) {
             loadError = errorText(err);
-            return;
         }
-        const { plan } = editData;
-        planName = plan.name;
-        //An older plan's note on the day is the end of what it is about now, and saving folds it in
-        planDescription = [plan.description, plan.chosenNote].filter(Boolean).join(' ').slice(0, 280);
-        mode = plan.chosenDate ? 'announce' : 'collect';
-        //A set plan's stored window is its one day, or the dates it was found in, so asking again starts blank
-        startDate = plan.chosenDate ? '' : plan.start;
-        endDate = plan.chosenDate ? '' : plan.end;
-        dayOn = dayOn.map((_, i) => !plan.allowedWeekdays || plan.allowedWeekdays.includes(i));
-        setDate = plan.chosenDate || '';
-        setTime = plan.chosenTime || '';
-        selectedIds = editData.participants.map((p) => p.userId);
-        hostIds = (editData.hostIds ?? []).filter((id) => id !== auth.user?.id);
-        repeatWeeks = plan.repeatWeeks;
-        opened = formKey();
     }
 
-    onMount(async () => {
-        await loadMe();
-        if (!auth.user) {
-            loading = false;
-            return;
-        }
-        if (params.planId) {
-            await openPlan(params.planId);
-            loading = false;
-            return;
-        }
-        if (!params.guildId) {
-            loading = false;
-            return;
-        }
+    async function openServer(guildId: string) {
         try {
-            guildInfo = await api<GuildInfo>(`/guilds/${params.guildId}`);
+            guildInfo = await api<GuildInfo>(`/guilds/${guildId}`);
             if (guildInfo.isPlanner) {
-                const res = await api<{ members: Member[] }>(`/guilds/${params.guildId}/members`);
+                const res = await api<{ members: Member[] }>(`/guilds/${guildId}/members`);
                 members = res.members;
             }
         } catch (err) {
             loadError = errorText(err);
         }
-        startDate = minStart;
+        draft.start = minStart;
         //After the member list, which the crowd is filtered against
         if (likeId && guildInfo?.isPlanner) await prefillFrom(likeId);
+    }
+
+    onMount(async () => {
+        await loadMe();
+        if (auth.user && params.planId) await openPlan(params.planId);
+        else if (auth.user && params.guildId) await openServer(params.guildId);
         loading = false;
     });
 
-    function fail(field: string, msg: string): true {
+    function fail(field: string, msg: string) {
         fault = field;
         formError = msg;
         //Once the line holds the text, so that is what gets read with focus on it
         tick().then(() => errorLine?.focus());
-        return true;
     }
 
     //Whatever the form is missing, said against the field it is about. True when there was something.
     function missing(): boolean {
         formError = '';
         fault = '';
-        if (!planName.trim()) return fail('name', 'Give the plan a name.');
-
-        if (mode === 'announce') {
-            if (!setDate) return fail('date', 'Pick the date the plan is on.');
-        } else {
-            if (!startDate || !endDate) return fail(startDate ? 'end' : 'start', 'Pick a start and end date.');
-            if (endDate < startDate) return fail('end', 'The end date is before the start.');
-            if (chosenWeekdays.length === 0) return fail('days', 'Pick at least one day people can mark.');
-        }
-        if (selectedIds.length === 0) return fail('people', 'Pick at least one person.');
-        return false;
-    }
-
-    //The plan as the form has it, which the create and edit routes both read the same way
-    function planBody() {
-        //A plan already repeating keeps it while it goes back to finding a day, and comes round again once it has one
-        const common = { name: planName.trim(), description: planDescription.trim(), participantIds: selectedIds, hostIds, repeatWeeks: mode === 'announce' || wasRepeating ? repeatWeeks : null };
-        return mode === 'announce'
-            ? { ...common, announce: true, date: setDate, time: setTime || null }
-            : {
-                  ...common,
-                  start: startDate,
-                  end: endDate,
-                  //All seven days is no restriction, so send nothing then
-                  allowedWeekdays: chosenWeekdays.length === 7 ? null : chosenWeekdays
-              };
+        const gap = draft.missing();
+        if (gap) fail(gap.field, gap.msg);
+        return Boolean(gap);
     }
 
     async function submit() {
@@ -278,9 +162,8 @@
         try {
             result = await api<CreatedPlan>(`/guilds/${params.guildId}/plans`, {
                 method: 'POST',
-                body: JSON.stringify(planBody())
+                body: JSON.stringify(draft.body())
             });
-            refocus(() => resultLine);
         } catch (err) {
             fail('', errorText(err));
         }
@@ -288,7 +171,7 @@
     }
 
     //Sent with the version the form opened on, so a plan someone changed since is refused rather than written over
-    const editBody = (extra: Record<string, unknown>) => JSON.stringify({ ...planBody(), rev: editPlan?.rev ?? 0, ...extra });
+    const editBody = (extra: Record<string, unknown>) => JSON.stringify({ ...draft.body(), rev: editPlan?.rev ?? 0, ...extra });
 
     async function reviewChanges() {
         if (missing()) return;
@@ -323,33 +206,12 @@
         saving = '';
     }
 
-    async function copyLink() {
-        if (!result) return;
-        try {
-            await navigator.clipboard.writeText(result.url);
-            copied = true;
-            setTimeout(() => (copied = false), 2000);
-        } catch {
-            //Blocked, or an old browser. The link is written out next to the button either way.
-        }
-    }
-
-    //Back to an empty form. The crowd, whoever runs it and the range stay, since a second
-    //plan is usually the same people again, and only what makes this plan itself is cleared.
     function startAnother() {
         result = null;
         formError = '';
         fault = '';
-        copied = false;
-        //The note about what this was copied from, which no longer describes an empty form
         likeName = '';
-        planName = '';
-        planDescription = '';
-        setDate = '';
-        setTime = '';
-        //Cleared with the rest of it: a standing arrangement is about the plan that made it,
-        //and inheriting one silently is how a one off ends up coming round every fortnight
-        repeatWeeks = null;
+        draft.clear();
         refocus(() => document.getElementById('planName'));
     }
 </script>
@@ -379,74 +241,41 @@
 
     <div class="field">
         <label for="planName">Plan name</label>
-        <input id="planName" type="text" bind:value={planName} placeholder="e.g. Camping weekend" maxlength="90" {...invalidIf(fault === 'name', 'form-error')} />
+        <input id="planName" type="text" bind:value={draft.name} placeholder="e.g. Camping weekend" maxlength="90" {...invalidIf(fault === 'name', 'form-error')} />
     </div>
 
     <div class="field">
         <label for="planDescription">What is it about? (optional)</label>
-        <textarea id="planDescription" bind:value={planDescription} placeholder="A line or two so people know what they are signing up for." maxlength="280" rows="2"></textarea>
+        <textarea id="planDescription" bind:value={draft.description} placeholder="A line or two so people know what they are signing up for." maxlength="280" rows="2"></textarea>
     </div>
 
     <fieldset class="field">
         <legend class="group-label">What kind of plan?</legend>
         <label class="check">
-            <input type="radio" name="mode" value="collect" bind:group={mode} /> Collect availability, find a day that works{wasKind === 'collect' ? ' (what it is now)' : ''}
+            <input type="radio" name="mode" value="collect" bind:group={draft.mode} /> Collect availability, find a day that works{wasKind === 'collect' ? ' (what it is now)' : ''}
         </label>
         <label class="check">
-            <input type="radio" name="mode" value="announce" bind:group={mode} /> Announce a set plan, you already know the day{wasKind === 'announce' ? ' (what it is now)' : ''}
+            <input type="radio" name="mode" value="announce" bind:group={draft.mode} /> Announce a set plan, you already know the day{wasKind === 'announce' ? ' (what it is now)' : ''}
         </label>
     </fieldset>
 
-    {#if mode === 'collect'}
-        <RangeField bind:start={startDate} bind:end={endDate} min={rangeMin} {fault} errorId="form-error" />
+    {#if draft.mode === 'collect'}
+        <RangeField bind:start={draft.start} bind:end={draft.end} min={rangeMin} {fault} errorId="form-error" />
 
         <fieldset class="field" {...invalidIf(fault === 'days', 'form-error')}>
             <legend class="group-label">Which days count?</legend>
-            <WeekdayPicker bind:dayOn />
+            <WeekdayPicker bind:dayOn={draft.dayOn} />
         </fieldset>
     {:else}
-        <div class="field range">
-            <div>
-                <label for="setdate">Date</label>
-                <input id="setdate" type="date" bind:value={setDate} min={todayIso} max={maxDate} {...invalidIf(fault === 'date', 'form-error')} />
-            </div>
-            <div>
-                <label for="settime">Time (optional)</label>
-                <input id="settime" type="time" bind:value={setTime} />
-            </div>
-        </div>
-
-        <!--Picking a day off the grid fills in the date above, and the save is what sets it.
-            A plan made with its day has nobody's dates to show, so it only draws once someone has answered.-->
-        {#if editData && editPlan && editData.confirmedCount > 0}
-            <div class="field">
-                <span class="group-label">Who is free when?</span>
-                <DayCompare
-                    planId={editPlan.planId}
-                    start={editPlan.start}
-                    end={editPlan.end}
-                    allowedWeekdays={editPlan.allowedWeekdays}
-                    freeByDate={editData.freeByDate}
-                    participants={editData.participants}
-                    totalParticipants={editData.totalParticipants}
-                    timeZone={editPlan.timeZone}
-                    chosen={editPlan.chosenDate ? { date: editPlan.chosenDate, time: '', note: '' } : null}
-                    readOnly
-                    level={2}
-                    bind:selectedDate={setDate}
-                    onsaved={async () => {}}
-                />
-            </div>
-        {/if}
-
+        <DayField bind:date={draft.date} bind:time={draft.time} data={editData} {fault} errorId="form-error" />
     {/if}
 
     <!--A plan already coming round keeps it while it goes back to finding a day, so only that plan is shown it there-->
-    {#if mode === 'announce' || wasRepeating}
+    {#if draft.mode === 'announce' || draft.wasRepeating}
         <RepeatField
-            bind:weeks={repeatWeeks}
-            from={mode === 'announce' ? setDate : null}
-            time={setTime}
+            bind:weeks={draft.repeatWeeks}
+            from={draft.mode === 'announce' ? draft.date : null}
+            time={draft.time}
             canStart={editData?.isPlanner ?? true}
             was={editPlan?.repeatWeeks ?? null}
             by={editPlan?.repeatBy ?? null}
@@ -455,27 +284,10 @@
 
     <fieldset class="field" {...invalidIf(fault === 'people', 'form-error')}>
         <legend class="group-label">Who is coming?</legend>
-        <MemberPicker {members} bind:selectedIds />
+        <MemberPicker {members} bind:selectedIds={draft.guestIds} />
     </fieldset>
 
-    <!--Shut with someone picked, the label says who, since the form sends them either way-->
-    <details class="field fold" bind:open={hostsOpen}>
-        <summary class="group-label">
-            Who else runs it?
-            {#if !hostsOpen && hostNames}<span class="picked">{hostNames}</span>{/if}
-        </summary>
-        <p class="muted small">They can change the plan and call it off, whether or not they are coming.</p>
-        <MemberPicker
-            members={others}
-            bind:selectedIds={hostIds}
-            chosenHead="Running it with you"
-            addName={(name) => `Have ${name} run it too`}
-            removeName={(name) => `Stop ${name} running it`}
-            bulk={false}
-            locked={lockedHosts}
-            lockedName="made the plan"
-        />
-    </details>
+    <HostsField members={others} bind:hostIds={draft.hostIds} bind:open={hostsOpen} locked={lockedHosts} />
 
     <Status class="status" id="form-error" msg={formError} error bind:this={errorLine} />
 
@@ -488,7 +300,7 @@
         </div>
     {:else}
         <button class="primary" onclick={submit} disabled={submitting}>
-            {#if submitting}Setting it up...{:else if mode === 'announce'}Announce the plan{:else}Create plan{/if}
+            {#if submitting}Setting it up...{:else if draft.mode === 'announce'}Announce the plan{:else}Create plan{/if}
         </button>
     {/if}
 {/snippet}
@@ -518,28 +330,7 @@
     {:else if !guildInfo?.isPlanner}
         <p class="muted">You need the planner role in {guildInfo.guildName} to start a plan. Ask an admin to give it to you.</p>
     {:else if result}
-        <div class="result" bind:this={resultLine}>
-            {#if result.set}
-                <p>Done. <strong>{planName}</strong> is set. I opened a thread for the {result.invited} {result.invited === 1 ? 'person' : 'people'} you picked and DM'd them a yes/no so you know who is coming.</p>
-                <!--The date it is set for, and where a repeat takes it, drawn rather than said-->
-                {#if setDate}<RepeatDates first={setDate} shapes={repeatDates} />{/if}
-            {:else}
-                <p>Done. I opened a thread for <strong>{planName}</strong> and pinged the {result.invited} {result.invited === 1 ? 'person' : 'people'} you picked and DM'd them.</p>
-            {/if}
-            {#if result.dropped > 0}
-                <p class="status">{result.dropped} {result.dropped === 1 ? 'person was' : 'people were'} no longer in the server, so I left them out.</p>
-            {/if}
-            <p class="muted">{result.set ? 'Plan link:' : 'Their availability link:'}</p>
-            <div class="link-row">
-                <a class="plan-link" href={result.url}>{result.url}</a>
-                <button class="ghost" onclick={copyLink}>{copied ? 'Copied' : 'Copy'}</button>
-            </div>
-
-            <p class="ways">
-                <a href="#/plan/{result.planId}/overview">{result.set ? 'See who is coming' : 'Open the overview'}</a>
-                <button class="link-btn" onclick={startAnother}>Start another plan</button>
-            </p>
-        </div>
+        <PlanMade {result} {draft} onanother={startAnother} />
     {:else}
         {@render form(guildInfo.guildName)}
     {/if}
