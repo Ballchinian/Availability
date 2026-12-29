@@ -1,11 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    deletePlansUnderChannel over plans held in an array, with enough of a query matcher
-    to run its filter. A field asked for as null matches one that is missing, as in Mongo,
-    which is how plans from before threadParentId existed are found.
-*/
-
 const rows = vi.hoisted(() => []);
 
 vi.mock('../../src/db/mongo.js', () => {
@@ -37,10 +31,8 @@ beforeEach(() => {
     rows.splice(0, rows.length,
         { planId: 'under', guildId: 'g1', threadId: 't1', threadParentId: 'c1' },
         { planId: 'elsewhere', guildId: 'g1', threadId: 't2', threadParentId: 'c2' },
-        //Threaded before the parent was stored, one with the field and one without
         { planId: 'old', guildId: 'g1', threadId: 't3', threadParentId: null },
         { planId: 'older', guildId: 'g1', threadId: 't4' },
-        //Never got a thread, so it was never under any channel
         { planId: 'threadless', guildId: 'g1', threadId: null, threadParentId: null },
         { planId: 'other-server', guildId: 'g2', threadId: 't5', threadParentId: 'c1' }
     );

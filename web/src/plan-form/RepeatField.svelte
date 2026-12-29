@@ -3,17 +3,6 @@
     import { REPEAT_WEEKS, describeRepeat, formatDate } from '../site/format.js';
     import RepeatDates from '../calendar/RepeatDates.svelte';
 
-    /*
-        Whether a plan comes round again, and where the picked interval would take it.
-
-        from is the day a series would count off. A plan still out looking for a day has
-        none, and nothing is drawn, which is the honest answer: the sweep makes nothing
-        until this one has a day of its own.
-
-        was is the repeat the plan already has. A plan that has one is not asked again,
-        only offered the way to stop it, by whoever runs it with or without the planner
-        role. Without canStart, which is that role, a plan with none can only stay a one off.
-    */
     let { weeks = $bindable(null), from = null, time = null, canStart = true, was = null, by = null }: {
         weeks?: number | null;
         from?: string | null;
@@ -61,7 +50,6 @@
         {#if series.length}
             <RepeatDates first={from} shapes={series} />
         {:else}
-            <!--The one thing the calendar cannot draw, since there is nothing to put on it-->
             <p class="status small">
                 Nothing follows it: {describeRepeat(weeks)} on from {formatDate(from)} lands past the two years anything
                 here reaches.

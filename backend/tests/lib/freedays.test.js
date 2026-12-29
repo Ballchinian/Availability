@@ -1,14 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { gatherFreeDays } from '../../src/lib/freedays.js';
 
-/*
-    The gathering, not the retiming: retimeDay has its own tests in zones.test.js and
-    this is what happens to what it returns. Every case names both clocks, since the
-    whole point of the code is that they differ.
-
-    August 2026 puts London on BST, so Paris reads an hour ahead of it and Kiritimati
-    thirteen. Those two offsets are what the spill and the gather cases are built on.
-*/
+//In August Paris is an hour ahead of London, and Kiritimati thirteen
 
 const zoned = (zone) => ({ a: { timeZone: zone }, b: { timeZone: zone } });
 const call = (rows, opts) => gatherFreeDays(rows, { zone: 'Europe/London', ...opts });
@@ -28,7 +21,6 @@ describe('gatherFreeDays', () => {
         });
     });
 
-    //A row saved before hours were a thing, which reads as free all day
     it('takes a row with no hours on it as the whole day', () => {
         const rows = [{ userId: 'a', date: '2026-08-05' }];
         expect(call(rows, { userIds: ['a'], prefs: zoned('Europe/London'), start: '2026-08-01', end: '2026-08-14' })).toEqual({
@@ -36,7 +28,6 @@ describe('gatherFreeDays', () => {
         });
     });
 
-    //The 11pm the night before that the route reaches a day past each end for
     it('spills an hour ahead onto the evening before', () => {
         const rows = [{ userId: 'a', date: '2026-08-05', hours: [] }];
         const out = call(rows, { userIds: ['a'], prefs: zoned('Europe/Paris'), start: '2026-08-04', end: '2026-08-06' });
@@ -44,11 +35,6 @@ describe('gatherFreeDays', () => {
         expect(out['2026-08-05']).toEqual([{ userId: 'a', hours: Array.from({ length: 23 }, (_, h) => h) }]);
     });
 
-    /*
-        Kiritimati is thirteen hours ahead, so their day covers eleven of one of ours and
-        thirteen of the next. Two of theirs gather into one whole day of ours, which is
-        the case the fill back to empty exists for.
-    */
     it('gathers two of their days into one of ours, and a full one goes back to empty', () => {
         const rows = [
             { userId: 'a', date: '2026-08-05', hours: [] },
@@ -69,7 +55,6 @@ describe('gatherFreeDays', () => {
         expect(Object.keys(out)).toEqual(['2026-08-05']);
     });
 
-    //The site breaks ties by position, so the order it goes out in is the order it came in
     it('holds the order the ids were given in', () => {
         const rows = [
             { userId: 'a', date: '2026-08-05', hours: [] },
@@ -95,11 +80,6 @@ describe('gatherFreeDays', () => {
         expect(out['2026-08-05']).toEqual([{ userId: 'a', hours: [] }]);
     });
 
-    /*
-        A zone nobody can read falls back to the deployment's, which is the same place a
-        person who was never asked lands. Compared against each other rather than against
-        a date, since which clock that is depends on the machine the tests run on.
-    */
     it('falls back the same way for a junk zone and for no zone at all', () => {
         const rows = [{ userId: 'a', date: '2026-08-05', hours: [] }];
         const opts = { userIds: ['a'], start: '2026-08-01', end: '2026-08-14' };
@@ -111,7 +91,6 @@ describe('gatherFreeDays', () => {
     describe('answeredOnly', () => {
         afterEach(() => vi.useRealTimers());
 
-        //Today is Tue 4 Aug, and a is answered up to the 6th, with the 10th saved on its own
         const answers = { a: { timeZone: 'Europe/London', coveredUntil: '2026-08-06', answered: [{ start: '2026-08-10', end: '2026-08-10' }] } };
         const rows = ['2026-08-03', '2026-08-05', '2026-08-08', '2026-08-10'].map((date) => ({ userId: 'a', date, hours: [] }));
         const opts = { userIds: ['a'], prefs: answers, start: '2026-08-01', end: '2026-08-14' };

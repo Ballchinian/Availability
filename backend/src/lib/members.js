@@ -1,28 +1,12 @@
 import { fanOut } from './fanout.js';
 
-//One member of a server, or null for anyone not in it
 export async function memberOf(guild, id) {
     if (typeof id !== 'string') return null;
-    //Answered from the cache when it holds them, which warmGuildMembers means it mostly does
     return guild.members.fetch(id).catch(() => null);
 }
 
-/*
-    Which of the given ids are real, non bot members of a server, in the order they
-    came in. A cache hit costs nothing and warmGuildMembers means most of them hit,
-    but a server whose warm was throttled or partial pays a Discord round trip per
-    person, and both callers run this inside the response rather than after it.
-
-    Answers land by index rather than being pushed as they arrive, since fanOut
-    finishes jobs in whatever order they finish and this order is the guest list
-    order, which on the site is whatever the picker was dragged into.
-*/
 export async function realMembers(guild, given) {
-    /*
-        A picker that sends someone twice would otherwise put them on the plan twice. Only
-        strings reach Discord: members.fetch reads an object as options, and an empty one
-        asks the gateway for the whole server.
-    */
+    //members.fetch reads an object as options, and an empty one asks for the whole server
     const ids = [...new Set(given)].filter((id) => typeof id === 'string');
     const kept = new Array(ids.length).fill(null);
 
@@ -34,7 +18,6 @@ export async function realMembers(guild, given) {
     return kept.filter(Boolean);
 }
 
-//Display names by id, for whoever of ids is still in the server
 export async function namesFor(guild, ids) {
     const names = {};
     await fanOut([...new Set(ids)], async (id) => {
@@ -44,13 +27,6 @@ export async function namesFor(guild, ids) {
     return names;
 }
 
-/*
-    Fetching the whole member list is a gateway call (opcode 8) that Discord rate
-    limits hard, so we cannot do it on every page load. We hold the list per guild
-    for a short while, share a single in-flight fetch when several requests land at
-    once, and fall back to whatever the client already has cached if the gateway
-    says no. The member picker can live with a list that is up to a minute stale.
-*/
 const memberCache = new Map();
 const memberInFlight = new Map();
 const MEMBER_TTL_MS = 60 * 1000;
@@ -67,12 +43,7 @@ function shapeMembers(collection) {
         .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
-/*
-    One full member fetch over the gateway (opcode 8), which Discord rate limits
-    hard. When it comes back rate limited the error carries how long to wait, so we
-    hold off that long (capped, so the request never hangs for ages) and try once
-    more before giving up.
-*/
+//Discord rate limits the full member fetch hard, and says how long to wait
 async function fetchMembersFresh(guild) {
     try {
         return shapeMembers(await guild.members.fetch());
@@ -88,8 +59,7 @@ export async function listMembers(guild) {
     const cached = memberCache.get(guild.id);
     if (cached && Date.now() - cached.at < MEMBER_TTL_MS) return cached.list;
 
-    //With the GuildMembers intent a smaller server arrives already fully cached, so if
-    //we hold everyone there is no need to hit the rate limited gateway fetch at all.
+    //With the GuildMembers intent a small server arrives fully cached
     if (guild.members.cache.size > 0 && guild.members.cache.size >= guild.memberCount) {
         const list = shapeMembers(guild.members.cache);
         memberCache.set(guild.id, { at: Date.now(), list });
@@ -104,8 +74,6 @@ export async function listMembers(guild) {
             memberCache.set(guild.id, { at: Date.now(), list });
             return list;
         } catch (err) {
-            //Could not refresh. A slightly stale list, or even the client's own cache,
-            //beats failing the picker outright, so fall back to those before we throw.
             if (cached) return cached.list;
             if (guild.members.cache.size > 1) return shapeMembers(guild.members.cache);
             throw err;

@@ -2,16 +2,6 @@
     import { refocus } from '../site/focus.js';
     import type { Member } from '../site/types.js';
 
-    /*
-        Two columns: everyone on the left, the people you have picked on the
-        right. Click a person to send them across, or drag them. The left side
-        has a search box so a big server stays manageable, and both columns
-        scroll rather than stretch the page.
-
-        The words are the guest list's unless a form says its own. bulk is Add all and
-        Clear, which only suit a list most of a server ends up on. locked is anyone picked
-        who stays picked, named with lockedName and never a button.
-    */
     let {
         members = [],
         selectedIds = $bindable([]),
@@ -50,11 +40,6 @@
 
     const chosen = $derived(members.filter((m) => selectedSet.has(m.id)));
 
-    /*
-        A chip pressed crosses to the other list, so focus stays in the list it left, on the
-        next person down, and goes to the search box once that list is empty. Pressing on
-        down a list invites one after another.
-    */
     function stayIn(list: Member[], id: string) {
         const at = list.findIndex((m) => m.id === id);
         const next = list[at + 1] ?? list[at - 1];
@@ -62,7 +47,6 @@
     }
 
     function add(id: string) {
-        //A drop can carry anything: a chip off another picker on the page, or text from elsewhere
         if (selectedSet.has(id) || !members.some((m) => m.id === id)) return;
         stayIn(pool, id);
         selectedIds = [...selectedIds, id];
@@ -73,8 +57,6 @@
         selectedIds = selectedIds.filter((x) => x !== id);
     }
 
-    //Everyone the left column is currently showing, so a search doubles as a way to
-    //invite a group of people in one go
     function addAll() {
         selectedIds = [...selectedIds, ...pool.map((m) => m.id)];
         refocus(() => root?.querySelector<HTMLElement>('.search'));

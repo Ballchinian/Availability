@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    Where in, inReason and sentBack get written. One plan document in memory, and an
-    updateOne that applies a positional $set to whoever the filter named.
-*/
-
 const store = vi.hoisted(() => ({ doc: null }));
 
 vi.mock('../../src/db/mongo.js', () => ({
@@ -45,7 +40,6 @@ describe('a vote on a set day', () => {
         expect(bo()).toMatchObject({ vote: 'yes', in: true, sentBack: null });
     });
 
-    //Can't make it is about the one day, not the plan
     it('leaves in alone on a no', async () => {
         bo().in = true;
         await recordVote('p1', 'bo', 'no', 'Working');
@@ -65,7 +59,6 @@ describe('Count me in / Not for me', () => {
         expect(bo()).toMatchObject({ in: true, inReason: null });
     });
 
-    //Only saving their dates ends it, or the calendar they were asked to look over answers again
     it('keeps someone sent back when they say they are in', async () => {
         await setIn('p1', 'bo', true);
         expect(bo().sentBack).toEqual({ byName: 'Ali' });

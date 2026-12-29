@@ -1,16 +1,6 @@
 import { SlashCommandBuilder, PermissionFlagsBits } from 'discord.js';
 import { config } from '../config.js';
 
-/*
-    Every slash command the bot knows lives here. Setup is the one locked to
-    people who can manage the server, since it wires the bot up. The rest are
-    open to anyone and check who is asking themselves where it matters.
-*/
-/*
-    The server clock option, on setup so it is asked once and on /timezone so it can be
-    changed after. Autocompleted rather than listed: there are several hundred zones and
-    the runtime already knows all of them.
-*/
 function zoneOption(option) {
     return option.setName('timezone').setDescription('The clock this server runs on, like Europe/London').setAutocomplete(true);
 }
@@ -49,11 +39,7 @@ export const commands = [
         .toJSON()
 ];
 
-/*
-    Push the command list up to Discord. With a dev guild set they register there
-    for instant updates, otherwise globally for every server at once, which
-    Discord can take an hour to spread around.
-*/
+//Global commands can take Discord an hour to spread, one server's show at once
 export async function registerCommands(client) {
     if (config.discord.devGuildId) {
         const guild = await client.guilds.fetch(config.discord.devGuildId).catch(() => null);

@@ -1,8 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { describeZone, todayIn, planInstant, wallTime } from '../src/calendar/zone.js';
 
-//The maths is shared/zones.js, tested from the backend. These are what only the site writes.
-
 describe('describeZone', () => {
     it('names the clock and what it reads', () => {
         expect(describeZone('Asia/Tokyo')).toBe('Asia/Tokyo (GMT+9)');
@@ -14,7 +12,7 @@ describe('describeZone', () => {
 });
 
 describe('todayIn', () => {
-    //1pm UTC on the 26th, which is already the 27th in Auckland
+    //1pm UTC on the 26th is already the 27th in Auckland
     it('reads the date off the plan clock rather than the device', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-09-26T13:00:00Z'));

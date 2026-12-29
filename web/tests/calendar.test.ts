@@ -48,13 +48,12 @@ describe('isoPlus', () => {
         expect(isoPlus('2026-11-20', 3, 'month')).toBe('2027-02-20');
     });
 
-    //The create form's month span: forward a month, back a day, so both ends are counted
     it('spans a month when a month forward is walked back a day', () => {
         expect(isoPlus(isoPlus('2026-08-06', 1, 'month'), -1, 'day')).toBe('2026-09-05');
         expect(isoPlus(isoPlus('2026-02-01', 1, 'month'), -1, 'day')).toBe('2026-02-28');
     });
 
-    //setMonth keeps the day number, so a month on from 31 August is 1 October, not 30 September
+    //setMonth keeps the day number, so a month on from 31 August is 1 October
     it('spills a month step off a 31st into the month after', () => {
         expect(isoPlus('2026-08-31', 1, 'month')).toBe('2026-10-01');
     });
@@ -69,7 +68,6 @@ describe('nextDay', () => {
 
 describe('stepDay', () => {
     const open = () => true;
-    //A plan that asks about weekends only
     const weekends = (d: string) => [0, 6].includes(new Date(`${d}T00:00:00`).getDay());
 
     it('goes a day either way and a week up or down', () => {
@@ -84,7 +82,6 @@ describe('stepDay', () => {
     });
 
     it('passes over days that cannot take focus', () => {
-        //Sunday 16 August to Saturday 22 August
         expect(stepDay('2026-08-16', 'ArrowRight', weekends, '2026-08-01', '2026-08-31')).toBe('2026-08-22');
     });
 
@@ -119,7 +116,7 @@ describe('countDays', () => {
         expect(countDays('2026-08-05', '2026-08-11', [])).toBe(7);
     });
 
-    //5 August 2026 is a Wednesday, so the week to the 11th holds one of each weekday
+    //5 August 2026 is a Wednesday
     it('counts only the allowed weekdays', () => {
         expect(countDays('2026-08-05', '2026-08-11', [0, 6])).toBe(2);
         expect(countDays('2026-08-05', '2026-08-11', [1, 2, 3, 4, 5])).toBe(5);
@@ -127,7 +124,7 @@ describe('countDays', () => {
     });
 
     it('holds the weekday across a daylight saving change', () => {
-        //Clocks go back on 25 October 2026, in the middle of this range
+        //Clocks go back on 25 October 2026
         expect(countDays('2026-10-19', '2026-11-01', [1])).toBe(2);
     });
 
@@ -174,10 +171,6 @@ describe('buildMonths', () => {
         ]);
     });
 
-    /*
-        The month starts on the first cell whose weekday matches, so the padding
-        count has to be the weekday of the 1st. August 2026 opens on a Saturday.
-    */
     it('pads the start of the month up to the right weekday', () => {
         const [aug] = buildMonths('2026-08-05', '2026-08-20');
         const lead = aug.cells.findIndex((c) => c !== null);

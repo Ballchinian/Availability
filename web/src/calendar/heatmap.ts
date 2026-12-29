@@ -1,16 +1,6 @@
 import { contrast } from './contrast.js';
 
-/*
-    The heat used by both grids: a month heading, a day shaded by how many hours
-    it keeps, a compare cell shaded by the common window. Filled is how much of
-    the thing is there, total is how much there could be.
-
-    The ramp is viridis, dark purple through teal to yellow, not the red to green
-    of the original site. Red against green is the pairing colour blindness hits
-    hardest and this is the primary signal on both grids. Viridis also climbs
-    steadily in lightness, so the order survives a greyscale screen or a bad
-    projector. Do not swap it for anything that only varies in hue.
-*/
+//WCAG 1.4.1: viridis climbs in lightness, so it reads without telling the colours apart
 const RAMP: [number, number, number][] = [
     [68, 1, 84],
     [59, 82, 139],
@@ -19,13 +9,6 @@ const RAMP: [number, number, number][] = [
     [253, 231, 37]
 ];
 
-/*
-    How far up the ramp a full score reaches. Viridis ends on a near maximum chroma
-    yellow, and a day free with no hours picked counts as all 24, so the ordinary
-    case sat on the loudest colour the ramp has and a filled grid glared. Stopping
-    short leaves the top green: 14.2:1 against the page down to 9.3:1, with the
-    lightness still climbing the whole way, which is what carries the ordering.
-*/
 const TOP = 0.8;
 
 function ramp(filled: number, total: number): [number, number, number] {
@@ -48,12 +31,7 @@ export function fillColor(filled: number, total: number): string {
     return `rgb(${r},${g},${b})`;
 }
 
-/*
-    Text to sit on top of a fill, white or black, whichever reads better on it. The
-    closest the two come is 13 hours, white at 4.61:1. The page background standing
-    in for black left 14 hours at 4.28:1. The shadow goes with the swap, a dark glow
-    under dark text smudges rather than lifts.
-*/
+//WCAG 1.4.3: whichever of white and black reads better, 4.61:1 at the closest
 export function fillTextStyle(filled: number, total: number): string {
     const fill = ramp(filled, total);
     const [r, g, b] = fill;
@@ -61,11 +39,6 @@ export function fillTextStyle(filled: number, total: number): string {
     return `background:rgb(${r},${g},${b});color:#000;text-shadow:none`;
 }
 
-/*
-    The same ramp as a text colour on the dark panel. The empty end of the ramp is
-    near black there, so lift it towards white by however far down the ramp it
-    sits: the full end is bright enough to stand on its own.
-*/
 export function headingColor(filled: number, total: number): string {
     const [r, g, b] = ramp(filled, total);
     const factor = total <= 0 ? 0 : Math.max(0, Math.min(1, filled / total));

@@ -2,11 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import jwt from 'jsonwebtoken';
 import { config } from '../../src/config.js';
 
-/*
-    The database is the only thing session.js reaches for, and only to answer one
-    question, so it stands in as two values here. Hoisted because vi.mock runs
-    before the imports below it.
-*/
+//vi.mock runs before the imports, so what it uses has to be hoisted too
 const db = vi.hoisted(() => ({ ready: true, storedVersion: 0 }));
 
 vi.mock('../../src/db/mongo.js', () => ({
@@ -21,7 +17,6 @@ const { issueSession, loadSessionUser, requireUser } = await import('../../src/l
 
 const person = { id: '1', username: 'ethan', displayName: 'Ethan', avatar: 'a.png' };
 
-//Mints a real cookie the way a login would, and hands back a request carrying it
 function signedInAs(user, tokenVersion) {
     let token = null;
     issueSession({ cookie: (_name, value) => (token = value) }, user, tokenVersion);
@@ -119,7 +114,6 @@ describe('requireUser', () => {
     });
 });
 
-//Practice mode signed the made-up person in as uid, with the planner in real and the planner's version
 describe('a cookie from viewing as someone made up', () => {
     const viewingAsPat = () => ({
         cookies: { sid: jwt.sign({ uid: 'practice_a', username: '', displayName: 'Pat', avatar: '', tv: 0, real: person }, config.sessionSecret) }

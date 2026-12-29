@@ -1,12 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { today, shiftDate } from '../../src/lib/dates.js';
 
-/*
-    Buttons pressed after the moment for them has gone. Each case is a DM press, so a
-    refusal replaces the buttons in place, and the thing worth asserting is what was
-    not written.
-*/
-
 const store = vi.hoisted(() => ({ plan: null, members: [] }));
 const db = vi.hoisted(() => ({
     getPlan: vi.fn(async () => store.plan && { ...store.plan }),
@@ -71,7 +65,6 @@ describe('a vote on a day that has been and gone', () => {
 });
 
 describe('undoing a drop out', () => {
-    //Dropped out, so no longer on the guest list
     const dropped = (over = {}) => ({ ...setPlan(shiftDate(today(), 3)), participants: [], ...over });
 
     beforeEach(() => {
@@ -112,10 +105,6 @@ describe('undoing a drop out', () => {
     });
 });
 
-/*
-    A card that should have been taken down when a newer one went out. The newer one may say
-    a different time, so a yes from here could be a yes to something that no longer stands.
-*/
 describe('a press on a card older than the one on record', () => {
     const holding = () => ({ ...setPlan(shiftDate(today(), 3)), participants: [{ userId: 'bo', invited: true, vote: null, cardMessageId: 'newer' }] });
 
@@ -132,7 +121,6 @@ describe('a press on a card older than the one on record', () => {
         expect(click.showModal).not.toHaveBeenCalled();
     });
 
-    //The one they pressed is where they are looking, so it is the one kept live
     it('makes the message they pressed their card', async () => {
         store.plan = holding();
         await handleVote(press('vote|no|ab12cd34ef', { id: 'older' }));
@@ -146,10 +134,6 @@ describe('a press on a card older than the one on record', () => {
     });
 });
 
-/*
-    Every yes/no button carries the round it was sent in. Before rounds, a poll left over
-    from the day before a move voted on the new day.
-*/
 describe('a press from a round the plan has moved on from', () => {
     const moved = () => ({
         ...setPlan(shiftDate(today(), 3)),
@@ -169,7 +153,6 @@ describe('a press from a round the plan has moved on from', () => {
         expect(db.recordVote).not.toHaveBeenCalled();
     });
 
-    //A DM has no private reply, so the card itself says it and shows where things are now
     it('turns the card back into the current one in a DM, saying why', async () => {
         store.plan = moved();
         const click = press('vote|no|ab12cd34ef|r1', { id: 'card' });
@@ -199,7 +182,6 @@ describe('a press from a round the plan has moved on from', () => {
         expect(click.reply.mock.calls[0][0].content).toBe('That was about an earlier day; the plan has moved.');
     });
 
-    //What went out before rounds carries none: good while the day has not moved, refused once it has
     it('counts a press with no round on a plan still on its first day, and refuses it after a move', async () => {
         store.plan = { ...setPlan(shiftDate(today(), 3)) };
         await handleVote(inThread('vote|yes|ab12cd34ef')).catch(() => {});

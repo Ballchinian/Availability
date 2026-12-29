@@ -5,16 +5,9 @@
     import Status from '../site/Status.svelte';
     import { Panel } from './panel.svelte.js';
 
-    /*
-        Someone's own answer for a set day: I'm coming or Can't make it, the overview's
-        side of the buttons on their DM. Under it, a smaller way off the plan altogether,
-        which is all that stops one that comes round again from asking them next time.
-    */
     let { planId, vote = null, invited = true, repeats = false, onanswered, onleft }: {
         planId: string;
-        //Their own answer, never a call made for them on the board
         vote?: Answer | null;
-        //Whether they are on this day's list. Left off it, there is nothing to answer.
         invited?: boolean;
         repeats?: boolean;
         onanswered: () => Promise<void>;
@@ -24,10 +17,8 @@
     const panel = new Panel();
     const uid = $props.id();
 
-    //The reason box Can't make it opens
     let declining = $state(false);
     let reason = $state('');
-    //Who heard about a no just now, which a refetch has no way of knowing
     let heard = $state<LeftPlan | null>(null);
 
     let line = $state<HTMLElement>();
@@ -43,7 +34,6 @@
         refocus(() => noButton);
     }
 
-    //The button pressed goes with the answer, so the line saying where they now stand takes focus
     async function answer(to: Answer) {
         await panel.run(async () => {
             const res = await api<Voted>(`/plans/${planId}/vote`, {
@@ -64,7 +54,6 @@
     let leaveButton = $state<HTMLButtonElement>();
     let keepButton = $state<HTMLButtonElement>();
 
-    //The button turns into the question, and focus lands on the answer that changes nothing
     function askToLeave() {
         leaveArmed = true;
         refocus(() => keepButton);
@@ -140,5 +129,4 @@
         <button class="ghost" onclick={keep} bind:this={keepButton}>No</button>
     {/if}
 </div>
-<!--Outside the row above, where an empty line would still take a gap-->
 <Status class="status" msg={leaveError} error />

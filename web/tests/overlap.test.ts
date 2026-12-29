@@ -70,11 +70,6 @@ describe('bestWindow', () => {
         expect(r.droppedIds).toEqual(['c']);
     });
 
-    /*
-        Three people who share nothing: the first drop cannot improve on an already
-        empty window, so without the escaping-empty case it would give up here and
-        return nothing. It has to spend the drop anyway to reach a real window.
-    */
     it('keeps dropping through an empty window to reach a real one', () => {
         const r = bestWindow(
             [
@@ -89,10 +84,6 @@ describe('bestWindow', () => {
         expect(r.droppedIds).toHaveLength(2);
     });
 
-    /*
-        The odd one out in the middle of the list rather than at the end, so the
-        window without them is built from people on both sides of them.
-    */
     it('drops a spoiler from the middle of the list', () => {
         const r = bestWindow(
             [
@@ -167,7 +158,6 @@ describe('evaluateDay', () => {
         expect(ev.freeCount).toBe(2);
     });
 
-    //Someone in who hasn't answered a day is neither free nor busy on it, so not a miss either
     it('takes people who have not answered out of the count rather than the budget', () => {
         const free = [{ userId: 'a' }, { userId: 'b' }];
         expect(evaluateDay(free, 4, 0).viable).toBe(false);
@@ -185,7 +175,6 @@ describe('unansweredByDate', () => {
         expect(out).toEqual({ '2026-08-30': ['a'], '2026-08-31': ['a'], '2026-09-01': ['a'] });
     });
 
-    //Their days still show while a host has sent them back, and a free day is an answer
     it('leaves someone out on a day they marked free', () => {
         const out = unansweredByDate(
             [

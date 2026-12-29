@@ -1,11 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { recallMiss, rememberMiss } from '../src/site/remember.js';
 
-/*
-    The tests run in node, where there is no localStorage at all, so the default
-    here is the browser that has it turned off. Anything wanting a working one stubs
-    the map below in.
-*/
+//Node has no localStorage, the same as a browser with it turned off
 const withStorage = (start: Record<string, string> = {}) => {
     const store = new Map(Object.entries(start));
     vi.stubGlobal('localStorage', {
@@ -24,7 +20,6 @@ describe('recallMiss', () => {
         expect(recallMiss('p1', 9)).toBe(3);
     });
 
-    //A planner runs several plans at once and each gets its own allowance
     it('keeps one plan out of what another plan answers', () => {
         withStorage();
         rememberMiss('p1', 3);
@@ -33,7 +28,6 @@ describe('recallMiss', () => {
         expect(recallMiss('p2', 9)).toBe(1);
     });
 
-    //People leaving the plan is what drops the top end between visits
     it('comes back no higher than the plan now allows', () => {
         withStorage();
         rememberMiss('p1', 5);

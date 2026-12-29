@@ -1,8 +1,3 @@
-/*
-    Types for coverage.js, which is plain .js so node can run it unbuilt. Signatures
-    only, no logic, so there is nothing here that can disagree with the code.
-*/
-
 export interface Window {
     start: string;
     end: string;
@@ -23,7 +18,6 @@ export interface Coverage {
 
 export type Standing = 'not-said' | 'done' | 'days-left' | 'no-dates' | 'out';
 
-//The parts of a participant these read, including the ones saved before in existed
 export interface Answerer {
     in?: boolean | null;
     confirmed?: boolean;
@@ -47,7 +41,6 @@ export function inOf(p: Answerer): boolean | null;
 export function standing(p: Answerer, coverage: Coverage): Standing;
 export function owes(p: Answerer, coverage: Coverage): 'answer' | 'days' | null;
 
-//Where someone stands on one plan, as GET /me/plans sends it
 export interface PlanRow {
     status: string;
     role?: 'host' | 'guest';

@@ -3,7 +3,6 @@ import { ipLimit } from '../../src/lib/iplimit.js';
 
 const WINDOW = 10 * 60 * 1000;
 
-//Just enough express response to see which way the middleware went
 function fakeRes() {
     const res = {
         headers: {},
@@ -28,7 +27,6 @@ function fakeRes() {
     return res;
 }
 
-//Runs one request through and says whether it was let past
 function call(limiter, ip) {
     const res = fakeRes();
     let passed = false;
@@ -81,7 +79,6 @@ describe('ipLimit', () => {
         call(limiter, '1.1.1.1');
         expect(call(limiter, '1.1.1.1').passed).toBe(false);
 
-        //Past the first hit's window but not the second's, so exactly one slot is back
         vi.advanceTimersByTime(WINDOW - 60000 + 1);
         expect(call(limiter, '1.1.1.1').passed).toBe(true);
         expect(call(limiter, '1.1.1.1').passed).toBe(false);

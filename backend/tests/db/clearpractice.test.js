@@ -1,9 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { clearPractice } from '../../src/db/mongo.js';
 
-//Practice mode's plans and made-up people, cleared on boot once it was taken out
-
-//Each collection an array, behind just enough of a matcher for the filters clearPractice sends
 function fakeDatabase(rows) {
     const matches = (doc, filter) =>
         Object.entries(filter).every(([key, want]) => {

@@ -1,12 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    A member leaving or joining a server: what happens to the plans they were on, and
-    whether their calendar is kept. A record made to hold the answers of someone who has
-    only used /free has no list of servers, which must never read as sharing none with
-    the bot.
-*/
-
 vi.mock('../../src/bot/client.js', () => ({ client: {} }));
 vi.mock('../../src/db/guilds.js', () => ({ getGuildConfig: vi.fn(), deleteGuildConfig: vi.fn(), markSetupBroken: vi.fn() }));
 const plans = vi.hoisted(() => ({
@@ -38,7 +31,6 @@ const member = { id: 'bo', guild: { id: 'g1' } };
 beforeEach(() => vi.clearAllMocks());
 
 describe('leaving a server', () => {
-    //Whoever is left on a plan may now all have answered, and nothing else would notice
     it('comes off every plan there, and has each one still on checked for everyone having answered', async () => {
         const live = { planId: 'p1', status: 'collecting', chosenDate: null };
         plans.removeUserFromGuildPlans.mockResolvedValueOnce([

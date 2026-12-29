@@ -9,13 +9,6 @@ import { hostIdsOf } from '../../lib/hosts.js';
 import { linkButton, overviewRow } from './cards.js';
 import { cancelPlan } from './announce.js';
 
-//The slash commands about plans: /overview, /mylink, /mycalendar and /cancel
-
-/*
-    The /overview slash command. Run inside a plan's thread, it hands back that plan's
-    overview, to whoever asks. The thread is private and the page turns away anyone who
-    is not on the plan, so there is nothing here to check.
-*/
 export async function handleOverview(interaction) {
     if (!interaction.inGuild()) {
         return interaction.reply({ content: 'Run this inside a server.', flags: MessageFlags.Ephemeral });
@@ -33,23 +26,17 @@ export async function handleOverview(interaction) {
     });
 }
 
-//Discord's own caps: buttons on one row, and rows on one message
+//Discord's caps: 5 buttons on a row, 5 rows on a message
 const PER_ROW = 5;
 
 const MAX_LINKS = PER_ROW * 5;
 
-//A plan's name and what it wants next, with the name cut short before the step is, since a label caps at 80
+//Discord caps a button label at 80 characters
 function stepLabel(name, step) {
     const room = 80 - step.length - 2;
     return `${name.length > room ? `${name.slice(0, room - 3)}...` : name}: ${step}`;
 }
 
-/*
-    The /mylink command. Every plan still on in this server that they are on or run, set
-    ones too, each as a button that says what the plan wants from them next and goes
-    there: the same step My plans gives it. Always a private reply, just to them, so it
-    works the same wherever they run it.
-*/
 export async function handleMyLink(interaction) {
     if (!interaction.inGuild()) {
         return interaction.reply({ content: 'Run this inside a server.', flags: MessageFlags.Ephemeral });
@@ -57,7 +44,6 @@ export async function handleMyLink(interaction) {
 
     const userId = interaction.user.id;
     const found = await getLivePlansForUser(interaction.guildId, userId, shiftDate(today(), -1));
-    //Left off a set day, there is nothing for them to open, unless they run it
     const leftOff = (plan) => plan.status === 'closed' && !hostIdsOf(plan).includes(userId) &&
         plan.participants.find((p) => p.userId === userId)?.invited === false;
     const plans = found.filter((plan) => !dayHasPassed(plan) && !hasLapsed(plan) && !leftOff(plan));
@@ -65,7 +51,6 @@ export async function handleMyLink(interaction) {
         return interaction.reply({ content: 'You are not on any plans here right now.', flags: MessageFlags.Ephemeral });
     }
 
-    //Their own answers, and everyone's on the plans they run, since picking the day waits on all of them
     const running = plans.filter((plan) => plan.status === 'collecting' && hostIdsOf(plan).includes(userId));
     const prefs = await getPlanningPrefs([...new Set([userId, ...running.flatMap((plan) => plan.participants.map((p) => p.userId))])]);
 
@@ -85,7 +70,6 @@ export async function handleMyLink(interaction) {
     });
 }
 
-//Hands back the link to the calendar, the page not tied to any one plan
 export async function handleMyCalendar(interaction) {
     return interaction.reply({
         content: `Your calendar: ${calendarUrl()}`,
@@ -93,11 +77,6 @@ export async function handleMyCalendar(interaction) {
     });
 }
 
-/*
-    Why this person cannot call the plan off, or null when they can. Asked when /cancel
-    is run and again when its button is pressed, since who runs the plan and whether it
-    is still on can both change while the question sits there.
-*/
 function cancelRefusal(plan, userId) {
     if (!plan) return 'That plan is no longer around.';
     if (!hostIdsOf(plan).includes(userId)) return 'Only whoever runs this plan can call it off.';
@@ -106,7 +85,6 @@ function cancelRefusal(plan, userId) {
     return null;
 }
 
-//The /cancel command, asks to confirm before scrapping the plan in this thread
 export async function handleCancel(interaction) {
     if (!interaction.inGuild()) {
         return interaction.reply({ content: 'Run this inside a plan thread.', flags: MessageFlags.Ephemeral });
@@ -129,8 +107,6 @@ export async function handleCancel(interaction) {
     });
 }
 
-//Routes the cancel confirm buttons. Cancel is the only plan button left now that
-//a deleted thread just scraps the plan outright.
 export async function handlePlanComponent(interaction) {
     const [, action, planId] = interaction.customId.split('|');
 

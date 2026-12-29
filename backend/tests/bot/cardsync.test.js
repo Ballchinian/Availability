@@ -1,17 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    Rewriting the DM everybody holds, which is what corrects a wrong time without pinging
-    seventeen people about it. Mostly these check that one person going wrong costs nobody
-    else their edit, and that nothing here ever sends, since a send would ping them.
-*/
-
-//What each user's DM does when the bot reaches for it. Set per case.
 const inbox = new Map();
 const edits = [];
 const sends = [];
 const deletes = [];
-//Sends, edits and deletes in the order they happened
 const order = [];
 
 vi.mock('../../src/bot/client.js', () => ({
@@ -116,19 +108,16 @@ describe('syncPlanCards', () => {
         expect(done).toBe(3);
         expect(edits).toHaveLength(3);
         expect(edits.map((e) => e.messageId).sort()).toEqual(['m-a', 'm-b', 'm-c']);
-        //The new time is the whole reason for the pass
         expect(edits[0].payload.content).toContain('7pm');
         expect(edits[0].payload.content).toContain('meet at the station');
     });
 
-    //Nobody to reach and nothing to spend a config lookup on
     it('does nothing at all when nobody is holding a card', async () => {
         const done = await syncPlanCards(plan([person('a', { cardMessageId: null })]));
         expect(done).toBe(0);
         expect(edits).toHaveLength(0);
     });
 
-    //Why each edit is swallowed alone: fanOut rethrows the first failure once it settles
     it('keeps going when one person has DMs closed', async () => {
         inbox.set('a', {});
         inbox.set('b', { dmsOff: true });
@@ -140,14 +129,12 @@ describe('syncPlanCards', () => {
         expect(edits.map((e) => e.userId).sort()).toEqual(['a', 'c']);
     });
 
-    //Otherwise every later pass spends a call finding out the same thing
     it('forgets a card whose message has really gone', async () => {
         inbox.set('a', { deleted: true });
         await syncPlanCards(plan([person('a')]));
         expect(db.clearPlanCard).toHaveBeenCalledWith('ab12cd34ef', 'a', 'm-a');
     });
 
-    //A blip is not a deletion: forgetting here would cost somebody their DM for good
     it('keeps a card whose message merely failed to load', async () => {
         inbox.set('a', { wobbly: true });
         await syncPlanCards(plan([person('a')]));
@@ -170,10 +157,6 @@ describe('syncPlanCards', () => {
     });
 });
 
-/*
-    An announcement waits its turn behind any other for the same plan, then gets the plan as
-    it is by then, which a later save may have moved on from what it was queued to say.
-*/
 describe('announcing a plan that has moved on since', () => {
     const cfg = { guildName: 'The server' };
 
@@ -216,7 +199,6 @@ describe('announcing a plan that has moved on since', () => {
     });
 });
 
-//Their old card says "NOT THIS ONE" and has no buttons, so rewriting it would never ask them
 describe('inviting someone left off the day', () => {
     const invited = () => plan([person('a', { cardMessageId: 'm-old' })], { probeActive: true });
 
@@ -229,11 +211,9 @@ describe('inviting someone left off the day', () => {
         expect(sends[0].payload.content).toContain('Can you make it?');
         expect(sends[0].payload.components).toHaveLength(1);
         expect(db.setPlanCards).toHaveBeenCalledWith('ab12cd34ef', [{ userId: 'a', messageId: 'sent-a' }], { actorName: '' });
-        //The NOT THIS ONE card goes, or it sits above the yes/no saying the opposite
         expect(deletes).toEqual(['m-old']);
     });
 
-    //Said on this send only, so a later rewrite of the card does not keep saying it
     it('says who invited them, under an INVITED banner', async () => {
         inbox.set('a', {});
         await applyAttendanceMove(invited(), 'invite', 'a', 'Jo');
@@ -255,10 +235,6 @@ describe('inviting someone left off the day', () => {
     });
 });
 
-/*
-    One card per person carries live buttons. Anything loud sends a fresh one and takes the
-    old one down, so a DM from before the change cannot be pressed as if it were current.
-*/
 describe('a fresh card over an old one', () => {
     const asking = (over = {}) => plan([person('a', over)], { probeActive: true });
 
@@ -279,7 +255,6 @@ describe('a fresh card over an old one', () => {
         expect(edits).toEqual([{ userId: 'a', messageId: 'm-a', payload: { content: "There's a newer message about this plan.", components: [] } }]);
     });
 
-    //The old card is the only thing they have, so it is kept and brought up to the new day
     it('keeps and rewrites the old card when the new one cannot be sent', async () => {
         inbox.set('a', { sendsOff: true });
         await announceOutcome(asking(), { guildName: 'The server' }, { changed: true, actorName: 'Ali' });
@@ -299,7 +274,6 @@ describe('a fresh card over an old one', () => {
         expect(sends[0].payload.content).toContain('Can you make it?');
         expect(sends[0].payload.components).toHaveLength(1);
         expect(deletes).toEqual(['m-a']);
-        //A reminder is nobody setting anything, so the lead the card had stays on record
         expect(db.setPlanCards).toHaveBeenCalledWith('ab12cd34ef', [{ userId: 'a', messageId: 'sent-a' }], { keepLead: true });
     });
 

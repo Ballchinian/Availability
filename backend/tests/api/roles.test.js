@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { planRole, canTakeOn } from '../../src/api/roles.js';
 import { hostIdsOf } from '../../src/lib/hosts.js';
 
-//Who runs a plan and who is only on it, including plans saved before there was a list of hosts
 const plan = (over = {}) => ({ createdBy: 'ali', participants: [{ userId: 'bo' }, { userId: 'sam' }], ...over });
 
 describe('who runs a plan', () => {
@@ -14,7 +13,6 @@ describe('who runs a plan', () => {
         expect(hostIdsOf(plan({ hostIds: ['sam', 'jo'] }))).toEqual(['sam', 'jo']);
     });
 
-    //Everyone who ran it has left, which is not the same as never having had a list
     it('is nobody on a plan whose list has emptied', () => {
         expect(hostIdsOf(plan({ hostIds: [] }))).toEqual([]);
     });
@@ -39,11 +37,6 @@ describe('where someone stands on a plan', () => {
     });
 });
 
-/*
-    Take it on. here is whoever runs the plan and is still in the server, which is what
-    decides it for a planner. Manage Server is the way in on a plan being misused, so it
-    waits on nobody.
-*/
 describe('taking a plan on', () => {
     const member = { isMember: true, isPlanner: false, canManage: false };
     const planner = { ...member, isPlanner: true };
@@ -57,7 +50,6 @@ describe('taking a plan on', () => {
         expect(canTakeOn(plan({ hostIds: ['ali', 'sam'] }), 'cass', planner, ['sam'])).toBe(false);
     });
 
-    //The list still names them, and Discord says they have gone
     it('goes by who is in the server, not by who is on the list', () => {
         expect(canTakeOn(plan({ hostIds: ['ali'] }), 'bo', planner, [])).toBe(true);
     });

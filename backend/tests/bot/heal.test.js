@@ -1,11 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    What happens when somebody deletes one of a plan's own thread messages. The fake thread
-    records everything it is asked to do, and most of these assert what is not in that
-    record: no second opener on a plan that never had one, no poll in a thread that had none.
-*/
-
 const channels = new Map();
 
 vi.mock('../../src/bot/client.js', () => ({
@@ -20,10 +14,6 @@ vi.mock('../../src/bot/util.js', async (real) => ({ ...(await real()), ...pins }
 
 const { syncPlan, updateOpener } = await import('../../src/bot/plans/index.js');
 
-/*
-    held is which message ids the thread still has. Anything else fetches as gone, which
-    is what a deleted message looks like from here.
-*/
 function fakeThread(held = [], { undeletable = false, id = 't1', name = 'Camping', stuck = false } = {}) {
     const log = [];
     const messages = new Map(
@@ -41,7 +31,6 @@ function fakeThread(held = [], { undeletable = false, id = 't1', name = 'Camping
         name,
         log,
         archived: false,
-        //stuck is Discord's rename limit, which discord.js waits out for up to ten minutes
         setName: (to) => (log.push({ setName: to }), stuck ? new Promise(() => {}) : Promise.resolve()),
         send: async (payload) => {
             const id = `new${log.length}`;
@@ -88,7 +77,6 @@ describe('the pinned opener', () => {
 
         expect(thread.log.filter((e) => e.edit)).toHaveLength(1);
         expect(thread.log.some((e) => e.send)).toBe(false);
-        //Nothing to write down or pin again when the message never moved
         expect(db.setPlanOpener).not.toHaveBeenCalled();
         expect(pins.pinMessage).not.toHaveBeenCalled();
     });
@@ -106,10 +94,6 @@ describe('the pinned opener', () => {
         expect(db.setPlanOpener).toHaveBeenCalledWith('ab12cd34ef', sent.send);
     });
 
-    /*
-        A plan from before openers were remembered. A repost would land at the bottom of
-        the thread, which is not an opener, and nothing says one was ever meant to be there.
-    */
     it('is left alone on a plan that never had one', async () => {
         const thread = fakeThread([]);
         channels.set('t1', thread);
@@ -128,7 +112,6 @@ describe('the pinned opener', () => {
 });
 
 describe("the thread's name", () => {
-    //Discord caps thread renames, so the call is only worth making when the name moved
     it('is only renamed when it is not what the plan says', async () => {
         const thread = fakeThread(['op1']);
         channels.set('t1', thread);
@@ -140,7 +123,6 @@ describe("the thread's name", () => {
         expect(thread.log.filter((e) => e.setName)).toEqual([{ setName: 'Camping trip' }]);
     });
 
-    //A repeating series would otherwise be a row of threads all called the same thing
     it('carries the day once one is set, and loses it when the plan goes back to collecting', async () => {
         const thread = fakeThread(['op1'], { id: 't2' });
         channels.set('t1', thread);
@@ -189,7 +171,6 @@ describe('the yes/no on a set day', () => {
         expect(ids(edits[0].payload)).toEqual(['vote|yes|ab12cd34ef|r0', 'vote|no|ab12cd34ef|r0']);
     });
 
-    //From before the opener carried it: its tally stopped moving, so it goes the first time the plan is touched
     it('takes down the separate yes/no an older plan posted, and forgets it', async () => {
         const thread = fakeThread(['op1', 'pr1']);
         channels.set('t1', thread);
@@ -210,7 +191,6 @@ describe('the yes/no on a set day', () => {
         expect(down.payload).toEqual({ content: 'The yes/no is the pinned message now.', components: [] });
     });
 
-    //Nothing would carry the buttons if it went, so a plan with no opener keeps what it has
     it('leaves an older plan with no opener exactly as it is', async () => {
         const thread = fakeThread(['pr1']);
         channels.set('t1', thread);

@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { kindOf, diffPlan, listed, owedOn, whoHears } from '../../../shared/planDiff.js';
 
-/*
-    Ali runs it. Bo is in with every day answered, Cy is in with days left, Di hasn't
-    said, and Ed said it's not for him.
-*/
 const people = () => [
     { userId: 'bo', in: true },
     { userId: 'cy', in: true },
@@ -30,7 +26,6 @@ const collect = (over = {}) => ({
 const set = (over = {}) =>
     collect({ status: 'closed', chosenDate: '2026-10-10', chosenTime: '19:00', ...over });
 
-//The same people with their yes or no for a set day
 const voted = (votes) => people().map((p) => ({ ...p, vote: votes[p.userId] ?? null, override: null, invited: true }));
 
 const covered = { state: 'covered', daysLeft: 0, lastCovered: '2026-10-14', total: 14 };
@@ -74,7 +69,6 @@ describe('diffPlan', () => {
         expect(diffPlan(set(), set({ chosenTime: null }))).toEqual([{ type: 'time', from: '19:00', to: null }]);
     });
 
-    //The stored window of a set plan is stretched to reach its day, which is nobody's business
     it('says nothing about the window of a plan that has its day', () => {
         expect(diffPlan(set(), set({ dateRange: { start: '2026-10-01', end: '2026-10-20' } }))).toEqual([]);
     });
@@ -154,11 +148,9 @@ describe('owedOn', () => {
 });
 
 describe('whoHears', () => {
-    //Where each person stood on the collect plan above: Bo done, Cy owing days, Di not said
     const asked = { bo: null, cy: 'days', di: 'answer', ed: null };
     const owed = (after) => Object.fromEntries(Object.entries(asked).map(([id, had]) => [id, { before: had, after: after[id] ?? null }]));
 
-    //Pathway 7
     it('sends a day being set loudly to everyone in or yet to say, and never to anyone out', () => {
         const after = set({ participants: voted({}) });
         const heard = whoHears(collect(), after, { owed: owed({ bo: 'vote', cy: 'vote', di: 'vote' }) });
@@ -174,7 +166,6 @@ describe('whoHears', () => {
         expect(ids(whoHears(collect(), after, { quiet: true, owed: owed({ bo: 'vote', cy: 'vote', di: 'vote' }) }))).toEqual(['bo']);
     });
 
-    //Pathway 10
     it('sends a window moved loudly to everyone on it, saying who now owes days', () => {
         const after = collect({ dateRange: { start: '2026-10-01', end: '2026-10-21' } });
         expect(whoHears(collect(), after, { owed: owed({ bo: 'days', cy: 'days', di: 'answer' }) })).toEqual([
@@ -184,13 +175,11 @@ describe('whoHears', () => {
         ]);
     });
 
-    //Pathway 11
     it('sends a window moved quietly only to whoever was done and now owes days', () => {
         const after = collect({ dateRange: { start: '2026-10-01', end: '2026-10-21' } });
         expect(whoHears(collect(), after, { quiet: true, owed: owed({ bo: 'days', cy: 'days', di: 'answer' }) })).toEqual([{ userId: 'bo', why: 'days' }]);
     });
 
-    //Pathway 12
     it('sends a day fixed quietly before anyone answered to nobody', () => {
         const before = set({ participants: voted({}) });
         const after = set({ chosenDate: '2026-10-11', participants: voted({}) });
@@ -214,7 +203,6 @@ describe('whoHears', () => {
         expect(ids(whoHears(before, after, { quiet: true }))).toEqual([]);
     });
 
-    //Pathway 13's half that is about DMs: a rename is posted, not sent
     it('sends a new name to nobody', () => {
         expect(whoHears(collect(), collect({ name: 'Quiz night' }), { owed: owed(asked) })).toEqual([]);
     });
@@ -224,7 +212,6 @@ describe('whoHears', () => {
         expect(whoHears(collect(), collect({ description: 'Upstairs' }), { owed: owed(asked) })).toEqual([]);
     });
 
-    //Pathway 14
     it('tells nobody else about people coming on and going off', () => {
         const after = collect({ participants: [...people().filter((p) => p.userId !== 'cy'), { userId: 'fi', in: null }] });
         expect(whoHears(collect(), after, { owed: owed(asked) })).toEqual([]);

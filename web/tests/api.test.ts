@@ -1,12 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { api, ApiError, errorText, isAuthError, planMembers } from '../src/site/api.js';
 
-/*
-    What a caller can tell from a failure, which is the whole point of the status
-    riding along: a quiet refetch stays quiet for most of them and has to speak up
-    for the two that mean the page is stale.
-*/
-
 const reply = (status: number, body: unknown) =>
     vi.stubGlobal('fetch', async () => ({
         ok: status >= 200 && status < 300,
@@ -30,7 +24,6 @@ describe('isAuthError', () => {
         }
     });
 
-    //Anything can land in a catch, so it has to cope with what never came from here
     it('is not fooled by a plain error or a thrown string', () => {
         expect(isAuthError(new Error('gone'))).toBe(false);
         expect(isAuthError('401')).toBe(false);
@@ -54,10 +47,8 @@ describe('api', () => {
     });
 });
 
-//Whoever runs a plan may hold no planner role, which the server's own member list asks for
 describe('the member list for a plan', () => {
     const ann = { id: 'a', username: 'ann', displayName: 'Ann', avatarUrl: '' };
-    //Answers each path in turn, and keeps what was asked for
     const server = (answers: Record<string, [number, unknown]>) => {
         const asked: string[] = [];
         vi.stubGlobal('fetch', async (url: string) => {

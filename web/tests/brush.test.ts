@@ -2,11 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { Brush } from '../src/calendar/brush.svelte.js';
 import { Press } from '../src/calendar/paint.svelte.js';
 
-/*
-    "Free 5pm to 10pm every weekday" used to mean opening the clock on every single day.
-    Wired up the way DayGrid wires it: every mark goes through Press's set, and set
-    goes through the brush.
-*/
 const EVENING = [17, 18, 19, 20, 21];
 const week = ['2026-10-05', '2026-10-06', '2026-10-07', '2026-10-08', '2026-10-09', '2026-10-10', '2026-10-11'];
 
@@ -75,7 +70,6 @@ describe('the brush', () => {
         expect(days()[week[1]]).toEqual(EVENING);
     });
 
-    //All day is stored as no hours at all, so closing on every hour lit is closing on all day
     it('goes back to all day when a clock closes on all day', () => {
         const { brush } = grid();
         brush.closed(EVENING, false);
@@ -83,7 +77,6 @@ describe('the brush', () => {
         expect(brush.allDay).toBe(true);
     });
 
-    //That takes the day off, and says nothing about what new days want
     it('stays put when a clock closes with every hour switched off', () => {
         const { brush } = grid();
         brush.closed(EVENING, false);

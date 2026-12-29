@@ -9,14 +9,7 @@ import { shiftDate } from '../../lib/dates.js';
 import { askFor } from '../../lib/coverage.js';
 import { planCard } from './cards.js';
 
-/*
-    Every DM about a plan goes out through here, and never throws. Discord answers 50007
-    when someone has DMs from the server off or has blocked the bot, which is written onto
-    them so whoever runs the plan knows the thread is the only way to reach them. Any other
-    failure is a blip or someone gone, which says nothing about their settings.
-
-    Hands back the message, or null when it did not land.
-*/
+//Discord answers 50007 when someone has DMs from the server off or has blocked the bot
 export async function deliver(plan, userId, payload) {
     const p = plan.participants?.find((q) => q.userId === userId);
     try {
@@ -30,7 +23,6 @@ export async function deliver(plan, userId, payload) {
     }
 }
 
-//build is one payload for everybody or a function of the id. Hands back what landed.
 export async function deliverEach(plan, ids, build) {
     const sent = [];
     await fanOut(ids, async (id) => {
@@ -40,11 +32,6 @@ export async function deliverEach(plan, ids, build) {
     return sent;
 }
 
-/*
-    A fresh card for each of ids, then their old one taken down, so only the newest carries
-    live buttons. The old ids are the ones on the plan as it was read, from before setPlanCards
-    writes over them. Anyone the new card missed keeps the old one, the best they have.
-*/
 export async function sendCards(plan, ids, build, lead = {}) {
     const sent = await deliverEach(plan, ids, build);
     await setPlanCards(plan.planId, sent, lead);
@@ -53,7 +40,6 @@ export async function sendCards(plan, ids, build, lead = {}) {
     return sent;
 }
 
-//Their card again with a line saying why it came, the lead they already had left as it is. opts can be a function of the id.
 export async function resendCards(plan, ids, cfg, opts) {
     const asks = await askLines(plan, ids);
     return sendCards(plan, ids, (id) =>
@@ -64,11 +50,6 @@ export async function resendCards(plan, ids, cfg, opts) {
         }), { keepLead: true });
 }
 
-/*
-    The line under Count me in for each of ids, keyed by id: what their calendar already
-    answers. Only a plan still finding its day asks. Three reads for the lot rather than
-    three a person, and a card goes out without the line rather than not at all.
-*/
 export async function askLines(plan, ids) {
     if (plan.status !== 'collecting' || !ids.length) return {};
     try {
@@ -91,13 +72,12 @@ export async function askLines(plan, ids) {
     }
 }
 
-//One person's card as the plan stands now, line and all
 export async function cardFor(plan, p, opts = {}) {
     const [cfg, asks] = await Promise.all([getGuildConfig(plan.guildId).catch(() => null), askLines(plan, [p.userId])]);
     return planCard(plan, p, { guildName: cfg?.guildName || '', ...opts, ask: asks[p.userId] });
 }
 
-//Discord can refuse the delete, and then the card at least loses its buttons
+//Discord can refuse the delete, so the card at least loses its buttons
 export async function retireCard(userId, messageId) {
     try {
         const user = await client.users.fetch(userId);
@@ -105,11 +85,10 @@ export async function retireCard(userId, messageId) {
         const msg = await dm.messages.fetch(messageId);
         await msg.delete().catch(() => msg.edit({ content: "There's a newer message about this plan.", components: [] }));
     } catch {
-        //Gone already, or out of reach, which leaves nothing to do from here
+        //Gone already
     }
 }
 
-//A card edited where it sits, which tells nobody
 export async function rewriteCard(userId, messageId, payload) {
     try {
         const user = await client.users.fetch(userId);
@@ -117,32 +96,25 @@ export async function rewriteCard(userId, messageId, payload) {
         const msg = await dm.messages.fetch(messageId);
         await msg.edit(payload);
     } catch {
-        //Gone already, or out of reach
+        //Gone already
     }
 }
 
-//Whoever of ids the DMs did not reach, which is who a thread post still has to ping
 export function missedBy(ids, sent) {
     const reached = new Set(sent.map((s) => s.userId));
     return ids.filter((id) => !reached.has(id));
 }
 
-//Discord refuses a post past 2000 characters, and allowedMentions takes at most 100 users
+//Discord's caps: 2000 characters in a post, 100 users in allowedMentions
 const POST_CHARS = 2000;
 
 const POST_MENTIONS = 100;
 
-/*
-    A thread post pinging ids, as however many posts that takes. The mentions lead the
-    first post as far as both limits allow, and the rest follow in posts of their own.
-    With nobody to ping it is the one post, pinging nobody.
-*/
 export function mentionPosts(ids, payload) {
     const tag = (id) => `<@${id}>`;
     const posts = [];
     let batch = [];
     let length = 0;
-    //The first post shares its room with the body under it
     let room = POST_CHARS - payload.content.length - 2;
 
     const flush = () => {
@@ -155,7 +127,6 @@ export function mentionPosts(ids, payload) {
         room = POST_CHARS;
     };
 
-    //Each tag is counted with a space after it, one more than the joined lead needs
     for (const id of ids) {
         if (batch.length === POST_MENTIONS || length + tag(id).length + 1 > room) flush();
         length += tag(id).length + 1;
@@ -165,7 +136,6 @@ export function mentionPosts(ids, payload) {
     return posts;
 }
 
-//Hands back the first post, the one carrying the body. The overflow pings are best effort.
 export async function postMentioning(thread, ids, payload) {
     const [first, ...rest] = mentionPosts(ids, payload);
     const msg = await thread.send(first);
@@ -173,7 +143,6 @@ export async function postMentioning(thread, ids, payload) {
     return msg;
 }
 
-//Best effort display name for someone in a guild, falling back when they have left
 export async function memberName(guildId, userId, fallback = 'Someone') {
     try {
         const guild = await client.guilds.fetch(guildId);
@@ -183,15 +152,7 @@ export async function memberName(guildId, userId, fallback = 'Someone') {
     }
 }
 
-/*
-    Rewrite every card so they all say what the plan says now. An edit notifies nobody in
-    Discord, which is what lets a wrong time be corrected without the correction being an
-    event of its own.
-
-    Never sends a replacement: that would ping them, which is the one thing this avoids.
-    Each edit is swallowed alone rather than through fanOut's rethrow, so one person with
-    DMs closed does not cost the rest theirs. only narrows it to a few people by id.
-*/
+//Edits only, since Discord notifies nobody of one and a new send would ping everyone
 export async function syncPlanCards(plan, cfg = null, { only = null } = {}) {
     const wanted = only ? new Set(only) : null;
     const holders = plan.participants.filter((p) => p.cardMessageId && (!wanted || wanted.has(p.userId)));
@@ -210,7 +171,7 @@ export async function syncPlanCards(plan, cfg = null, { only = null } = {}) {
             await msg.edit(planCard(plan, p, { guildName, ask: asks[p.userId] }));
             done++;
         } catch (err) {
-            //10008 is Discord's unknown message: they deleted it, so stop paying for it every pass
+            //10008 is Discord's Unknown Message
             if (err?.code === 10008) await clearPlanCard(plan.planId, p.userId, p.cardMessageId).catch(() => {});
         }
     });

@@ -2,12 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { todayIn } from '../../src/lib/zones.js';
 import { shiftDate } from '../../src/lib/dates.js';
 
-/*
-    The one DM that tells whoever runs a plan they can pick a day, to each of them. It
-    goes once everyone still on the plan is in and has a calendar answering every day of
-    it, whoever pressed save on this plan and whoever did not.
-*/
-
 const dms = [];
 vi.mock('../../src/bot/client.js', () => ({
     client: {
@@ -42,7 +36,6 @@ const plan = (participants, over = {}) => ({
     participants,
     ...over
 });
-//A calendar that answers the plan's three days
 const answers = { coveredUntil: ahead(10), answered: [], timeZone: 'Europe/London' };
 
 beforeEach(() => {

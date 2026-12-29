@@ -2,9 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { askedDays, datesPassed, answeredOn, coverageOf, daysToFill, toFillRuns, inOf, standing, owes, askLine, nextStep } from '../../../shared/coverage.js';
 import { shiftDate } from '../../../shared/dates.js';
 
-//Mon 7 to Fri 11 Sep 2026
 const week = { start: '2026-09-07', end: '2026-09-11', allowedWeekdays: null };
-//The two weekends in Tue 1 to Mon 14 Sep
 const weekends = { start: '2026-09-01', end: '2026-09-14', allowedWeekdays: [0, 6] };
 
 const covered = { state: 'covered', daysLeft: 0, lastCovered: '2026-09-11', total: 5 };
@@ -32,7 +30,6 @@ describe('datesPassed', () => {
         expect(datesPassed(week, '2026-09-12')).toBe(true);
     });
 
-    //The window runs on to Mon 14, and the last day it asks about is Sun 13
     it('goes by the last day a pinned plan asks about, not the end of its window', () => {
         expect(datesPassed(weekends, '2026-09-13')).toBe(false);
         expect(datesPassed(weekends, '2026-09-14')).toBe(true);
@@ -44,7 +41,6 @@ describe('answeredOn', () => {
         expect(answeredOn('2026-09-08', { answered: [week] })).toBe(true);
     });
 
-    //A weekends-only plan's page never asked about the Monday in the middle of it
     it('leaves out the weekdays a saved window never asked about', () => {
         expect(answeredOn('2026-09-07', { answered: [weekends] })).toBe(false);
     });
@@ -86,7 +82,6 @@ describe('coverageOf', () => {
         expect(coverageOf({ window: week, today: '2026-09-09' })).toMatchObject({ state: 'none', daysLeft: 3, total: 3 });
     });
 
-    //Filled in up to yesterday says nothing about the days still to come
     it('reads a calendar that stops before today as answering nothing', () => {
         expect(coverageOf({ window: week, coveredUntil: '2026-09-08', today: '2026-09-09' }).state).toBe('none');
     });
@@ -132,11 +127,6 @@ describe('coverageOf', () => {
         expect(coverageOf({ window: week, coveredUntil: '2026-09-30', answered: [week], sentBack })).toEqual(none);
     });
 
-    /*
-        Someone a clock ahead of the server has the server's Friday running into their
-        Saturday, so a calendar that ends on their Friday leaves part of it unsaid. The
-        plan's own page asks about the plan's dates by name, so saving it answers them.
-    */
     describe('across clocks', () => {
         const ahead = (d) => [d, shiftDate(d, 1)];
 
@@ -295,10 +285,6 @@ describe('owes', () => {
     });
 });
 
-/*
-    The button on a plan's card, and the same line in /mylink. One thing each, the one
-    the plan is most waiting on from that person.
-*/
 describe('nextStep', () => {
     const finding = (over = {}) => ({ status: 'collecting', role: 'guest', onList: true, standing: 'not-said', daysLeft: 0, movedBack: false, datesPassed: false, answer: null, invited: true, readyToPick: false, ...over });
     const set = (over = {}) => finding({ status: 'closed', standing: null, ...over });
@@ -317,7 +303,6 @@ describe('nextStep', () => {
         expect(nextStep(finding({ standing: 'no-dates', daysLeft: 14 }))).toEqual({ label: 'Fill in your dates', page: 'plan', asks: true });
     });
 
-    //Sent back reads as no dates yet, and the button says why they are being asked
     it('tells someone moved back to go over their dates again', () => {
         expect(nextStep(finding({ standing: 'no-dates', movedBack: true })).label).toBe('Go over your dates again');
     });
@@ -331,10 +316,6 @@ describe('nextStep', () => {
         expect(nextStep(finding({ role: 'host', onList: false, standing: null, readyToPick: true })).label).toBe('Pick the day');
     });
 
-    /*
-        With no day left to answer, everyone in reads as done and whoever has not said
-        still reads as not said, so this has to come before either is acted on.
-    */
     describe('once the dates it asked about have passed', () => {
         it('sends whoever runs it to ask about new dates, whatever else is owed', () => {
             const ask = { label: 'Ask about new dates', page: 'dates', asks: true };

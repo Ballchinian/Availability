@@ -1,18 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { announceAfter } from '../../src/api/announce.js';
 
-/*
-    The queue each plan's announcements wait in. Two saves a second apart used to send
-    their posts and DMs at the same time, each built from the plan its own save saw.
-*/
-
 const store = vi.hoisted(() => new Map());
 
 vi.mock('../../src/db/plans/index.js', () => ({
     getPlan: vi.fn(async (planId) => store.get(planId) || null)
 }));
 
-//An announcement that stays in the middle of sending until it is let go
 const held = () => {
     let release;
     const until = new Promise((resolve) => (release = resolve));
@@ -57,7 +51,6 @@ describe('announceAfter', () => {
         });
         const second = announceAfter('p1', 'second', async (plan) => seen.push(plan.chosenTime));
 
-        //The second save writes while the first announcement is still sending
         await settle();
         store.set('p1', { ...store.get('p1'), chosenTime: '20:00' });
         first.release();
@@ -77,7 +70,6 @@ describe('announceAfter', () => {
         stuck.release();
     });
 
-    //Otherwise one Discord outage would stop that plan announcing anything until a restart
     it('logs a failure and carries on with the next one', async () => {
         const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -92,7 +84,6 @@ describe('announceAfter', () => {
         logged.mockRestore();
     });
 
-    //An invite from the board waits on this to say whether its DM landed
     it('hands back what the announcement returned, and nothing when it failed', async () => {
         const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
         expect(await announceAfter('p1', 'invite', async () => true)).toBe(true);

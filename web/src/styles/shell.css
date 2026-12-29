@@ -1,0 +1,167 @@
+.legal {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.legal h1 {
+    margin-bottom: 4px;
+}
+
+.legal .last-updated {
+    margin: 0 0 20px;
+    font-size: 13px;
+}
+
+.legal p {
+    line-height: 1.65;
+}
+
+.legal .foot {
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+}
+
+.status {
+    margin-top: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+}
+
+.silent {
+    margin: 0;
+}
+
+.site-head {
+    display: flex;
+    align-items: center;
+    gap: 12px 18px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.site-head .brand {
+    color: var(--heading);
+    font-weight: 600;
+}
+
+.skip {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 10;
+    background: var(--accent);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.skip:not(:focus) {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.tabs {
+    margin-right: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tabs a {
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: var(--text);
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.tabs a:hover {
+    border-color: var(--accent);
+}
+
+/*WCAG 1.4.1: bold, so the current page is not told by colour alone*/
+.tabs a[aria-current='page'] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--heading);
+    font-weight: 600;
+}
+
+@media (max-width: 600px) {
+    .site-head .brand {
+        margin-right: auto;
+    }
+
+    .tabs {
+        order: 1;
+        flex-basis: 100%;
+        margin-right: 0;
+    }
+}
+
+.site-foot {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 18px;
+    font-size: 13px;
+}
+
+.site-foot a {
+    color: var(--muted);
+}
+
+.user-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px 4px 4px;
+    font-size: 14px;
+}
+
+.user-badge img {
+    border-radius: 50%;
+}
+
+.discord-btn {
+    display: inline-block;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.discord-btn.big {
+    padding: 12px 20px;
+    font-size: 16px;
+}
+
+/*WCAG 2.5.8: flex, since an inline link ignores min-height*/
+.link-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0;
+    text-decoration: underline;
+}

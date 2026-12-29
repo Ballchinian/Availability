@@ -2,11 +2,6 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { todayIn } from '../../src/lib/zones.js';
 import { shiftDate } from '../../src/lib/dates.js';
 
-/*
-    The nudge a planner sends. It goes to whoever the plan is still waiting on and nobody
-    else, and the card under it says what each of them has left to do.
-*/
-
 const dms = [];
 vi.mock('../../src/bot/client.js', () => ({
     client: {
@@ -79,7 +74,6 @@ describe('nudging a plan still finding its day', () => {
         expect(card('short')).toContain(`You're in. Your calendar answers up to`);
     });
 
-    //Their calendar does not answer for them while they are sent back, so they owe it all
     it('opens with who moved someone back, and nothing about who is waiting', async () => {
         const back = { userId: 'done', in: null, sentBack: { byName: 'Sam', at: new Date(), was: { in: true } } };
         await remindStragglers(plan([back]), 'Ali');
@@ -115,7 +109,6 @@ describe('asking one person again', () => {
         expect(card('quiet')).toContain("Ali is still waiting to hear if you're in.");
     });
 
-    //The route has already put them back, so the card asks for every day
     it('tells someone in who asked them to go over their dates', async () => {
         prefs.rows = { done: calendar(ahead(10)) };
         const back = { userId: 'done', in: true, sentBack: { byName: 'Ali', at: new Date(), was: { in: true } } };

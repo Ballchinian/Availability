@@ -4,14 +4,6 @@
     import Status from '../site/Status.svelte';
     import { Panel } from './panel.svelte.js';
 
-    /*
-        The nudge for whoever the plan is waiting on. Before a date is set that is
-        whoever still has to say they're in or fill in days, and once there is one it is
-        whoever hasn't said if they're coming. Either way the column above names them.
-
-        The route picks which set to chase from the plan itself, so mode only decides
-        the wording here.
-    */
     let { planId, waiting = [], mode = 'availability' }: {
         planId: string;
         waiting?: Participant[];
@@ -36,5 +28,4 @@
         {#if panel.busy}Nudging...{:else}Nudge the {waiting.length} still to answer{/if}
     </button>
 </div>
-<!--Outside the row above, where an empty line would still take a gap-->
 <Status class="status small" msg={panel.msg} error={panel.failed} />

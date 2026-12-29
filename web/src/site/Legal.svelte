@@ -1,12 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
 
-    /*
-        Shared shell for the two legal pages. Discord's developer portal asks for a
-        public Terms of Service URL and a Privacy Policy URL (General Information ->
-        Terms of Service URL / Privacy Policy URL): point those at #/terms and
-        #/privacy on this site.
-    */
+    //Discord's developer portal links to these at #/terms and #/privacy
 
     let { title, children }: { title: string; children: Snippet } = $props();
 

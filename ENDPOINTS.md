@@ -46,6 +46,12 @@ Editing a message notifies nobody in Discord. That is what the whole arrangement
 
 A card that cannot be reached is skipped, never replaced, since sending a new one would ping them. A card whose message has really gone (Discord's `10008`) is forgotten so later passes stop paying for it; any other failure is left alone and tried again.
 
+## The thread is the guest list too
+
+Taking someone out of a plan's thread in Discord, or them leaving it, takes them off the plan the way `POST /api/plans/:planId/leave` does, except that nobody is DMed about it. Adding someone to the thread puts them on the plan and DMs them the same invitation everyone else got, without a name on it, since Discord doesn't say who added them.
+
+Bots and whoever runs the plan are left as they are, and so is a plan that was called off or whose day has been. It goes by who is in the thread when its turn comes, so someone who leaves and comes straight back keeps their answers.
+
 ## Who gets pinged
 
 The DMs always go out before the thread post, and the post mentions only the people the DM could not reach. Everyone else already has the news in their DMs. A plan of 150 whose DMs all fail still reaches everyone: the mentions are spread over as many posts as it takes to stay inside Discord's 2000 characters and 100 mentions a post. The thread post used to go first and name the whole guest list, so a plan of about 55 broke the limit and the DMs queued behind it never went out.

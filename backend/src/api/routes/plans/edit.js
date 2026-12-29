@@ -15,19 +15,16 @@ import { requireHost, byOf, refuseFinished } from './gates.js';
 
 const NEEDS_PLANNER = 'You need the planner role to make a plan come round again.';
 
-//Why an edit is out of date: someone changed the plan after the form opened, the reader included, in another tab
 function staleEdit(plan, userId) {
     const by = plan?.revBy;
     if (by?.id === userId) return 'You changed this plan somewhere else while this was open. Reload to see it as it is now.';
     return `${by?.name || 'Someone'} changed this plan while you were editing. Reload to see their changes.`;
 }
 
-//Everyone an edit's changes name, for looking up once
 function idsIn(changes) {
     return changes.flatMap((c) => c.ids || [...(c.added || []), ...(c.removed || [])]);
 }
 
-//The changes with names where they had ids, which is how the review shows them and the history keeps them
 function named(changes, names) {
     const name = (id) => names[id] || 'Someone who left';
     return changes.map((c) => {
@@ -37,7 +34,6 @@ function named(changes, names) {
     });
 }
 
-//Both caps a save counts against, the person's and the plan's. The line to show when either is spent, or null.
 async function spendEdit(userId, plan) {
     const mine = await takeAction(userId, plan.guildId, 'edit', EDIT_LIMIT);
     if (!mine.allowed) return `You have saved ${EDIT_LIMIT} edits today. Try again in ${mine.retryAfterHours} hours.`;
@@ -47,11 +43,6 @@ async function spendEdit(userId, plan) {
     return `This plan has been changed ${PLAN_ANNOUNCE_LIMIT} times today. Try again in ${its.retryAfterHours} hours.`;
 }
 
-/*
-    What a save would do, for the review step: the changes, how many of the people the
-    plan waits on have already answered and how many it will ask, every message loud
-    with who gets it, and who would still hear if it went quietly.
-*/
 async function previewEdit(ctx, before, after, changes, prefs, actorName) {
     const owed = owedAcross(before, after, prefs);
     const heard = whoHears(before, after, { owed });
@@ -72,23 +63,7 @@ async function previewEdit(ctx, before, after, changes, prefs, actorName) {
     };
 }
 
-//The edit form's review and save
 export function editRoutes(router) {
-    /*
-        The edit form's save: the whole plan as it should be, and the rev the form opened on.
-        A plan changed since is refused with who changed it, before anything is written, so
-        two people editing at once cannot quietly undo each other. preview writes nothing and
-        answers with what would change and who would hear what, built by the functions the
-        save sends with.
-
-        quiet posts nothing, and DMs only the people whoHears names for it: anyone whose yes
-        or no the change took away, or who owed nothing before and owes something now. The
-        card everyone else holds is rewritten where it sits.
-
-        Turning a repeat on, or changing how often, takes the planner role, and only whoever
-        made the plan can take them off running it. Anyone listed as running it who has left
-        the server comes off without that counting as a change.
-    */
     router.post('/:planId/edit', requireHost, refuseFinished, async (req, res) => {
         const { plan, ctx } = req;
         const { rev, preview = false } = req.body || {};
@@ -102,7 +77,6 @@ export function editRoutes(router) {
             return res.status(403).json({ error: NEEDS_PLANNER });
         }
 
-        //Only names the plan has never had are asked of Discord. Everyone already on it stays exactly as they are.
         const wanted = new Set(form.participantIds);
         const on = plan.participants.map((p) => p.userId);
         const joining = await realMembers(ctx.guild, [...wanted].filter((id) => !on.includes(id)));
@@ -114,7 +88,6 @@ export function editRoutes(router) {
         if (here.includes(plan.createdBy) && plan.createdBy !== req.user.id && !form.hostIds.includes(plan.createdBy)) {
             return res.status(403).json({ error: 'Only whoever made this plan can stop running it.' });
         }
-        //Whoever saves always runs it, the same as whoever makes a plan
         const staying = here.filter((id) => id === req.user.id || form.hostIds.includes(id));
         const hostIds = [...staying, ...(await realMembers(ctx.guild, form.hostIds.filter((id) => !listed.includes(id))))];
 
@@ -137,7 +110,6 @@ export function editRoutes(router) {
             return res.status(409).json({ error: staleEdit(await getPlan(plan.planId), req.user.id) });
         }
 
-        //Read back rather than taken from planEdit, so what is announced is what was written
         const after = { ...saved, hostIds: hostIdsOf(saved) };
         const done = diffPlan(before, after);
         const owed = owedAcross(before, after, prefs);

@@ -3,14 +3,8 @@
     import Status from '../site/Status.svelte';
     import { Panel } from './panel.svelte.js';
 
-    /*
-        Take it on: the reader becomes one of the people who run the plan. Only drawn for
-        someone the overview says can, which is a planner once nobody who runs it is left
-        in the server, or anyone who can manage the server.
-    */
     let { planId, ontaken }: {
         planId: string;
-        //The button goes once it has worked, so this is where focus gets sent on from
         ontaken: () => Promise<void>;
     } = $props();
 

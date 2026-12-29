@@ -1,15 +1,8 @@
 import { config } from '../config.js';
 
-/*
-    The "Log in with Discord" plumbing. We only ask for the identify scope, which
-    gives us their id, name and avatar. That is enough to know exactly who is on
-    the site and to greet them, with no password of our own to look after.
-*/
-
 const DISCORD_API = 'https://discord.com/api';
 const SCOPES = ['identify'];
 
-//Send the person to Discord to approve the login
 export function buildAuthorizeUrl(state) {
     const params = new URLSearchParams({
         client_id: config.discord.clientId,
@@ -21,7 +14,6 @@ export function buildAuthorizeUrl(state) {
     return `${DISCORD_API}/oauth2/authorize?${params.toString()}`;
 }
 
-//Trade the one time code Discord hands back for an access token
 export async function exchangeCode(code) {
     const body = new URLSearchParams({
         client_id: config.discord.clientId,
@@ -40,7 +32,6 @@ export async function exchangeCode(code) {
     return res.json();
 }
 
-//Use the token to read who just logged in
 export async function fetchDiscordUser(accessToken) {
     const res = await fetch(`${DISCORD_API}/users/@me`, {
         headers: { Authorization: `Bearer ${accessToken}` }
@@ -56,13 +47,12 @@ export async function fetchDiscordUser(accessToken) {
     };
 }
 
-//Builds a full CDN url, falling back to Discord's default avatar set
 export function avatarUrl(userId, avatarHash) {
     if (avatarHash) {
         const ext = avatarHash.startsWith('a_') ? 'gif' : 'png';
         return `https://cdn.discordapp.com/avatars/${userId}/${avatarHash}.${ext}`;
     }
-    //Default avatar index for the new username system
+    //Discord's own rule for picking a default avatar
     const index = Number((BigInt(userId) >> 22n) % 6n);
     return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
 }

@@ -1,5 +1,3 @@
-//The plan side of the bot, a file a job. Everything outside this folder comes in through here.
-
 export { threadName, planCard } from './cards.js';
 export { mentionPosts, syncPlanCards } from './send.js';
 export { addHostToThread, updateOpener, syncPlan } from './thread.js';

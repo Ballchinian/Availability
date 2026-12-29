@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { refocus } from '../src/site/focus.js';
 
-//Just enough of a page to lose focus on, since these tests run with no DOM
 const body = { tagName: 'BODY' };
 const page = (active: unknown) => vi.stubGlobal('document', { body, activeElement: active });
 const element = (tabIndex: number, disabled = false) =>
@@ -32,7 +31,6 @@ describe('refocus', () => {
         expect(next.focus).not.toHaveBeenCalled();
     });
 
-    //Add all goes disabled once everyone is added, and Chrome only lets go of it a frame later
     it('counts a control gone disabled as having lost focus', async () => {
         page(element(0, true));
         const next = element(0);
@@ -40,7 +38,6 @@ describe('refocus', () => {
         expect(next.focus).toHaveBeenCalled();
     });
 
-    //A result line is not a control, so it is focusable from here and from nowhere else
     it('lets a line of text take focus without putting it in the tab order', async () => {
         page(body);
         const line = element(-1);

@@ -14,7 +14,6 @@ import {
     readTime
 } from '../../src/lib/dates.js';
 
-//Days from today as a YYYY-MM-DD string, for the range checks that read the clock
 function isoIn(days) {
     const d = new Date();
     d.setDate(d.getDate() + days);
@@ -143,7 +142,6 @@ describe('eachDay', () => {
         expect(eachDay('2028-02-28', '2028-03-01')).toEqual(['2028-02-28', '2028-02-29', '2028-03-01']);
     });
 
-    //Stepping by whole days rather than 24 hours, so the clocks going forward does not skip one
     it('does not lose a day to a clock change', () => {
         expect(eachDay('2026-03-28', '2026-03-30')).toEqual(['2026-03-28', '2026-03-29', '2026-03-30']);
     });
@@ -187,11 +185,6 @@ describe('allowedDaysInRange', () => {
 });
 
 describe('describeWeekdays', () => {
-    /*
-        The site's copy in web/src/site/format.ts returns a blank string here on
-        purpose, because it renders into a chip rather than a sentence. Merging the
-        two has to keep both wordings.
-    */
     it('says every day when there is no real restriction', () => {
         expect(describeWeekdays(null)).toBe('every day');
         expect(describeWeekdays([])).toBe('every day');
@@ -270,7 +263,6 @@ describe('readTime', () => {
 });
 
 describe('checkRange on a server clock', () => {
-    //The machine's today is left out on purpose: now is whatever the plan's server says it is
     it('counts tomorrow from the day it is given', () => {
         expect(checkRange('2026-09-27', '2026-09-30', '2026-09-26')).toBe(null);
         expect(checkRange('2026-09-27', '2026-09-30', '2026-09-27')).toMatch(/tomorrow or later/);

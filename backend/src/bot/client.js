@@ -1,21 +1,15 @@
-import { Client, GatewayIntentBits } from 'discord.js';
+import { Client, GatewayIntentBits, Partials } from 'discord.js';
 import { config } from '../config.js';
 import { attachEvents } from './events.js';
 
-/*
-    The gateway client. It stays connected the whole time the service is up,
-    which is why we need an always-on host. GuildMembers is a privileged intent
-    and powers the member picker on the site, so it has to be switched on in the
-    Discord dev portal too. We only need Guilds and GuildMembers: the bot never
-    reads messages, and the DMs and button clicks it does handle arrive over the
-    interaction gateway, which no message intent gates.
-*/
-
+//GuildMembers is privileged, so it has to be switched on in Discord's developer portal too
 export const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMembers
-    ]
+    ],
+    //discord.js drops a thread leave for anyone it never cached, unless partials are on
+    partials: [Partials.ThreadMember]
 });
 
 let started = false;
@@ -27,7 +21,6 @@ export async function startBot() {
     }
     if (started) return client;
 
-    //Hook up the gateway events before logging in so we do not miss the ready
     attachEvents(client);
 
     await client.login(config.discord.token);

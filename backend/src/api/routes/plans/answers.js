@@ -13,7 +13,6 @@ import { takeAction } from '../../../db/ratelimits.js';
 import { DAILY_LIMIT, SAVE_LIMIT, NO_GUILD } from '../../../lib/limits.js';
 import { finished } from './gates.js';
 
-//Where someone stands: in or not, and on a plan still finding its day, the line under the question and the days left to fill
 function answerOf(plan, me, prefs, rows, lastUpdatedAt) {
     const collecting = plan.status === 'collecting';
     return {
@@ -24,7 +23,6 @@ function answerOf(plan, me, prefs, rows, lastUpdatedAt) {
     };
 }
 
-//The same, read fresh after something they did has moved it
 async function answerNow(plan, me, prefs) {
     const { start, end } = plan.dateRange;
     const [rows, summary] = await Promise.all([
@@ -34,25 +32,16 @@ async function answerNow(plan, me, prefs) {
     return answerOf(plan, me, prefs, rows, summary.lastUpdatedAt);
 }
 
-//What someone on the plan answers with: their dates, in or not, coming or not, and leaving
 export function answerRoutes(router) {
     router.get('/:planId', async (req, res) => {
         const { plan } = req;
 
-        /*
-            Checked before anything is read, so the name, description, dates and server
-            never reach someone who is not on the guest list. Plan ids are random ten
-            character strings so nobody arrives here by chance, but a link passed on
-            would otherwise hand over the details.
-        */
         const me = plan.participants.find((p) => p.userId === req.user.id);
         if (!me) return res.status(403).json({ error: 'You are not on the guest list for this plan.' });
 
-        //None of the four reads the others, so they go together: one wait rather than four
         const { start, end } = plan.dateRange;
         const [cfg, rows, summary, prefs] = await Promise.all([
             getGuildConfig(plan.guildId),
-            //A day either side, which is where their free days on the plan's clock spill in from
             getAvailabilityInRange(req.user.id, shiftDate(start, -1), shiftDate(end, 1)),
             getAvailabilitySummary(req.user.id),
             getPlanningPrefs([req.user.id])
@@ -68,19 +57,12 @@ export function answerRoutes(router) {
                 end: plan.dateRange.end,
                 status: plan.status,
                 allowedWeekdays: plan.allowedWeekdays || null,
-                /*
-                    The day, once there is one. No secret: it is on their landing page and in
-                    the DM they were sent. Here so a plan with its day settled can say so
-                    rather than go on asking for dates it has stopped needing.
-                */
                 chosenDate: plan.chosenDate || null,
                 chosenTime: plan.chosenTime || null,
                 chosenNote: plan.chosenNote || null,
-                //The clock the plan's own days run on, which the page only mentions when it is not theirs
                 timeZone: safeZone(cfg?.timeZone),
                 guildName: cfg?.guildName || ''
             },
-            //Whether they run it as well as being on it. The site also reads it as word that the overview is theirs to open.
             role: planRole(plan, req.user.id),
             confirmed: Boolean(me.confirmed),
             confirmedCount: plan.participants.filter((p) => p.confirmed).length,
@@ -88,7 +70,6 @@ export function answerRoutes(router) {
             availability: rows.filter((r) => r.date >= start && r.date <= end),
             coveredUntil: mine?.coveredUntil || null,
             ...answerOf(plan, me, mine, rows, summary.lastUpdatedAt),
-            //The clock their own hours are read in, which is whatever their browser last said
             timeZone: safeZone(mine?.timeZone)
         });
     });
@@ -105,7 +86,6 @@ export function answerRoutes(router) {
 
         const { start, end } = plan.dateRange;
         const allowed = plan.allowedWeekdays || null;
-        //Keep only well formed days that sit inside this plan's range and on a day it asks about
         const valid = days.filter(
             (d) => d && typeof d.date === 'string' && d.date >= start && d.date <= end && weekdayAllowed(d.date, allowed)
         );
@@ -113,22 +93,17 @@ export function answerRoutes(router) {
             return res.status(400).json({ error: 'Something was off with the hours you sent.' });
         }
 
-        //The same allowance the general page spends, since both write the one timetable
         const rl = await takeAction(req.user.id, NO_GUILD, 'save', SAVE_LIMIT);
         if (!rl.allowed) {
             return res.status(429).json({ error: `You have saved ${SAVE_LIMIT} times today. Try again in ${rl.retryAfterHours} hours.` });
         }
 
-        //Read before the save moves it, so the reply can name the other plans this save answered
         const [plans, before] = await Promise.all([getCollectingPlansForUser(req.user.id), getPlanningPrefs([req.user.id])]);
 
-        //Left alone when it is missing, which is how a page from before the field saves
         if (coveredUntil === null || /^\d{4}-\d{2}-\d{2}$/.test(coveredUntil || '')) {
             await setCoveredUntil(req.user.id, coveredUntil || null);
         }
 
-        //A weekday-pinned plan only rewrites the days it asks about, so a person's saved
-        //availability on the other days (from other plans) is left untouched
         const onlyDates = allowed ? allowedDaysInRange(start, end, allowed) : null;
         const savedDays = await replaceAvailabilityInRange(req.user.id, start, end, valid, onlyDates);
         await addAnswered(req.user.id, { start, end, allowedWeekdays: allowed });
@@ -137,7 +112,6 @@ export function answerRoutes(router) {
         const others = plans.filter((p) => p.planId !== plan.planId);
         const meNow = updated.participants.find((p) => p.userId === req.user.id) || me;
 
-        //No thread post, a save is quiet. Their cards catch up, and a plan it finished may DM whoever runs it.
         answersMoved(req.user.id, [...new Set([plan.planId, ...plans.map((p) => p.planId)])]);
 
         res.json({
@@ -150,12 +124,6 @@ export function answerRoutes(router) {
         });
     });
 
-    /*
-        Count me in or Not for me, the plan page's side of the buttons on the DM. Only while
-        the plan is still finding its day: once it has one, the question is I'm coming or
-        Can't make it. A reason only rides along with a no, and only whoever runs the plan
-        reads it. Answers with who the note about it reached.
-    */
     router.post('/:planId/join', async (req, res) => {
         const { plan } = req;
 
@@ -167,7 +135,6 @@ export function answerRoutes(router) {
         const { in: value, reason } = req.body || {};
         if (typeof value !== 'boolean') return res.status(400).json({ error: 'Something was off with that answer.' });
 
-        //Each no, and each change of mind after one, DMs whoever runs the plan
         const rl = await takeAction(req.user.id, plan.guildId, 'join', DAILY_LIMIT);
         if (!rl.allowed) {
             return res.status(429).json({ error: `You have answered ${DAILY_LIMIT} times today. Try again in ${rl.retryAfterHours} hours.` });
@@ -187,12 +154,6 @@ export function answerRoutes(router) {
         res.json({ ok: true, ...answer, told: heard?.told ?? [], missed: heard?.missed ?? [] });
     });
 
-    /*
-        I'm coming or Can't make it, the overview's side of the buttons on the DM and the
-        pinned post. Only once the plan has its day, and only for someone on that day's list.
-        A reason only rides along with a no, and only whoever runs the plan reads it. Answers
-        with who the note about a no reached.
-    */
     router.post('/:planId/vote', async (req, res) => {
         const { plan } = req;
 
@@ -206,7 +167,6 @@ export function answerRoutes(router) {
         const { vote, reason } = req.body || {};
         if (vote !== 'yes' && vote !== 'no') return res.status(400).json({ error: 'Something was off with that answer.' });
 
-        //Each fresh no DMs whoever runs the plan
         const rl = await takeAction(req.user.id, plan.guildId, 'vote', DAILY_LIMIT);
         if (!rl.allowed) {
             return res.status(429).json({ error: `You have answered ${DAILY_LIMIT} times today. Try again in ${rl.retryAfterHours} hours.` });
@@ -216,12 +176,10 @@ export function answerRoutes(router) {
         const why = vote === 'no' ? String(reason || '').trim().slice(0, 200) || null : null;
         await recordVote(plan.planId, req.user.id, vote, why);
 
-        //Waited on, since the answer has to say who heard about a no
         const heard = await announceAfter(plan.planId, 'vote', (current) => announceVote(current, req.user.id, was, why));
         res.json({ ok: true, vote, told: heard?.told ?? [], missed: heard?.missed ?? [] });
     });
 
-    //Take yourself off a plan with its day set, which also keeps you off the ones that come round after it
     router.post('/:planId/leave', async (req, res) => {
         const { plan } = req;
 

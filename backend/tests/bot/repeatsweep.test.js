@@ -1,11 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { today, shiftDate } from '../../src/lib/dates.js';
 
-/*
-    The sweep against a plans collection held in a Map, with Discord standing in as
-    announce functions that can be told to fall over.
-*/
-
 const fake = vi.hoisted(() => {
     const plans = new Map();
     return {
@@ -51,7 +46,6 @@ vi.mock('../../src/db/guilds.js', () => ({
     getGuildConfig: async () => ({ setupComplete: true, plansChannelId: 'c1', plannerRoleId: 'planners', timeZone: 'Europe/London' })
 }));
 
-//Who is in the server, and whether each holds the planner role. Nobody is cached, so every look is a fetch.
 const server = vi.hoisted(() => ({ members: new Map(), down: false, left: false }));
 vi.mock('../../src/bot/client.js', () => ({
     client: {
@@ -160,7 +154,6 @@ describe('a repeat that was never made', () => {
     });
 });
 
-//Ali made the first one and holds the planner role. Sam runs it with him and does not.
 describe('who runs the next one', () => {
     const first = () => fake.plans.get('first');
 
@@ -181,7 +174,6 @@ describe('who runs the next one', () => {
         expect(repeats()[0].hostIds).toEqual(['ali']);
     });
 
-    //Left to createPlan's default, whoever made the first one would run every plan after it for good
     it('leaves out anyone who has left the server, whoever made the first one included', async () => {
         first().hostIds = ['ali', 'sam'];
         server.members.delete('ali');
@@ -218,7 +210,6 @@ describe('a repeat nobody who runs it could start', () => {
         expect(first().history.map((e) => e.type)).toEqual(['repeatended']);
     });
 
-    //Read as everyone having left, an outage would end every repeat that fell due during it
     it('is left for the next sweep while Discord cannot say who is there', async () => {
         server.down = true;
         await sweepRepeats();

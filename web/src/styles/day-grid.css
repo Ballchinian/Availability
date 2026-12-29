@@ -1,0 +1,233 @@
+.grid-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 16px;
+}
+
+.cal {
+    width: 258px;
+}
+
+.cal h2,
+.cal h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: inherit;
+}
+
+.cal .tally {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.weekdays,
+.days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.weekdays span {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 2px;
+}
+
+.days.with-clocks > * {
+    height: 58px;
+}
+
+.cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.day {
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    cursor: cell;
+    padding: 0;
+    touch-action: pan-y pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.grid-wrap.painting {
+    cursor: crosshair;
+    user-select: none;
+}
+
+.grid-wrap.painting .day {
+    cursor: crosshair;
+}
+
+/*WCAG 1.4.3: no edge rather than faded, which would take the text under 4.5:1*/
+.day.out {
+    border-color: transparent;
+    color: var(--muted);
+    cursor: default;
+}
+
+/*WCAG 1.4.11: at 0.3 this edge is only 3:1 on the darkest fill a day gets*/
+.day.free {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.4);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+.days.with-clocks .day {
+    aspect-ratio: auto;
+    flex: 1;
+    min-height: 0;
+    align-items: flex-start;
+    padding-top: 8px;
+}
+
+.day.is-new {
+    border-style: dashed;
+    border-color: var(--accent);
+}
+
+.brush {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 4px 6px 4px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+.brush .ghost {
+    padding: 3px 9px;
+    min-height: 24px;
+    font-size: 12px;
+}
+
+/*WCAG 1.4.3: a stronger hatch takes the number under 4.5:1*/
+.day.far {
+    background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(230, 180, 80, 0.1) 4px 8px);
+    border-color: rgba(230, 180, 80, 0.55);
+    color: var(--muted);
+}
+
+.horizon {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.horizon-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.horizon-row input[type='date'] {
+    background: var(--panel);
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 6px 10px;
+    font-size: 14px;
+}
+
+.actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 18px calc(var(--pad) * -1) 0;
+    padding: 12px var(--pad);
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+}
+
+.actionbar .bar-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+
+.actionbar .status {
+    margin: 0;
+}
+
+.actionbar .primary {
+    margin: 0 0 0 auto;
+}
+
+.actionbar .msg:not(.silent) {
+    margin-top: 8px;
+}
+
+/*WCAG 1.4.10: pinned, the bar hides 72% of the page at 400% zoom*/
+@media (max-height: 500px) {
+    .actionbar {
+        position: static;
+    }
+
+    html {
+        scroll-padding-bottom: 8px;
+    }
+}
+
+.pad {
+    display: block;
+}
+
+/*WCAG 2.5.8: targets at least 24 by 24 css px*/
+.clock {
+    flex: none;
+    height: 24px;
+    padding: 0;
+    font-size: 11px;
+    border-radius: 6px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+}
+
+.clock svg {
+    width: 11px;
+    height: 11px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.grid-wrap.reading .day {
+    cursor: default;
+}
+
+.grid-wrap.reading .clock {
+    background: none;
+    color: var(--muted);
+    cursor: default;
+}

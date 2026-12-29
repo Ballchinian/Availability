@@ -4,15 +4,8 @@
     import type { EditPreview } from '../site/types.js';
     import Status from '../site/Status.svelte';
 
-    /*
-        The edit form's last step: what a save would change, every message it would send
-        with who gets it, and the two ways to save. What it shows is the edit route's own
-        preview, so a plan someone else changed in the meantime is caught here, before
-        anything is sent.
-    */
     let { review, busy = '', error = '', onsave, onback }: {
         review: EditPreview;
-        //Which save is on its way, if one is
         busy?: '' | 'loud' | 'quiet';
         error?: string;
         onsave: (quiet: boolean) => void;
@@ -28,7 +21,6 @@
     const others = $derived(review.messages.filter((m) => m.kind !== 'post' && m.kind !== 'card'));
     const namesOf = (to: 'thread' | string[]) => (Array.isArray(to) ? to : []);
 
-    //The thread post and the line on top of each fresh card say the same, so it is shown once with everyone it reaches
     const where = $derived.by(() => {
         const dm = card ? `on top of the DM to ${someNames(namesOf(card.to))}` : '';
         if (post && dm) return `In the thread, and ${dm}:`;
@@ -38,7 +30,6 @@
 
 {#snippet parts(line: Part[])}{#each line as part, i (i)}{#if part.bold}<strong>{part.text}</strong>{:else}{part.text}{/if}{/each}{/snippet}
 
-<!--What the bot will send, drawn the way Discord draws it-->
 {#snippet said(text: string)}
     <div class="said">
         {#each discordBlocks(text) as block, i (i)}

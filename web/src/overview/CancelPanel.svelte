@@ -4,10 +4,6 @@
     import Status from '../site/Status.svelte';
     import { Panel } from './panel.svelte.js';
 
-    /*
-        Calling the whole plan off, which always tells everyone. The thread is left alone
-        on purpose, deleting it is a Discord action nobody can undo from here.
-    */
     let { planId, repeats = false, oncancelled }: {
         planId: string;
         repeats?: boolean;
@@ -17,7 +13,6 @@
     const panel = new Panel();
     let keepButton = $state<HTMLButtonElement>();
 
-    //The button turns into the question, and focus lands on the answer that changes nothing
     function ask() {
         panel.show();
         refocus(() => keepButton);
@@ -46,5 +41,4 @@
         </div>
     {/if}
 </div>
-<!--Outside the row above, where an empty line would still take a gap-->
 <Status class="status" msg={panel.msg} error={panel.failed} />

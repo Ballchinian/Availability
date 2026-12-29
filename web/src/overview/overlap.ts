@@ -1,17 +1,9 @@
 import { DAY_HOURS, HOUR_COUNT } from '../calendar/hours.js';
 import { nextDay } from '../calendar/calendar.js';
 
-/*
-    Works out the common window for a day: the hours that suit everyone we are
-    counting. Someone free with no specific hours does not narrow anything, they
-    are free the whole day. If you are willing to miss a few people we drop the
-    ones whose hours most shrink the window, so one odd schedule does not spoil an
-    otherwise good day.
-*/
-
 export interface FreePerson {
     userId: string;
-    hours?: number[];  // empty or missing means free the whole day
+    hours?: number[];
 }
 
 export interface WindowResult {
@@ -29,7 +21,6 @@ export interface DayEval {
     droppedIds: string[];
 }
 
-//A counted person carries their hours as a set, ready to intersect with others
 interface Counted {
     userId: string;
     set: Set<number>;
@@ -57,16 +48,6 @@ function windowOf(people: Counted[]): Set<number> {
     return w;
 }
 
-/*
-    The window each person's absence would leave, all of them in three passes.
-    Intersection is associative, so the answer for i is everyone before i met with
-    everyone after: prefix and suffix scans give both halves. Rebuilding each one
-    from scratch instead is people squared times hours per round, which a forty
-    person plan felt as a stall on every step of the miss slider.
-
-    Only sound while at least two people are kept, since the identity here is the
-    whole day and windowOf calls an empty group no window at all.
-*/
 function windowsWithoutEach(kept: Counted[]): Set<number>[] {
     const n = kept.length;
     const prefix: Set<number>[] = new Array(n);
@@ -118,11 +99,6 @@ export function bestWindow(free: FreePerson[], budget: number): WindowResult {
     return { keptIds: kept.map((k) => k.userId), window: [...window], droppedIds: dropped };
 }
 
-/*
-    Who is in and hasn't answered each day yet, from the runs the overview sends for
-    each person. A day they marked free anyway still counts them free: their days show
-    while a host has sent them back to go over them.
-*/
 export function unansweredByDate(
     people: { userId: string; unanswered?: [string, string][] }[],
     freeByDate: Record<string, FreePerson[]>
@@ -139,11 +115,6 @@ export function unansweredByDate(
     return out;
 }
 
-/*
-    unansweredCount is how many of the people in haven't answered this day. They are
-    neither free nor busy, so they come off the denominator rather than eating into the
-    miss budget as if they were skipping it.
-*/
 export function evaluateDay(free: FreePerson[], inCount: number, missAllowed: number, unansweredCount = 0): DayEval {
     const counted = inCount - unansweredCount;
     const freeCount = free.length;

@@ -4,12 +4,6 @@ import { shiftDate } from '../../src/lib/dates.js';
 import { todayIn } from '../../src/lib/zones.js';
 import { EDIT_LIMIT } from '../../src/lib/limits.js';
 
-/*
-    The edit route: who can save, what a stale form gets, what a preview hands back and
-    what a save writes, records and queues. Ali made the plan and runs it with Sam. Bo
-    and Cy are on it, Di is in the server and not, and Gone has left the server.
-*/
-
 let sessionUser = null;
 let ctx = null;
 const plans = new Map();
@@ -25,7 +19,6 @@ vi.mock('../../src/lib/session.js', () => ({
 }));
 vi.mock('../../src/api/context.js', () => ({ guildContext: vi.fn(async () => ctx) }));
 
-//planEdit is the real one. Saving stands in for the guarded write: it lands only on the rev it was read at.
 vi.mock('../../src/db/plans/index.js', async (real) => ({
     ...(await real()),
     getPlan: vi.fn(async (planId) => structuredClone(plans.get(planId) || null)),
@@ -94,7 +87,6 @@ const stored = (over = {}) => ({
     ...over
 });
 
-//What the form sends for the plan as it stands, before anything in it is touched
 const form = (over = {}) => ({
     rev: 0,
     name: 'Board games',
@@ -157,7 +149,6 @@ describe('a form opened before someone else saved', () => {
         expect(await errorOf(await edit(form({ name: 'Quiz night' })))).toMatch(/^You changed this plan somewhere else/);
     });
 
-    //Pathway 21
     it('lets the first of two saves from the same version through and refuses the second', async () => {
         expect((await edit(form({ name: 'Quiz night' }))).status).toBe(200);
         const second = await edit(form({ name: 'Games night' }));
@@ -166,7 +157,6 @@ describe('a form opened before someone else saved', () => {
         expect(db.addPlanEvent).toHaveBeenCalledTimes(1);
     });
 
-    //A preview that came back fine and a save that lost the race to someone else's
     it('is refused when another save lands between reading the plan and writing it', async () => {
         db.applyPlanEdit.mockResolvedValueOnce(null);
         const res = await edit(form({ name: 'Quiz night' }));
@@ -182,7 +172,6 @@ describe('what an edit can do', () => {
         expect(await errorOf(res)).toBe('Nothing has changed yet.');
     });
 
-    //Pathway 15
     it('does not turn a repeat on for someone without the planner role, and lets them stop one', async () => {
         sessionUser = { id: 'sam' };
         ctx = asHost('sam', { isPlanner: false });
@@ -225,7 +214,7 @@ describe('what an edit can do', () => {
         expect(plans.get('p1').participants.map((p) => p.userId)).toEqual(['bo']);
     });
 
-    //1pm UTC on the 26th, which is the 27th in Auckland and still the 26th nearly everywhere else
+    //1pm UTC on the 26th is already the 27th in Auckland
     it('reads today as the date where the server is', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-09-26T13:00:00Z'));
@@ -268,7 +257,6 @@ describe('a preview', () => {
         expect(announceAfter).not.toHaveBeenCalled();
     });
 
-    //Pathway 13
     it('leads a rename with the old name and lists only the rename', async () => {
         const body = await (await edit(form({ name: 'Quiz night', preview: true }))).json();
         expect(body.changes).toEqual([{ type: 'name', from: 'Board games', to: 'Quiz night' }]);
@@ -294,7 +282,6 @@ describe('a preview', () => {
             ['post', 'thread'],
             ['card', ['Bo', 'Cy']]
         ]);
-        //Neither owed nothing before: Bo had days to fill in and Cy had not said, so a quiet save rewrites both where they sit
         expect(body.quietly).toEqual([]);
         expect(body).toMatchObject({ asked: 2, settled: 0 });
     });

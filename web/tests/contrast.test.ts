@@ -4,17 +4,12 @@ import { contrast, type Rgb } from '../src/calendar/contrast.js';
 import { fillColor, fillTextStyle } from '../src/calendar/heatmap.js';
 import { HOUR_COUNT } from '../src/calendar/hours.js';
 
-/*
-    The palette held to WCAG AA, read out of app.css so a colour changed there is
-    measured here: 4.5:1 for text, 3:1 for the edge a control is found by.
-*/
 const TEXT = 4.5;
 const EDGE = 3;
 
 const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
 const tokens = Object.fromEntries([...root.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 
-//The first colour in a value as the eye gets it, an rgba laid over what it sits on
 function paint(text: string, under: Rgb = [0, 0, 0]): Rgb {
     const token = text.match(/var\((--[\w-]+)\)/);
     if (token) return paint(tokens[token[1]], under);
@@ -41,7 +36,6 @@ describe('the palette', () => {
         ['--muted', TEXT],
         ['--link', TEXT],
         ['--control-border', EDGE],
-        //The focus ring
         ['--accent', EDGE]
     ])('%s holds on the page and on a panel', (token, least) => {
         const colour = paint(`var(${token})`);
@@ -74,7 +68,6 @@ describe('rules drawing their own colours', () => {
         expect(contrast(paint(value('.day.far', 'color')), hatch)).toBeGreaterThanOrEqual(TEXT);
     });
 
-    //A day with one hour kept, the darkest fill a marked day gets, is barely off the page by itself
     it.each([
         ['.day.free', 'border-color'],
         ['.cday', 'border']
@@ -102,12 +95,10 @@ describe('controls', () => {
     });
 });
 
-//Every step a day can take on either grid, since both shade by whole hours out of 24
 describe('text on the heatmap', () => {
     it.each(Array.from({ length: HOUR_COUNT + 1 }, (_, h) => h))('reads at %i hours', (hours) => {
         const style = fillTextStyle(hours, HOUR_COUNT);
         const fill = paint(style.match(/background:([^;]+)/)![1]);
-        //White is what both grids draw unless the style says otherwise
         const text = paint(style.match(/;color:([^;]+)/)?.[1] ?? '#fff');
         expect(contrast(text, fill)).toBeGreaterThanOrEqual(TEXT);
     });

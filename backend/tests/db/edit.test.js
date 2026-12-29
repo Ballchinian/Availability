@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    An edit as the plan it leaves (planEdit), and as the writes that leave it so
-    (applyPlanEdit). Bo said yes to Sat 10, Cy said no, and Di hasn't answered.
-*/
-
 const store = vi.hoisted(() => ({ plan: null, writes: [], bulk: [], matched: 1 }));
 
 vi.mock('../../src/db/mongo.js', async (real) => ({

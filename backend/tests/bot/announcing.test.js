@@ -1,20 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-/*
-    What goes out when a plan is announced or a day is set, over a Discord that records
-    every thread post and DM. A set day always asks who can make it and a new plan always
-    DMs, so nothing a caller passes can turn either off.
-*/
-
 const posts = [];
-//Edits to messages already in a thread, the pinned opener among them
 const edited = [];
 const dms = [];
-//Who has DMs from the server off, and whether the thread refuses every post
 const closed = new Set();
 const broken = { thread: false, week: false };
 let made = 0;
-//What each new thread was asked for, and posts and adds in the order they happened
 const created = [];
 const timeline = [];
 
@@ -107,7 +98,6 @@ const collecting = () => ({
     participants: guests.map((userId) => ({ userId, invited: true }))
 });
 
-//As setPlanChosen leaves it: closed on the day, and asking
 const setDay = (over = {}) => ({
     ...collecting(),
     status: 'closed',
@@ -133,7 +123,6 @@ beforeEach(() => {
 describe('announcing a plan with its day already set', () => {
     beforeEach(() => (store.plan = setDay()));
 
-    //The yes/no used to be a second post under the pin, with its own tally to keep in step
     it('pins one opener carrying the day, the tally and the buttons, and posts nothing else', async () => {
         await announceSetPlan(store.plan, cfg, 'Ali');
 
@@ -144,7 +133,6 @@ describe('announcing a plan with its day already set', () => {
         expect(db.setPlanOpener).toHaveBeenCalledWith('p1', 'post1');
     });
 
-    //Kept on the list for a change of mind, but not waited on
     it('counts someone who said it is not for them as not coming', async () => {
         store.plan = setDay({ participants: [...store.plan.participants, { userId: 'cy', in: false, invited: true }] });
         await announceSetPlan(store.plan, cfg, 'Ali');
@@ -171,7 +159,6 @@ describe('announcing a plan that is collecting dates', () => {
 describe('setting a day on a running plan', () => {
     beforeEach(() => (store.plan = setDay({ threadId: 'thread1' })));
 
-    //Everyone the DM reached already has the day, so a ping in the thread would be the same news twice
     it('posts the yes/no in the thread, mentioning only whoever the DM missed', async () => {
         closed.add('bo');
         await announceOutcome(store.plan, cfg, { changed: false, actorName: 'Ali' });
@@ -189,7 +176,6 @@ describe('setting a day on a running plan', () => {
         expect(posts[0].content).not.toContain('<@');
     });
 
-    //The post used to go first, so a thread that threw took every DM after it down too
     it('still DMs everyone when the thread post throws', async () => {
         broken.thread = true;
         await announceOutcome(store.plan, cfg, { changed: false, actorName: 'Ali' }).catch(() => {});
@@ -232,7 +218,6 @@ describe('opening a plan thread', () => {
         expect(db.setPlanThread).toHaveBeenCalledWith('p1', 't1', 'c2');
     });
 
-    //Adding someone to a thread pings them, and they used to land in an empty one
     it('posts the opener before anyone is added', async () => {
         store.plan = collecting();
         await announcePlan(store.plan, cfg, 'Ali');
@@ -240,7 +225,6 @@ describe('opening a plan thread', () => {
         expect(timeline.slice(1).sort()).toEqual(['add ali', 'add bo']);
     });
 
-    //A private thread is invisible to anyone not on it, whoever made the plan included
     it('adds whoever made the plan even when they are not a guest', async () => {
         store.plan = { ...setDay(), createdBy: 'cy' };
         await announceSetPlan(store.plan, cfg, 'Cy');
@@ -253,7 +237,6 @@ describe('opening a plan thread', () => {
         expect(timeline.filter((t) => t.startsWith('add')).sort()).toEqual(['add ali', 'add bo', 'add cy', 'add sam']);
     });
 
-    //Where /overview and /cancel are run, so someone who took the plan on has to be in it
     it('adds someone who takes the plan on later, and nothing else happens', async () => {
         await addHostToThread({ ...setDay(), threadId: 't1' }, 'sam');
         expect(timeline).toEqual(['add sam']);
@@ -272,7 +255,6 @@ describe('opening a plan thread', () => {
         expect(created.map((c) => c.autoArchiveDuration)).toEqual([10080, 1440]);
     });
 
-    //A repeating series would otherwise be a row of threads all called the same thing
     it('names a set plan thread with its day', async () => {
         store.plan = setDay();
         await announceSetPlan(store.plan, cfg, 'Ali');
@@ -287,11 +269,6 @@ describe('opening a plan thread', () => {
     });
 });
 
-/*
-    Discord refuses a post past 2000 characters, and allowedMentions past 100 users. The
-    thread post used to lead with every guest, so a plan of about 55 broke the first and
-    everything queued behind that post never went out.
-*/
 describe('a plan of 150 people', () => {
     const crowd = Array.from({ length: 150 }, (_, i) => `1${String(i).padStart(17, '0')}`);
     const big = () => setDay({ threadId: 'thread1', participants: crowd.map((userId) => ({ userId, invited: true })) });
@@ -319,7 +296,6 @@ describe('a plan of 150 people', () => {
         expect(posts.length).toBeGreaterThan(1);
         withinLimits();
         expect(posts.flatMap((p) => p.allowedMentions.users).sort()).toEqual([...crowd].sort());
-        //The buttons ride on the first, which is the one the tally follows
         expect(buttons(posts[0])).toEqual(['vote|yes|p1|r0', 'vote|no|p1|r0']);
         expect(posts.slice(1).every((p) => !p.components)).toBe(true);
     });
@@ -360,7 +336,6 @@ describe('a DM that Discord refuses', () => {
         expect(db.setDmsClosed).toHaveBeenCalledWith('p1', 'ali', false);
     });
 
-    //Only 50007 says anything about their settings, so a blip is not written down
     it('writes nothing down for any other failure', async () => {
         const { client } = await import('../../src/bot/client.js');
         const fetch = client.users.fetch;
@@ -376,10 +351,6 @@ describe('a DM that Discord refuses', () => {
     });
 });
 
-/*
-    The pin is the yes/no on a set day, so it has to follow the plan: the loud path of setting
-    a day used to skip it, leaving "fill in your dates" pinned over a plan that had its day.
-*/
 describe('the pinned opener', () => {
     it('shows the day and the buttons once a day is picked', async () => {
         store.plan = setDay({ threadId: 'thread1', openerMessageId: 'op1' });
@@ -399,7 +370,6 @@ describe('the pinned opener', () => {
         expect(pin.components).toEqual([]);
     });
 
-    //Sent back out for dates: the edit has to name its buttons, or the old yes/no stays on the pin
     it('swaps the yes/no for Add my dates when a plan goes back to collecting', async () => {
         const { syncPlan } = await import('../../src/bot/plans/index.js');
         await syncPlan({ ...collecting(), threadId: 'thread1', openerMessageId: 'op1' });
@@ -408,7 +378,6 @@ describe('the pinned opener', () => {
     });
 });
 
-//Everyone on the plan reads these, so they carry nothing meant only for whoever runs it
 describe('thread posts guests read', () => {
     it('says a plan was called off without telling anyone to delete the thread', async () => {
         store.plan = setDay({ threadId: 'thread1', status: 'cancelled' });
@@ -417,7 +386,6 @@ describe('thread posts guests read', () => {
         expect(posts.at(-1).content).toBe('**CALLED OFF**\n\nAli called off **Board games**. Nothing more to fill in.');
     });
 
-    //Calling one off ends the chain, so the post, the pin and the cards all say there is no next one
     it('says a plan that repeats will not come round again', async () => {
         store.plan = setDay({ threadId: 'thread1', openerMessageId: 'op1', status: 'cancelled', repeatWeeks: 2 });
         await announceCancel(store.plan, 'Ali');

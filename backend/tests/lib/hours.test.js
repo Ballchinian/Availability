@@ -14,8 +14,7 @@ describe('validHours', () => {
         expect(validHours([...DAY_HOURS])).toBe(true);
     });
 
-    //The point of 8.7: an early morning and the small hours used to be refused
-    it('takes the hours the old window would not', () => {
+    it('takes an early morning and the small hours', () => {
         expect(validHours([5, 6, 7])).toBe(true);
         expect(validHours([3, 4])).toBe(true);
     });
@@ -26,7 +25,6 @@ describe('validHours', () => {
         expect(validHours([1.5])).toBe(false);
     });
 
-    //Number() would read a string, null and [] as an hour, so the check is on the type
     it('refuses a value that only looks like an hour', () => {
         expect(validHours(['8'])).toBe(false);
         expect(validHours([null])).toBe(false);
@@ -39,7 +37,6 @@ describe('validHours', () => {
         expect(validHours({ 0: 8 })).toBe(false);
     });
 
-    //A body naming more hours than exist is junk whatever the values are
     it('refuses a list longer than a day', () => {
         expect(validHours([...DAY_HOURS, 8])).toBe(false);
     });

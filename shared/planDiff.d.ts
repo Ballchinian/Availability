@@ -1,11 +1,5 @@
-/*
-    Types for planDiff.js, which is plain .js so node can run it unbuilt. Signatures
-    only, no logic, so there is nothing here that can disagree with the code.
-*/
-
 import type { Answerer, Coverage } from './coverage.js';
 
-//The parts of a plan these read
 export interface Diffable {
     name: string;
     description?: string | null;
@@ -23,11 +17,9 @@ export interface Diffable {
 export type Change =
     | { type: 'name'; from: string; to: string }
     | { type: 'description'; to: string }
-    //Finding a day before, its day now
     | { type: 'set'; date: string; time: string | null }
     | { type: 'day'; from: string; date: string; time: string | null }
     | { type: 'time'; from: string | null; to: string | null }
-    //Its day before, finding one now
     | { type: 'collect'; start: string; end: string; allowedWeekdays: number[] | null }
     | { type: 'window'; start: string; end: string; allowedWeekdays: number[] | null }
     | { type: 'repeat'; from: number | null; to: number | null }

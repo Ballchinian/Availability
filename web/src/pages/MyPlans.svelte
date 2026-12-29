@@ -2,10 +2,6 @@
     import PlanCards, { stepFor } from '../my-plans/PlanCards.svelte';
     import type { UserGuild, UserPlan } from '../site/types.js';
 
-    /*
-        Anything still waiting on them first, then the rest of the open ones, then
-        the days already set, soonest first. Whatever needs doing is at the top.
-    */
     export function sortPlans(plans: UserPlan[]): UserPlan[] {
         const rank = (p: UserPlan) => (stepFor(p).asks ? 0 : p.status === 'collecting' ? 1 : 2);
         return [...plans].sort((a, b) => rank(a) - rank(b) || (a.chosenDate || a.start).localeCompare(b.chosenDate || b.start));
@@ -17,12 +13,6 @@
     import { api, errorText } from '../site/api.js';
     import { auth, loadMe } from '../site/auth.svelte.js';
     import StartPlan from '../my-plans/StartPlan.svelte';
-
-    /*
-        The front door. Every other screen knows which server or plan it is about
-        because the link the bot posted said so, so this is the one that has to
-        work out for itself what the person in front of it can do.
-    */
 
     let loading = $state(true);
     let loadError = $state('');
@@ -51,11 +41,8 @@
     });
 </script>
 
-<!--The front door keeps the name the bot's links carry until there is somebody to name it for-->
 <svelte:head><title>{auth.user ? 'My plans' : 'Plan a meetup'}</title></svelte:head>
 
-<!--The heading comes as soon as it is known who is here rather than with the plans,
-    since a move from another page sends focus to it-->
 <section class="screen">
     {#if !auth.loaded}
         <p class="muted">Loading your plans...</p>

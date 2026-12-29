@@ -1,10 +1,3 @@
-/*
-    Types for dates.js, which is plain .js so node can run it unbuilt. Signatures
-    only, no logic, so there is nothing here that can disagree with the code. The
-    site imports these through web/src/site/format.ts and web/src/calendar/calendar.ts,
-    which is where they get their names.
-*/
-
 export function formatDay(iso?: string | null): string;
 export function formatDate(iso?: string | null): string;
 export function formatTime(t?: string | null): string;
@@ -20,7 +13,6 @@ export function shiftDate(date: string, days: number): string;
 export function daysBetween(from: string, to: string): number;
 export function nextInSeries(date: string, weeks: number, notBefore: string): string | null;
 
-//The plan as the repeat maths reads it, which is its window, its day and how often it comes round
 export interface RepeatSource {
     repeatWeeks: number;
     dateRange: { start: string; end: string };
@@ -29,7 +21,6 @@ export interface RepeatSource {
     chosenNote?: string | null;
 }
 
-//The next plan in a series, which is always one with its day set
 export interface PlanShape {
     set: true;
     dateRange: { start: string; end: string };
