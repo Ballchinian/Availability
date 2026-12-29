@@ -7,6 +7,9 @@
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  NODE_VERSION = "26"
+
 # Send the api straight to Railway. This must come before the SPA fallback below,
 # since Netlify takes the first rule that matches.
 [[redirects]]
