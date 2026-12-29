@@ -24,8 +24,8 @@
     "mongodb": "^7.3.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
-    "eslint": "^9.39.5",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "vitest": "^4.1.12"
   }
