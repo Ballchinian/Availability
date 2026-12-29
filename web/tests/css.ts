@@ -1,11 +1,14 @@
 import { expect } from 'vitest';
-import css from '../src/app.css?raw';
+import app from '../src/app.css?raw';
+
+const files = import.meta.glob<string>('../src/styles/*.css', { query: '?raw', import: 'default', eager: true });
 
 /*
-    The stylesheet as text, for what it promises that no render test can see, since
-    svelte/server draws markup and never lays anything out.
+    The stylesheet as text, its files joined in the order app.css loads them, for what it
+    promises that no render test can see, since svelte/server draws markup and never lays
+    anything out.
 */
-export { css };
+export const css = [...app.matchAll(/@import '\.\/(.+?)'/g)].map((m) => files[`../src/${m[1]}`]).join('\n');
 
 //A rule's body, found by the selector that opens it at the start of a line
 export function rule(selector: string) {

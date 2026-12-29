@@ -5,7 +5,7 @@ import { fillColor, fillTextStyle } from '../src/calendar/heatmap.js';
 import { HOUR_COUNT } from '../src/calendar/hours.js';
 
 /*
-    The palette held to WCAG AA, read out of app.css so a colour changed there is
+    The palette held to WCAG AA, read out of the stylesheet so a colour changed there is
     measured here: 4.5:1 for text, 3:1 for the edge a control is found by.
 */
 const TEXT = 4.5;

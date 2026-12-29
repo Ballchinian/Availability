@@ -1,0 +1,199 @@
+/* A row of ways on from here: off the overview, or off a plan you just made */
+.ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 8px 0 0;
+    font-size: 14px;
+}
+
+/*
+    A section of a page, foldable when it is a <details>. The overview comes in five,
+    where the plan stands, everyone's days, the history, what changes it and what ends it.
+    What folds is always the part you did not come for.
+*/
+.group {
+    margin-top: 26px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+}
+
+.group > h2,
+.group > summary {
+    color: var(--heading);
+    font-size: 18px;
+    font-weight: 600;
+    margin: 0;
+}
+
+.group > summary {
+    cursor: pointer;
+    padding: 2px 0;
+}
+
+/* The aside in a summary, saying what is folded away under it */
+.group .hint {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: normal;
+}
+
+/* One gap under a heading whatever the first panel asks for, since they do not agree */
+.group > div:first-of-type {
+    margin-top: 12px;
+}
+
+/* Compare view */
+
+/* The overview's way to the edit form, between everyone's days and what has happened */
+.edit-plan {
+    margin: 18px 0 0;
+}
+
+/* At the very foot of what whoever runs a plan sees */
+.repair {
+    margin: 18px 0 0;
+}
+
+.miss {
+    margin: 16px 0;
+}
+
+.miss label {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+/* Chrome's own 2px either side of a range input takes it past 100% on a narrow screen */
+.miss input[type='range'] {
+    width: 260px;
+    max-width: 100%;
+    margin-inline: 0;
+}
+
+.cday {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 6px;
+    background: var(--bg);
+    color: #fff;
+    cursor: pointer;
+    padding: 0;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+/*
+    A third line for the hours in common, so how long a day works is not told by
+    brightness alone. aspect-ratio off, or a 48px height makes every day 48px wide too
+    and the month runs into the next one.
+*/
+.days.with-hours > * {
+    height: 48px;
+    aspect-ratio: auto;
+}
+
+/* Every line set solid, so the date, the head count and the hours all clear the cell */
+.cday .num {
+    font-size: 14px;
+    line-height: 1.1;
+}
+
+.cday .count {
+    font-size: 12px;
+    line-height: 1.1;
+}
+
+.cday .shared {
+    font-size: 11px;
+    line-height: 1.1;
+}
+
+/*
+    Still pickable, and the panel under the grid is where it says why it came out dim.
+    Dashed so it is not told by colour alone, and no opacity, which takes the text under 4.5:1.
+*/
+.cday.dim {
+    background: var(--bg);
+    border: 1px dashed var(--control-border);
+    color: var(--muted);
+    text-shadow: none;
+}
+
+.cday.chosen {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+/*
+    The day the plan is set for, as against the day being looked at. A ring rather than
+    another outline, so a day that is both still reads as selected.
+*/
+.cday.isset {
+    box-shadow: 0 0 0 2px var(--good) inset;
+}
+
+/* In the text colour, so it keeps the 4.5:1 the heatmap picks that for. The ring above is 1.24:1 on a bright day */
+.cday .tick {
+    width: 9px;
+    height: 9px;
+    margin-left: 1px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* After .cday.chosen and just as specific, or the picked day's outline hides which day has focus */
+.cday:focus-visible {
+    outline: 2px solid var(--heading);
+    outline-offset: 2px;
+}
+
+/* A button with a line beside it: the nudge, and taking a plan on */
+.waiting,
+.takeon {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ghost {
+    background: none;
+    border: 1px solid var(--control-border);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.ghost:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/*
+    A way on that is a page rather than something done here, drawn as the button beside it
+    would be. Everything here is undoing what a link is: the colour, the underline, and the
+    baseline it would otherwise sit on a pixel off from its neighbours.
+*/
+a.ghost {
+    display: inline-block;
+    color: var(--text);
+    text-decoration: none;
+    line-height: normal;
+}
+
+a.ghost:hover {
+    border-color: var(--muted);
+}

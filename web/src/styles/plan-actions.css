@@ -1,0 +1,56 @@
+/*
+    The row of buttons a panel ends with. Both take the same box on purpose: the accent
+    is what says which one is the action, and a primary at its own larger size sits off
+    the line beside the ghost that closes the form. Wraps rather than overflowing, since
+    two buttons and a phone do not always agree.
+*/
+.btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.btn-row .primary,
+.btn-row .ghost {
+    margin: 0;
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Danger zone */
+.danger {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Stacked confirm body (prompt, toggles, buttons) inside a flex zone like .danger */
+.confirm {
+    width: 100%;
+}
+
+.danger-btn {
+    border-color: #c85050;
+    color: #ff9a9a;
+}
+
+.check {
+    display: block;
+    margin: 8px 0;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.check input {
+    margin-right: 6px;
+}
+
+/* Under the radio it belongs to */
+.check.sub {
+    margin-left: 22px;
+}

@@ -1,0 +1,256 @@
+/* Calendar grid */
+.grid-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 22px;
+    margin-top: 16px;
+}
+
+/* Seven cells plus the gaps, wide enough that a day number and its tally both sit at a readable size */
+.cal {
+    width: 258px;
+}
+
+/* h2 straight under a page's h1, h3 under a section's h2. Either way the text colour, not a heading's */
+.cal h2,
+.cal h3 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    color: inherit;
+}
+
+/* How full the month is in figures, since its heading colour says the same thing in a way not everyone sees */
+.cal .tally {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: normal;
+}
+
+.weekdays,
+.days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.weekdays span {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding-bottom: 2px;
+}
+
+/*
+    Every day on the fill-in grid is as tall as a day with its clock under it, so
+    marking one never moves a row that a drag is crossing.
+*/
+.days.with-clocks > * {
+    height: 58px;
+}
+
+.cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.day {
+    width: 100%;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    cursor: cell;
+    padding: 0;
+    /* Up and down stay the page's, so a swipe across the grid scrolls it rather than marking days */
+    touch-action: pan-y pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* While dragging across days, make it obvious and stop text selecting */
+.grid-wrap.painting {
+    cursor: crosshair;
+    user-select: none;
+}
+
+.grid-wrap.painting .day {
+    cursor: crosshair;
+}
+
+/* Told apart by having no edge, not by fading: as text rather than a control it gets no pass on 4.5:1 */
+.day.out {
+    border-color: transparent;
+    color: var(--muted);
+    cursor: default;
+}
+
+/* 0.3 is only 3:1 off the page on the darkest fill a marked day gets, one hour kept */
+.day.free {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.4);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.4);
+}
+
+.days.with-clocks .day {
+    aspect-ratio: auto;
+    flex: 1;
+    min-height: 0;
+    align-items: flex-start;
+    padding-top: 8px;
+}
+
+/* Days past the front edge of their timetable, or a plan's days their calendar does not answer yet */
+.day.is-new {
+    border-style: dashed;
+    border-color: var(--accent);
+}
+
+/* Above the calendar while new days take the hours a clock was last closed on */
+.brush {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    padding: 4px 6px 4px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+.brush .ghost {
+    padding: 3px 9px;
+    min-height: 24px;
+    font-size: 12px;
+}
+
+/*
+    Days past the date their calendar stands as their answer. Still tappable. Any
+    stronger a hatch and the muted number on it drops under 4.5:1.
+*/
+.day.far {
+    background: repeating-linear-gradient(45deg, transparent 0 4px, rgba(230, 180, 80, 0.1) 4px 8px);
+    border-color: rgba(230, 180, 80, 0.55);
+    color: var(--muted);
+}
+
+/* The answer date that sits under a calendar */
+.horizon {
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.horizon-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.horizon-row input[type='date'] {
+    background: var(--panel);
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 6px 10px;
+    font-size: 14px;
+}
+
+/*
+    The bar that follows an availability grid down the page, since a two year range is
+    twenty-four month blocks. The negative margin takes it out to the panel's edges, so
+    no part of the grid shows past its ends while it is pinned.
+*/
+.actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 18px calc(var(--pad) * -1) 0;
+    padding: 12px var(--pad);
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+}
+
+/* The count and the button. The save's own line sits under this row rather than in it, where an empty one would still take a gap */
+.actionbar .bar-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+}
+
+.actionbar .status {
+    margin: 0;
+}
+
+.actionbar .primary {
+    margin: 0 0 0 auto;
+}
+
+.actionbar .msg:not(.silent) {
+    margin-top: 8px;
+}
+
+/* Pinned on a screen this short it hides most of it, 72% at 400% zoom, so it stays where it is drawn */
+@media (max-height: 500px) {
+    .actionbar {
+        position: static;
+    }
+
+    html {
+        scroll-padding-bottom: 8px;
+    }
+}
+
+.pad {
+    display: block;
+}
+
+/* 24px tall, the least a target can be, and under the day rather than on its corner so neither covers the other */
+.clock {
+    flex: none;
+    height: 24px;
+    padding: 0;
+    font-size: 11px;
+    border-radius: 6px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+}
+
+.clock svg {
+    width: 11px;
+    height: 11px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* A calendar to look at, in someone's quick view. A day's hours are words beside a clock, with nothing to open */
+.grid-wrap.reading .day {
+    cursor: default;
+}
+
+.grid-wrap.reading .clock {
+    background: none;
+    color: var(--muted);
+    cursor: default;
+}

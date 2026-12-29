@@ -1,0 +1,200 @@
+.pick-panel {
+    margin-top: 18px;
+    padding: 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.who {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0;
+    font-size: 14px;
+}
+
+.who li {
+    padding: 2px 0;
+}
+
+.who li.dropped {
+    color: var(--muted);
+    text-decoration: line-through;
+}
+
+.who li.dropped .muted {
+    text-decoration: none;
+}
+
+/*
+    The yes/no switch under the box that says which day it is. Its own gap, since with
+    nothing to say about old answers it is a bare button hard against that box.
+*/
+.confirms {
+    margin-top: 12px;
+}
+
+/*
+    The attendance board on the overview. Three columns on a desktop, two on
+    a narrow screen, one on a phone, so the headings stay readable everywhere.
+*/
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+}
+
+@media (max-width: 720px) {
+    .board {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 460px) {
+    .board {
+        grid-template-columns: 1fr;
+    }
+}
+
+.bcol {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+}
+
+.bcol h3,
+.uninvited h3 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.bcol ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bchip {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--panel);
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 6px 9px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.bchip:hover {
+    border-color: var(--accent);
+}
+
+.bchip.picked {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.bchip .muted,
+.bstatic .muted {
+    margin-left: 4px;
+}
+
+/* Someone in a column with nothing to press, at a chip's size */
+.bstatic {
+    display: block;
+    padding: 6px 9px;
+    font-size: 14px;
+}
+
+.bempty {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 4px 2px;
+}
+
+.move-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.move-row .ghost {
+    padding: 4px 9px;
+    min-height: 24px;
+    font-size: 12px;
+}
+
+/* Under the move buttons rather than beside them, the column is too narrow to share a line */
+.move-row .aside {
+    flex: 1 0 100%;
+}
+
+/* The people left off the invite list when the date was locked, with a way back in */
+.uninvited {
+    margin-top: 10px;
+}
+
+.uninvited ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.uninvited li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 6px 4px 12px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* With no button to make room for, on a plan that is over */
+.uninvited li.plain {
+    padding-right: 12px;
+}
+
+.uninvited .ghost {
+    padding: 3px 9px;
+    min-height: 24px;
+    font-size: 12px;
+}
+
+/* Inline label inside a panel, smaller than a .field label */
+.lbl {
+    display: block;
+    margin: 10px 0 2px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Free text and time inputs that live inside panels, not the .field wrapper */
+.pick-panel input[type='text'],
+.pick-panel input[type='time'] {
+    background: var(--bg);
+    border: 1px solid var(--control-border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 7px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    width: 100%;
+    max-width: 360px;
+    margin: 2px 0 6px;
+}

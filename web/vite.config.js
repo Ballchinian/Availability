@@ -26,6 +26,6 @@ export default defineConfig({
     },
     test: {
         //Stylesheets come through empty in tests unless named here, even with ?raw
-        css: { include: [/app\.css/] }
+        css: { include: [/app\.css/, /styles\/.+\.css/] }
     }
 });

@@ -1,0 +1,38 @@
+/* The edit form's review */
+.review .changes {
+    margin: 6px 0 0;
+    padding-left: 20px;
+}
+
+.review h3 {
+    margin: 22px 0 4px;
+}
+
+/* What the bot will send, set apart from the page's own words the way Discord sets a message apart */
+.review .said {
+    margin: 4px 0 16px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--control-border);
+    border-radius: 0 8px 8px 0;
+    background: var(--bg);
+    font-size: 14px;
+}
+
+.review .said p,
+.review .said ul {
+    margin: 0;
+}
+
+.review .said ul {
+    padding-left: 20px;
+}
+
+/* A banner on its own line has the gap under it that Discord leaves */
+.review .said > p:first-child:not(:last-child) {
+    margin-bottom: 8px;
+}
+
+.review h3 + .muted,
+.review .said + .muted {
+    margin: 0;
+}
