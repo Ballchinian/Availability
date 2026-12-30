@@ -27,7 +27,8 @@ const bot = vi.hoisted(() => ({
     leavePlan: vi.fn(async (plan, userId) => {
         store.plan = { ...store.plan, participants: store.plan.participants.filter((p) => p.userId !== userId) };
     }),
-    announceAddition: vi.fn(async () => {})
+    announceAddition: vi.fn(async () => {}),
+    notifyHostsDropped: vi.fn(async () => {})
 }));
 vi.mock('../../src/bot/plans/index.js', () => bot);
 
@@ -72,10 +73,24 @@ describe('someone leaving a plan thread', () => {
         expect(onPlan()).toEqual([]);
     });
 
+    it('is told to whoever runs the plan', async () => {
+        await leave('bo');
+        expect(bot.notifyHostsDropped).toHaveBeenCalledTimes(1);
+        expect(bot.notifyHostsDropped).toHaveBeenCalledWith(expect.objectContaining({ planId: 'p1' }), 'bo', null);
+    });
+
+    it('still takes the next person off when telling whoever runs it fails', async () => {
+        store.plan.participants = [{ userId: 'bo' }, { userId: 'cy' }];
+        bot.notifyHostsDropped.mockRejectedValueOnce(new Error('no database'));
+        await leave('bo', 'cy');
+        expect(onPlan()).toEqual([]);
+    });
+
     it('changes nothing for someone the plan had already let go', async () => {
         store.plan.participants = [];
         await leave('bo');
         expect(bot.leavePlan).not.toHaveBeenCalled();
+        expect(bot.notifyHostsDropped).not.toHaveBeenCalled();
     });
 
     it('keeps the answers of someone who is straight back in', async () => {
