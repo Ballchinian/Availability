@@ -27,63 +27,63 @@ const ids = (card) => card.components.flatMap((row) => row.components.filter((b)
 const links = (card) => card.components.flatMap((row) => row.components.filter((b) => b.data.url).map((b) => [b.data.label, b.data.url]));
 
 describe('planCard while a plan is still collecting', () => {
-    it('reads as the invitation, with the actor, and buttons to the dates and the thread', () => {
-        const card = planCard(collecting, nobody, { guildName: 'The server', actorName: 'Ali' });
-        expect(card.content).toMatch(/^\*\*INVITED\*\*/);
-        expect(card.content).toContain('Ali added you to the plan "Camping" in The server');
-        expect(card.content).toContain('Sat 1 Aug 2026 to Sun 30 Aug 2026');
-        expect(card.content).toContain('a weekend away');
-        expect(card.content).not.toMatch(/https?:\/\//);
-        expect(links(card)).toEqual([
+    const labels = (card) => card.components.flatMap((row) => row.components.map((b) => b.data.label));
+    const ANSWERS = "See everyone's answers";
+    const covered = { state: 'covered', line: "Your calendar already answers this: you're free on 3 of the 5 days." };
+    const partial = { state: 'partial', line: 'Your calendar answers up to Tue 4 Aug, so there are 3 days after that to fill in.' };
+    const none = { state: 'none', line: 'Then fill in your dates.' };
+
+    it('says who invited them to what, and asks for their days', () => {
+        const card = planCard(collecting, nobody, { guildName: 'The server', actorName: 'Ali', ask: none });
+        expect(card.content).toBe(
+            'Ali invited you to **Camping** in The server.\nFinding a day, Sat 1 Aug to Sun 30 Aug\na weekend away\n\nWhich days are you free?'
+        );
+    });
+
+    it('links to the dates and to the answers', () => {
+        expect(links(planCard(collecting, nobody, { ask: none }))).toEqual([
             ['Add my dates', expect.stringMatching(/#\/plan\/ab12cd34ef$/)],
-            ['Open the thread', 'https://discord.com/channels/g1/t1']
+            [ANSWERS, expect.stringMatching(/#\/plan\/ab12cd34ef\/overview$/)]
         ]);
-        expect(ids(card)).toEqual(['join|yes|ab12cd34ef', 'join|no|ab12cd34ef']);
     });
 
-    it('asks if they are in, with what their calendar already answers', () => {
-        const card = planCard(collecting, nobody, { ask: 'Then fill in your dates.' });
-        expect(card.content.endsWith('\n\nAre you in? Then fill in your dates.')).toBe(true);
-        expect(card.components[0].components.map((b) => b.data.label)).toEqual(['Count me in', 'Not for me']);
+    it.each([
+        ['nothing filled in', {}, none, ['Add my dates', 'Not for me', ANSWERS], 'Which days are you free?'],
+        ['some days filled in', {}, partial, ['Add my dates', 'Not for me', ANSWERS], partial.line],
+        ['a calendar that answers it all', {}, covered, ["I'm in", 'Not for me', ANSWERS], covered.line],
+        ['no days left to ask about', {}, { state: 'covered', line: '' }, ["I'm in", 'Not for me', ANSWERS], 'Are you in?'],
+        ['a yes and nothing left to do', { in: true }, { state: 'covered', line: '' }, ['Add my dates', 'Not for me', ANSWERS], "You're in."],
+        ['a yes and days to fill in', { in: true }, { state: 'none', line: 'Now fill in your dates.' }, ['Add my dates', 'Not for me', ANSWERS], "You're in. Now fill in your dates."],
+        ['a no', { in: false }, covered, ["I'm in", ANSWERS], "You said it's not for you."],
+        ['a calendar that could not be read', {}, undefined, ['Add my dates', 'Not for me', ANSWERS], 'Which days are you free?']
+    ])('has one main button first and one ask, with %s', (_, p, ask, buttons, line) => {
+        const card = planCard(collecting, p, { ask });
+        expect(labels(card)).toEqual(buttons);
+        expect(card.content.split('\n\n').at(-1)).toBe(line);
     });
 
-    it('puts the question above the links', () => {
-        expect(planCard(collecting, nobody, {}).components.map((row) => row.components[0].data.label)).toEqual(['Count me in', 'Add my dates']);
-    });
-
-    it('says where they stand once they have answered, with their answer ticked', () => {
-        const inCard = planCard(collecting, { in: true }, { ask: '' });
-        expect(inCard.content.endsWith("\n\nYou're in.")).toBe(true);
-        expect(inCard.components[0].components.map((b) => b.data.label)).toEqual(["✓ I'm in", 'Not for me']);
-
-        const outCard = planCard(collecting, { in: false }, { ask: 'Then fill in your dates.' });
-        expect(outCard.content.endsWith("\n\nYou said it's not for you.")).toBe(true);
-        expect(outCard.components[0].components.map((b) => b.data.label)).toEqual(['Count me in', '✓ Not for me']);
+    it('answers with the same presses as cards already sent', () => {
+        expect(ids(planCard(collecting, nobody, { ask: covered }))).toEqual(['join|yes|ab12cd34ef', 'join|no|ab12cd34ef']);
     });
 
     it('reads someone who filled in before the question as in', () => {
         expect(planCard(collecting, { confirmed: true }, {}).content).toContain("You're in.");
     });
 
-    it('leaves the thread button off rather than guessing when there is no thread yet', () => {
-        const card = planCard({ ...collecting, threadId: null }, nobody, { actorName: 'Ali' });
-        expect(links(card).map(([label]) => label)).toEqual(['Add my dates']);
-    });
-
     it('says a repeat came round rather than naming whoever the sweep ran as', () => {
         const { content } = planCard({ ...collecting, repeatedFrom: 'zz99' }, nobody, { actorName: 'Ali' });
-        expect(content).toContain('"Camping" is back round again');
+        expect(content).toContain('Back round again, finding a day, Sat 1 Aug to Sun 30 Aug');
         expect(content).not.toContain('Ali');
     });
 
     it('takes the actor off the participant when none is passed', () => {
         const { content } = planCard(collecting, { cardActor: 'Ali' }, { guildName: 'The server' });
-        expect(content).toContain('Ali added you to the plan');
+        expect(content).toContain('Ali invited you to **Camping** in The server.');
     });
 
     it('still reads properly with no actor anywhere', () => {
         const { content } = planCard(collecting, nobody, { guildName: 'The server' });
-        expect(content).toContain('You are on the plan "Camping" in The server');
+        expect(content).toContain("You're on the plan **Camping** in The server.");
     });
 });
 
@@ -155,7 +155,7 @@ describe('planCard asides', () => {
 
     it('swaps the banner for this send and no rebuild after it', () => {
         expect(planCard(collecting, nobody, { title: 'REMINDER' }).content).toMatch(/^\*\*REMINDER\*\*/);
-        expect(planCard(collecting, nobody, {}).content).toMatch(/^\*\*INVITED\*\*/);
+        expect(planCard(collecting, nobody, {}).content).not.toMatch(/^\*\*[A-Z ]+\*\*/);
     });
 });
 
@@ -167,7 +167,7 @@ describe('planCard wording', () => {
         planCard({ ...set, status: 'cancelled' }, nobody, { actorName: 'Ali' })
     ];
 
-    it('uses only the new banners', () => {
-        expect(cards().map((c) => c.content.match(/^\*\*([A-Z ]+)\*\*/)[1])).toEqual(['INVITED', 'DAY SET', 'DAY SET', 'CALLED OFF']);
+    it('puts a banner only on news, not on an invitation', () => {
+        expect(cards().map((c) => c.content.match(/^\*\*([A-Z ]+)\*\*/)?.[1])).toEqual([undefined, 'DAY SET', 'DAY SET', 'CALLED OFF']);
     });
 });

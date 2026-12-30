@@ -208,7 +208,7 @@ describe('who is on it', () => {
         const added = plan({ participants: [...plan().participants, { userId: 'di', in: null, invited: true }] });
         await announce(plan(), added);
         expect(ids(dms)).toEqual(['di']);
-        expect(dms[0].content).toMatch(/^\*\*INVITED\*\*/);
+        expect(dms[0].content).toMatch(/^Ali invited you to \*\*Board games\*\* in The server\.\n/);
         expect(joined).toEqual(['di']);
         expect(posts).toEqual([]);
     });

@@ -69,7 +69,7 @@ describe('nudging a plan still finding its day', () => {
     it('tells each of them what they still owe', async () => {
         await remindStragglers(plan(crowd), 'Ali');
         expect(card('quiet')).toContain("Ali is still waiting to hear if you're in.");
-        expect(card('quiet')).toMatch(/Are you in\? Your calendar already answers this/);
+        expect(card('quiet')).toMatch(/\n\nYour calendar already answers this/);
         expect(card('short')).toContain('Ali is still waiting on your dates.');
         expect(card('short')).toContain(`You're in. Your calendar answers up to`);
     });

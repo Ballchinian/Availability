@@ -186,7 +186,7 @@ describe('setting a day on a running plan', () => {
     });
 });
 
-describe('the line under Count me in', () => {
+describe('what an invitation asks', () => {
     it("tells each person what their own calendar already answers", async () => {
         const soon = { start: shiftDate(todayIn('Europe/London'), 5), end: shiftDate(todayIn('Europe/London'), 7) };
         const prefs = { ali: { coveredUntil: soon.end, answered: [], timeZone: 'Europe/London' } };
@@ -195,8 +195,8 @@ describe('the line under Count me in', () => {
         await announcePlan({ ...collecting(), dateRange: soon }, cfg, 'Ali');
 
         const card = (id) => dms.find((d) => d.userId === id).content;
-        expect(card('ali').endsWith("Are you in? Your calendar already answers this: you're not free on any of the 3 days.")).toBe(true);
-        expect(card('bo').endsWith('Are you in? Then fill in your dates.')).toBe(true);
+        expect(card('ali').endsWith("\n\nYour calendar already answers this: you're not free on any of the 3 days.")).toBe(true);
+        expect(card('bo').endsWith('\n\nWhich days are you free?')).toBe(true);
     });
 });
 

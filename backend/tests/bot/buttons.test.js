@@ -202,7 +202,7 @@ describe('count me in and not for me', () => {
 
         expect(db.setIn).toHaveBeenCalledWith('ab12cd34ef', 'bo', true, null);
         expect(answer(click).content).toContain("You're in.");
-        expect(answer(click).components[0].components.map((b) => b.data.label)).toEqual(["✓ I'm in", 'Not for me']);
+        expect(answer(click).components[0].components.map((b) => b.data.label)).toEqual(['Add my dates', 'Not for me', "See everyone's answers"]);
     });
 
     it('opens the reason box for a no, and writes nothing yet', async () => {

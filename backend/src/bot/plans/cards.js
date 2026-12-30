@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
-import { planUrl, overviewUrl, threadUrl } from '../util.js';
+import { planUrl, overviewUrl } from '../util.js';
 import { formatDay, formatDate, formatTime } from '../../lib/dates.js';
 import { inOf } from '../../lib/coverage.js';
 import { safeZone, planInstant, discordStamp } from '../../lib/zones.js';
@@ -8,19 +8,6 @@ import { safeZone, planInstant, discordStamp } from '../../lib/zones.js';
 export function threadName(plan) {
     const day = plan.chosenDate ? ` · ${formatDay(plan.chosenDate)}` : '';
     return `${plan.name.slice(0, 100 - day.length)}${day}`;
-}
-
-function joinRow(planId, joined) {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`join|yes|${planId}`)
-            .setLabel(joined === true ? "✓ I'm in" : 'Count me in')
-            .setStyle(joined === false ? ButtonStyle.Secondary : ButtonStyle.Success),
-        new ButtonBuilder()
-            .setCustomId(`join|no|${planId}`)
-            .setLabel(joined === false ? '✓ Not for me' : 'Not for me')
-            .setStyle(joined === true ? ButtonStyle.Secondary : ButtonStyle.Danger)
-    );
 }
 
 export function linkButton(label, url) {
@@ -43,10 +30,6 @@ export function whenLine(plan) {
 
     const instant = planInstant(safeZone(plan.timeZone), plan.chosenDate, plan.chosenTime);
     return `${formatDate(plan.chosenDate)} at ${time}${instant ? ` (${discordStamp(instant, 'f')} your time)` : ''}`;
-}
-
-function aboutLine(plan) {
-    return plan.description ? `What it is about: ${plan.description}\n` : '';
 }
 
 export function findingLine(plan) {
@@ -104,19 +87,34 @@ function cancelledCard(plan, { where, actorName, title }) {
     return { content: banner(title || 'CALLED OFF') + `${lead}${noMoreLine(plan)} Nothing more to fill in.`, components: [] };
 }
 
-function invitationCard(plan, p, { where, who, title, aside, ask }) {
-    const range = `${formatDate(plan.dateRange.start)} to ${formatDate(plan.dateRange.end)}`;
-    let lead = `You are on the plan "${plan.name}"${where} (${range}).`;
-    if (plan.repeatedFrom) lead = `"${plan.name}" is back round again${where} (${range}).`;
-    else if (who) lead = `${who} added you to the plan "${plan.name}"${where} (${range}).`;
+function invitationLead(plan, { where, who }) {
+    if (plan.repeatedFrom || !who) return `You're on the plan **${plan.name}**${where}.`;
+    return `${who} invited you to **${plan.name}**${where}.`;
+}
 
+function invitationAsk(joined, { state, line } = {}) {
+    if (joined === false) return "You said it's not for you.";
+    if (joined) return ["You're in.", line].filter(Boolean).join(' ');
+    if (state === 'covered') return line || 'Are you in?';
+    return state === 'partial' ? line : 'Which days are you free?';
+}
+
+function invitationRow(plan, joined, state) {
+    const join = (choice, label, style) => new ButtonBuilder().setCustomId(`join|${choice}|${plan.planId}`).setLabel(label).setStyle(style);
+    const yes = join('yes', "I'm in", ButtonStyle.Success);
+    const no = join('no', 'Not for me', ButtonStyle.Secondary);
+    if (joined === false) return new ActionRowBuilder().addComponents(yes, answersButton(plan));
+
+    const main = joined === null && state === 'covered' ? yes : datesButton(plan);
+    return new ActionRowBuilder().addComponents(main, no, answersButton(plan));
+}
+
+function invitationCard(plan, p, { title, aside, ask, ...told }) {
     const joined = inOf(p);
-    const stand = joined === false ? "You said it's not for you." : [joined ? "You're in." : 'Are you in?', ask].filter(Boolean).join(' ');
-    const links = new ActionRowBuilder().addComponents(datesButton(plan));
-    if (plan.threadId) links.addComponents(linkButton('Open the thread', threadUrl(plan.guildId, plan.threadId)));
+    const about = [invitationLead(plan, told), findingLine(plan), plan.description, aside].filter(Boolean).join('\n');
     return {
-        content: banner(title || 'INVITED') + [lead, aboutLine(plan).trimEnd(), aside].filter(Boolean).join('\n') + `\n\n${stand}`,
-        components: [joinRow(plan.planId, joined), links]
+        content: `${title ? banner(title) : ''}${about}\n\n${invitationAsk(joined, ask)}`,
+        components: [invitationRow(plan, joined, ask?.state)]
     };
 }
 
@@ -153,7 +151,7 @@ function setDayCard(plan, p, told) {
     return { content: top + lead + details, components: [overviewRow(plan)] };
 }
 
-export function planCard(plan, p, { guildName = '', actorName = null, moved = null, title = null, aside = '', ask = '' } = {}) {
+export function planCard(plan, p, { guildName = '', actorName = null, moved = null, title = null, aside = '', ask } = {}) {
     const where = guildName ? ` in ${guildName}` : '';
 
     if (plan.deleted) {
