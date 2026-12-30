@@ -1,4 +1,4 @@
-import { ChannelType } from 'discord.js';
+import { ChannelType, MessageFlags } from 'discord.js';
 import { client } from '../client.js';
 import { createThread, reviveThread, pinMessage } from '../util.js';
 import { setPlanThread, setPlanOpener, forgetProbeMessage } from '../../db/plans/index.js';
@@ -33,16 +33,30 @@ export function renameThread(thread, name) {
     });
 }
 
-async function placeThreadMessage(thread, messageId, payload) {
-    if (messageId) {
-        const msg = await thread.messages.fetch(messageId).catch(() => null);
-        if (msg) {
-            const edited = await msg.edit(payload).catch(() => null);
-            if (edited) return { message: edited, fresh: false };
-        }
+async function takeDown(thread, messageId, pointer) {
+    const old = await thread.messages.fetch(messageId).catch(() => null);
+    if (old) await old.delete().catch(() => old.edit({ content: pointer, components: [] }).catch(() => {}));
+}
+
+async function placeOpener(thread, plan, message) {
+    await pinMessage(message).catch(() => {});
+    await setPlanOpener(plan.planId, message.id);
+    if (plan.openerMessageId) await takeDown(thread, plan.openerMessageId, "There's a newer post about this plan below.");
+    plan.openerMessageId = message.id;
+}
+
+//10008 is Unknown Message, and 30046 is Discord's cap on edits to a message over an hour old
+const NEEDS_NEW_POST = [10008, 30046];
+
+async function editOpener(thread, plan, payload) {
+    try {
+        const message = await thread.messages.fetch(plan.openerMessageId);
+        await message.edit(payload);
+    } catch (err) {
+        if (!NEEDS_NEW_POST.includes(err?.code)) return console.error(`[plans] ${plan.planId}: could not edit the pinned post:`, err);
+        const sent = await thread.send({ ...payload, flags: MessageFlags.SuppressNotifications }).catch(() => null);
+        if (sent) await placeOpener(thread, plan, sent);
     }
-    const sent = await thread.send(payload).catch(() => null);
-    return sent ? { message: sent, fresh: true } : null;
 }
 
 export async function updateOpener(plan, thread = null) {
@@ -50,16 +64,10 @@ export async function updateOpener(plan, thread = null) {
     thread ??= await client.channels.fetch(plan.threadId).catch(() => null);
     if (!thread) return;
     await reviveThread(thread);
-
-    const placed = await placeThreadMessage(thread, plan.openerMessageId, opener(plan));
-    if (placed?.fresh) {
-        await pinMessage(placed.message).catch(() => {});
-        await setPlanOpener(plan.planId, placed.message.id);
-    }
+    await editOpener(thread, plan, opener(plan));
 
     if (plan.probeThreadMessageId) {
-        const old = await thread.messages.fetch(plan.probeThreadMessageId).catch(() => null);
-        if (old) await old.delete().catch(() => old.edit({ content: 'The yes/no is the pinned message now.', components: [] }).catch(() => {}));
+        await takeDown(thread, plan.probeThreadMessageId, 'The yes/no is the pinned message now.');
         await forgetProbeMessage(plan.planId);
     }
 }

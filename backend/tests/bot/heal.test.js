@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { MessageFlags } from 'discord.js';
 
 const channels = new Map();
 
@@ -14,12 +15,16 @@ vi.mock('../../src/bot/util.js', async (real) => ({ ...(await real()), ...pins }
 
 const { syncPlan, updateOpener } = await import('../../src/bot/plans/index.js');
 
-function fakeThread(held = [], { undeletable = false, id = 't1', name = 'Camping', stuck = false } = {}) {
+function fakeThread(held = [], { undeletable = false, refuses = null, id = 't1', name = 'Camping', stuck = false } = {}) {
     const log = [];
     const messages = new Map(
         held.map((id) => [id, {
             id,
-            edit: async (payload) => (log.push({ edit: id, payload }), { id, ...payload }),
+            edit: async (payload) => {
+                if (refuses && payload.content.includes('Camping')) throw Object.assign(new Error('refused'), { code: refuses });
+                log.push({ edit: id, payload });
+                return { id, ...payload };
+            },
             delete: async () => {
                 if (undeletable) throw new Error('missing access');
                 log.push({ delete: id });
@@ -40,7 +45,7 @@ function fakeThread(held = [], { undeletable = false, id = 't1', name = 'Camping
         messages: {
             fetch: async (id) => {
                 const found = messages.get(id);
-                if (!found) throw new Error('unknown message');
+                if (!found) throw Object.assign(new Error('unknown message'), { code: 10008 });
                 return found;
             }
         }
@@ -92,6 +97,31 @@ describe('the pinned opener', () => {
         expect(sent.payload.content).toContain('Camping');
         expect(pins.pinMessage).toHaveBeenCalledTimes(1);
         expect(db.setPlanOpener).toHaveBeenCalledWith('ab12cd34ef', sent.send);
+    });
+
+    it('is replaced quietly, and the old one taken down, once Discord has had enough edits to it', async () => {
+        const thread = fakeThread(['op1'], { refuses: 30046 });
+        channels.set('t1', thread);
+
+        await updateOpener(plan());
+
+        const sent = thread.log.find((e) => e.send);
+        expect(sent.payload.flags).toBe(MessageFlags.SuppressNotifications);
+        expect(db.setPlanOpener).toHaveBeenCalledWith('ab12cd34ef', sent.send);
+        expect(thread.log).toContainEqual({ delete: 'op1' });
+    });
+
+    it('is not posted a second time when Discord refuses an edit for any other reason', async () => {
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const thread = fakeThread(['op1'], { refuses: 500 });
+        channels.set('t1', thread);
+
+        await updateOpener(plan());
+
+        expect(thread.log).toEqual([]);
+        expect(db.setPlanOpener).not.toHaveBeenCalled();
+        expect(logged).toHaveBeenCalledOnce();
+        logged.mockRestore();
     });
 
     it('is left alone on a plan that never had one', async () => {
