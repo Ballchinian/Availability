@@ -21,7 +21,7 @@ Availability helps a group of friends on Discord find a day they can all make. S
 
 **The day with the most people free is not always the best one.** Six people can be free on the same day and never at the same time. So each day is coloured by how many hours the group shares. If you are willing to leave someone out, it looks for the person whose absence frees up the most time.
 
-**A mistake can be fixed without bothering everyone.** Discord alerts people to a new message, but not to an edited one. The bot remembers the messages it has sent for a plan and corrects them where they are, so a wrong time can be put right without a second round of alerts.
+**A mistake can be fixed without bothering everyone.** Discord alerts people to a new message, but not to an edited one. The bot remembers the messages it has sent for a plan and corrects them where they are, so a wrong time can be put right without a second round of alerts. There is a short page on [how a plan's messages work](backend/src/bot/plans/README.md).
 
 **Big groups broke the announcements.** Discord limits how long a message can be. Naming everyone in one post failed at about 55 people, and the private messages waiting behind it never went out. Now the private messages go first, and the post names only the people they could not reach, split over several posts if needed.
 
