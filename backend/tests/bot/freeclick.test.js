@@ -105,6 +105,20 @@ describe('a picker that still matches', () => {
         expect(click.update.mock.calls[0][0].content).not.toMatch(/saved nothing/);
     });
 
+    it.each([
+        ['a list', () => pick(`free|day|ab12cd34ef|0|${day(10)}|${day(20)}`, [day(12), day(13)]), [day(12), day(13)]],
+        ['Free every day', () => pick(`free|all|ab12cd34ef|${day(10)}|${day(20)}`), allowedDaysInRange(day(10), day(20))]
+    ])('keeps the hours a day already had when saving from %s', async (_, press, free) => {
+        saved.getAvailabilityInRange.mockResolvedValueOnce([{ date: day(12), hours: [18, 19, 20, 21] }, { date: day(15), hours: [9] }]);
+
+        await handleFreeComponent(press());
+
+        const written = saved.replaceAvailabilityInRange.mock.calls[0][3];
+        expect(written.map((d) => d.date)).toEqual(free);
+        expect(written.find((d) => d.date === day(12)).hours).toEqual([18, 19, 20, 21]);
+        expect(written.find((d) => d.date === day(13)).hours).toEqual([]);
+    });
+
     it("records the list's first and last day as answered, on the plan's weekdays", async () => {
         store.plan = { ...window(10, 20), allowedWeekdays: [0, 6] };
         const days = allowedDaysInRange(day(10), day(20), [0, 6]);

@@ -89,7 +89,8 @@ async function saveDays(userId, plan, dates, answering) {
     const picked = dates.filter((d) => answering.includes(d));
     const first = answering[0];
     const last = answering[answering.length - 1];
-    await replaceAvailabilityInRange(userId, first, last, picked.map((date) => ({ date, hours: [] })), answering);
+    const hours = new Map((await getAvailabilityInRange(userId, first, last)).map((r) => [r.date, r.hours]));
+    await replaceAvailabilityInRange(userId, first, last, picked.map((date) => ({ date, hours: hours.get(date) || [] })), answering);
     await addAnswered(userId, { start: first, end: last, allowedWeekdays: plan.allowedWeekdays || null });
 
     return confirmParticipant(plan.planId, userId);
