@@ -114,7 +114,7 @@ describe('telling someone they were picked to run a plan', () => {
 
         expect(dms.map((d) => d.userId).sort()).toEqual(['guest', 'sam']);
         expect(dms[0].text.content).toBe('**YOU RUN THIS**\n\nAli picked you to run "Board games" in The server with them.');
-        expect(dms[0].text.components[0].components[0].data).toMatchObject({ label: 'Open the overview', url: expect.stringContaining('/plan/p1/overview') });
+        expect(dms[0].text.components[0].components[0].data).toMatchObject({ label: "See everyone's answers", url: expect.stringContaining('/plan/p1/overview') });
     });
 
     it('DMs nobody on a plan its maker runs alone', async () => {

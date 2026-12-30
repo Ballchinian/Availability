@@ -3,6 +3,7 @@ import { getPlanningPrefs } from '../../db/users.js';
 import { answersOn, coverageOf, owes, inOf } from '../../lib/coverage.js';
 import { onIt, invitedOnly, effectiveVote } from './cards.js';
 import { resendCards } from './send.js';
+import { refreshOpener } from './thread.js';
 
 export async function remindStragglers(plan, actorName) {
     const on = onIt(plan);
@@ -31,6 +32,7 @@ function nudgeLine(plan, userId, waiting) {
 export async function askAgain(plan, userId, actorName) {
     const p = plan.participants.find((q) => q.userId === userId);
     if (!p || inOf(p) === false || plan.status !== 'collecting') return false;
+    refreshOpener(plan.planId);
     const cfg = await getGuildConfig(plan.guildId).catch(() => null);
     const sent = await resendCards(plan, [userId], cfg, {
         title: 'REMINDER',

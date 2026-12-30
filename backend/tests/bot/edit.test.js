@@ -52,7 +52,7 @@ vi.mock('../../src/bot/client.js', () => {
                 })
             },
             channels: { fetch: async () => thread },
-            guilds: { fetch: async () => ({ name: 'The server', members: { fetch: async (id) => ({ id, displayName: id }) } }) }
+            guilds: { fetch: async () => ({ name: 'The server', members: { cache: new Map(), fetch: async (id) => ({ id, displayName: id }) } }) }
         }
     };
 });
@@ -80,6 +80,7 @@ const { diffPlan } = await import('../../../shared/planDiff.js');
 const cfg = { guildName: 'The server' };
 const ids = (list) => list.map((m) => m.userId);
 const buttons = (message) => (message.components || []).flatMap((row) => row.components.map((b) => b.data.custom_id || b.data.label));
+const votes = (message) => buttons(message).filter((b) => b.startsWith('vote|'));
 
 const plan = (over = {}) => ({
     planId: 'p1',
@@ -142,7 +143,7 @@ describe('a day being set', () => {
         expect(ids(dms)).toEqual(['bo', 'cy']);
         expect(dms[0].content).toMatch(/^\*\*CHANGED\*\*/);
         expect(dms[0].content).toContain("Ali changed **Board games**:\n- it's on Sat 10 Oct 2026 now");
-        expect(buttons(dms[0])).toEqual(['vote|yes|p1|r1', 'vote|no|p1|r1']);
+        expect(votes(dms[0])).toEqual(['vote|yes|p1|r1', 'vote|no|p1|r1']);
         expect(deleted.map((d) => d.id).sort()).toEqual(['card-bo', 'card-cy']);
     });
 
@@ -152,7 +153,9 @@ describe('a day being set', () => {
         expect(posts).toHaveLength(1);
         expect(posts[0].content).toMatch(/^<@cy>\n\n\*\*CHANGED\*\*/);
         expect(posts[0].allowedMentions).toEqual({ users: ['cy'] });
-        expect(buttons(posts[0])).toEqual(['vote|yes|p1|r1', 'vote|no|p1|r1']);
+        expect(posts[0].content).toContain("- it's on Sat 10 Oct 2026 now\n\n**Board games**\nSat 10 Oct 2026\n\n**Still to answer (2):** bo, cy");
+        expect(votes(posts[0])).toEqual(['vote|yes|p1|r1', 'vote|no|p1|r1']);
+        expect(db.setPlanOpener).toHaveBeenCalledWith('p1', 'post1');
     });
 
     it('rewrites the card of anyone a quiet save does not tell', async () => {
@@ -160,6 +163,22 @@ describe('a day being set', () => {
         expect(posts).toEqual([]);
         expect(ids(dms)).toEqual(['bo']);
         expect(rewritten.map((r) => r.userId)).toEqual(['cy']);
+    });
+});
+
+describe('the dates it asks about changing', () => {
+    it('is posted with a way to fill them in, and leaves the pinned post where it is', async () => {
+        await announce(plan(), plan({ dateRange: { start: '2026-10-01', end: '2026-10-21' } }));
+        expect(posts).toHaveLength(1);
+        expect(buttons(posts[0])).toEqual(['Add my dates']);
+        expect(db.setPlanOpener).not.toHaveBeenCalled();
+    });
+
+    it('moves the pinned post to the bottom when the plan loses its day', async () => {
+        await announce(plan({ status: 'closed', chosenDate: '2026-10-10', probeActive: true }), plan());
+        expect(posts).toHaveLength(1);
+        expect(posts[0].content).toContain('\n\n**Board games**\nFinding a day, Thu 1 Oct to Wed 14 Oct');
+        expect(db.setPlanOpener).toHaveBeenCalledWith('p1', 'post1');
     });
 });
 

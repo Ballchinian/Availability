@@ -4,7 +4,10 @@ import { MessageFlags } from 'discord.js';
 const channels = new Map();
 
 vi.mock('../../src/bot/client.js', () => ({
-    client: { channels: { fetch: async (id) => channels.get(id) || Promise.reject(new Error('unknown channel')) } }
+    client: {
+        channels: { fetch: async (id) => channels.get(id) || Promise.reject(new Error('unknown channel')) },
+        guilds: { fetch: async () => ({ members: { cache: new Map([['a', { displayName: 'Ann' }], ['b', { displayName: 'Bo' }]]) } }) }
+    }
 }));
 
 const db = vi.hoisted(() => ({ setPlanOpener: vi.fn(), forgetProbeMessage: vi.fn(async () => {}) }));
@@ -186,10 +189,10 @@ const setPlan = (over = {}) =>
         ...over
     });
 
-const ids = (payload) => payload.components.flatMap((row) => row.components.map((b) => b.data.custom_id));
+const ids = (payload) => payload.components.flatMap((row) => row.components.map((b) => b.data.custom_id).filter(Boolean));
 
 describe('the yes/no on a set day', () => {
-    it('is the opener, edited where it sits with the tally and the buttons', async () => {
+    it('is the opener, edited where it sits with who has answered and the buttons', async () => {
         const thread = fakeThread(['op1']);
         channels.set('t1', thread);
 
@@ -197,7 +200,7 @@ describe('the yes/no on a set day', () => {
 
         const edits = thread.log.filter((e) => e.edit);
         expect(edits).toHaveLength(1);
-        expect(edits[0].payload.content).toContain('1 coming');
+        expect(edits[0].payload.content).toContain('**Coming (1):** Ann\n**Still to answer (1):** Bo');
         expect(ids(edits[0].payload)).toEqual(['vote|yes|ab12cd34ef|r0', 'vote|no|ab12cd34ef|r0']);
     });
 

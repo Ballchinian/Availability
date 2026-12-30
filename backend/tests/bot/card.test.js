@@ -97,7 +97,7 @@ describe('planCard once a day is set', () => {
         expect(content).toContain('meet at the station');
         expect(content).toContain('a weekend away');
         expect(content).not.toMatch(/calendar\.google|\.ics/);
-        expect(components).toEqual([]);
+        expect(ids({ components })).toEqual([]);
     });
 
     it('says moved rather than set when the day was already taken', () => {
@@ -135,7 +135,7 @@ describe('planCard for somebody who has already answered', () => {
 
     it('drops the buttons and the answer once the confirmation is closed', () => {
         const card = planCard({ ...set, probeActive: false }, { vote: 'yes' }, { actorName: 'Ali' });
-        expect(card.components).toEqual([]);
+        expect(ids(card)).toEqual([]);
         expect(card.content).not.toContain("You're down as coming.");
         expect(card.content).toContain('Ali set the plan "Camping"');
     });
