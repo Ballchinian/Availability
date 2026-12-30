@@ -2,97 +2,95 @@ import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, 
 import { getPlan, getPlanByThread, getOpenPlansForUser, getCollectingPlansForUser, confirmParticipant } from '../db/plans/index.js';
 import { getGuildConfig } from '../db/guilds.js';
 import { getAvailabilityInRange, replaceAvailabilityInRange } from '../db/availability.js';
-import { addAnswered } from '../db/users.js';
-import { answersMoved, setDayReply } from './plans/index.js';
+import { addAnswered, getPlanningPrefs } from '../db/users.js';
+import { answersMoved, setDayReply, cardFor, datesButton, answersButton } from './plans/index.js';
 import { planUrl } from './util.js';
-import { allowedDaysInRange, formatDay, formatDate } from '../lib/dates.js';
+import { allowedDaysInRange, formatDay, formatDate, shiftDate, weekdayOf } from '../lib/dates.js';
+import { answersOn, coverageOf, daysToFill } from '../lib/coverage.js';
 import { todayIn } from '../lib/zones.js';
 
-//Discord's caps: 25 options in a select, 5 rows on a message
-const PER_SELECT = 25;
-const MAX_SELECTS = 4;
-const MAX_DAYS = PER_SELECT * MAX_SELECTS;
+//Discord takes at most 25 options in a select
+const DAYS_PER_PAGE = 7;
 
-export function dayChunks(plan, today = todayIn(plan.timeZone)) {
+const mondayOf = (date) => shiftDate(date, -((weekdayOf(date) + 6) % 7));
+
+export function dayPages(plan, today = todayIn(plan.timeZone)) {
     const from = plan.dateRange.start > today ? plan.dateRange.start : today;
     const days = allowedDaysInRange(from, plan.dateRange.end, plan.allowedWeekdays || null);
-    const shown = days.slice(0, MAX_DAYS);
-    const chunks = [];
-    for (let at = 0; at < shown.length; at += PER_SELECT) chunks.push(shown.slice(at, at + PER_SELECT));
-    return { chunks, total: days.length, cut: days.length - shown.length };
+    const weeks = new Map();
+    for (const day of days) weeks.set(mondayOf(day), [...(weeks.get(mondayOf(day)) || []), day]);
+
+    const pages = [];
+    for (const week of weeks.values()) {
+        const page = pages.at(-1);
+        if (plan.allowedWeekdays && page && page.length + week.length <= DAYS_PER_PAGE) page.push(...week);
+        else pages.push([...week]);
+    }
+    return pages;
 }
 
-export function pickerText(plan, freeCount, shownCount, cut) {
-    const lines = [
-        `**${plan.name}**`,
-        `Tick the days you are free. Each list saves as you close it, so there is nothing to submit.`,
-        `You are down as free on **${freeCount}** of the ${shownCount} day${shownCount === 1 ? '' : 's'} this plan asks about.`
-    ];
-    lines.push(cut > 0 ? `The first ${shownCount} days are here, and the other ${cut} are on the page.` : 'These mark whole days. Hours go on the page.');
-    return lines.join('\n');
+const askedAbout = ({ dateRange, allowedWeekdays }) => [dateRange.start, dateRange.end, (allowedWeekdays || []).join('')].join('|');
+
+function pageText(plan, pages, at, ticked, note) {
+    const place = pages.length > 1 && `${plan.allowedWeekdays ? 'Page' : 'Week'} ${at + 1} of ${pages.length}`;
+    const count = `${ticked} day${ticked === 1 ? '' : 's'} ticked so far`;
+    return [`**${plan.name}**`, 'Which days are you free?', [place, count].filter(Boolean).join(' · '), note && `\n${note}`].filter(Boolean).join('\n');
 }
 
-export function pickerComponents(plan, chunks, freeSet) {
-    const every = chunks.flat();
-    const span = `${every[0]}|${every[every.length - 1]}`;
-    const rows = chunks.map((chunk, index) => {
-        const options = chunk.map((date) =>
-            new StringSelectMenuOptionBuilder().setLabel(formatDay(date)).setValue(date).setDefault(freeSet.has(date))
-        );
-        const select = new StringSelectMenuBuilder()
-            .setCustomId(`free|day|${plan.planId}|${index}|${chunk[0]}|${chunk[chunk.length - 1]}`)
-            .setPlaceholder(`${formatDay(chunk[0])} to ${formatDay(chunk[chunk.length - 1])}`)
-            .setMinValues(0)
-            .setMaxValues(options.length)
-            .addOptions(options);
-        return new ActionRowBuilder().addComponents(select);
-    });
+function pageComponents(plan, pages, at, hoursOn) {
+    const page = pages[at];
+    const idFor = (step) => `free|${step}|${plan.planId}|${page.at(-1)}|${askedAbout(plan)}`;
+    const press = (step, label, style = ButtonStyle.Secondary) =>
+        new ButtonBuilder().setCustomId(idFor(step)).setLabel(label).setStyle(style);
 
-    const buttons = new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`free|all|${plan.planId}|${span}`).setLabel('Free every day').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`free|none|${plan.planId}|${span}`).setLabel('Free on none of them').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setLabel('Add my dates').setStyle(ButtonStyle.Link).setURL(planUrl(plan.planId))
-    );
+    const list = new StringSelectMenuBuilder()
+        .setCustomId(idFor('day'))
+        .setPlaceholder(page.length > 1 ? `${formatDay(page[0])} to ${formatDay(page.at(-1))}` : formatDay(page[0]))
+        .setMinValues(0)
+        .setMaxValues(page.length)
+        .addOptions(page.map((date) => {
+            const option = new StringSelectMenuOptionBuilder().setLabel(formatDay(date)).setValue(date).setDefault(hoursOn.has(date));
+            return hoursOn.get(date)?.length ? option.setDescription('Has hours set') : option;
+        }));
 
-    return [...rows, buttons];
+    const allTicked = page.every((date) => hoursOn.has(date));
+    const buttons = [
+        pages.length > 1 && press('back', 'Back').setDisabled(at === 0),
+        pages.length > 1 && press('next', 'Next', ButtonStyle.Primary).setDisabled(at === pages.length - 1),
+        allTicked ? press('clear', 'Clear all') : press('all', 'Tick all'),
+        press('done', 'Done', ButtonStyle.Success)
+    ].filter(Boolean);
+    const website = new ButtonBuilder().setLabel('Set hours on the website').setStyle(ButtonStyle.Link).setURL(planUrl(plan.planId));
+
+    return [[list], buttons, [website]].map((row) => new ActionRowBuilder().addComponents(row));
 }
 
-//Discord refuses an ephemeral flag on an edit, so only the first send carries one
-async function pickerPayload(plan, userId, note = '') {
-    const { chunks, cut } = dayChunks(plan);
-    const shown = chunks.flat();
-    const rows = await getAvailabilityInRange(userId, shown[0], shown[shown.length - 1]);
-    const freeSet = new Set(rows.map((r) => r.date));
-    const freeCount = shown.filter((d) => freeSet.has(d)).length;
+async function hoursBetween(userId, days) {
+    const rows = await getAvailabilityInRange(userId, days[0], days.at(-1));
+    return new Map(rows.filter((r) => days.includes(r.date)).map((r) => [r.date, r.hours || []]));
+}
 
-    return {
-        content: (note ? `${note}
+async function firstToFill(plan, userId, pages) {
+    const prefs = await getPlanningPrefs([userId]);
+    const [next] = daysToFill(answersOn(plan, prefs[userId], plan.participants.find((p) => p.userId === userId)));
+    return Math.max(0, pages.findIndex((page) => page.includes(next)));
+}
 
-` : '') + pickerText(plan, freeCount, shown.length, cut),
-        components: pickerComponents(plan, chunks, freeSet)
-    };
+async function pickerPayload(plan, userId, { at = null, note = '' } = {}) {
+    const pages = dayPages(plan);
+    const [open, hoursOn] = await Promise.all([at ?? firstToFill(plan, userId, pages), hoursBetween(userId, pages.flat())]);
+    return { content: pageText(plan, pages, open, hoursOn.size, note), components: pageComponents(plan, pages, open, hoursOn) };
 }
 
 async function usablePlan(interaction, planId) {
     const plan = await getPlan(planId);
     if (!plan) return { error: 'That plan is no longer around.' };
-    if (plan.status === 'cancelled') return { error: 'That plan was called off, so there is nothing to fill in.' };
-    if (!plan.participants.some((p) => p.userId === interaction.user.id)) {
-        return { error: 'You are not on the guest list for that plan.' };
-    }
-    if (plan.chosenDate) return { error: `"${plan.name}" is set for ${formatDate(plan.chosenDate)} now, so there are no dates to fill in.` };
-    if (!dayChunks(plan).chunks.length) return { error: 'That plan has no days left to ask about.' };
-    return { plan };
-}
-
-async function saveDays(userId, plan, dates, answering) {
-    const picked = dates.filter((d) => answering.includes(d));
-    const first = answering[0];
-    const last = answering[answering.length - 1];
-    await replaceAvailabilityInRange(userId, first, last, picked.map((date) => ({ date, hours: [] })), answering);
-    await addAnswered(userId, { start: first, end: last, allowedWeekdays: plan.allowedWeekdays || null });
-
-    return confirmParticipant(plan.planId, userId);
+    const me = plan.participants.find((p) => p.userId === interaction.user.id);
+    if (plan.status === 'cancelled') return { plan, me, error: 'That plan was called off, so there is nothing to fill in.' };
+    if (!me) return { error: 'You are not on the guest list for that plan.' };
+    if (plan.chosenDate) return { plan, me, error: `"${plan.name}" is set for ${formatDate(plan.chosenDate)} now, so there are no dates to fill in.` };
+    if (!dayPages(plan).length) return { plan, me, error: 'That plan has no days left to ask about.' };
+    return { plan, me };
 }
 
 export async function handleFree(interaction) {
@@ -113,7 +111,7 @@ export async function handleFree(interaction) {
         return interaction.reply({ ...(await pickerPayload(plan, interaction.user.id)), flags: MessageFlags.Ephemeral });
     }
 
-    const plans = (await getOpenPlansForUser(interaction.guildId, interaction.user.id)).filter((p) => dayChunks(p).chunks.length);
+    const plans = (await getOpenPlansForUser(interaction.guildId, interaction.user.id)).filter((p) => dayPages(p).length);
     if (!plans.length) {
         return interaction.reply({ content: 'You are not in any open plans here right now.', flags: MessageFlags.Ephemeral });
     }
@@ -138,40 +136,73 @@ export async function handleFree(interaction) {
 
 const MOVED = 'The dates on this plan changed since this list was opened, so I saved nothing. Here they are as they are now.';
 
-function sameDays(days, first, last) {
-    return days.length > 0 && days[0] === first && days[days.length - 1] === last;
+async function saveTicks(userId, page, ticked) {
+    const hoursOn = await hoursBetween(userId, page);
+    const days = page.filter((date) => ticked.includes(date)).map((date) => ({ date, hours: hoursOn.get(date) || [] }));
+    await replaceAvailabilityInRange(userId, page[0], page.at(-1), days, page);
+}
+
+async function clearPage(userId, page) {
+    const hoursOn = await hoursBetween(userId, page);
+    const kept = page.filter((date) => hoursOn.get(date)?.length);
+    await saveTicks(userId, page, kept);
+    if (!kept.length) return '';
+    const it = kept.length === 1 ? 'it' : 'them';
+    return `I left ${kept.map(formatDay).join(', ')} ticked, since you set hours for ${it}. Untick ${it} in the list to clear ${it}.`;
+}
+
+const answerPage = (userId, plan, page) =>
+    addAnswered(userId, { start: page[0], end: page.at(-1), allowedWeekdays: plan.allowedWeekdays || null });
+
+async function finish(interaction, plan, page) {
+    const userId = interaction.user.id;
+    await answerPage(userId, plan, page);
+    const updated = await confirmParticipant(plan.planId, userId);
+    const me = updated.participants.find((p) => p.userId === userId);
+
+    if (interaction.inGuild()) {
+        const prefs = await getPlanningPrefs([userId]);
+        const { daysLeft } = coverageOf(answersOn(updated, prefs[userId], me));
+        const left = daysLeft ? ` You still have ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} to fill in.` : '';
+        const next = [daysLeft && datesButton(updated), answersButton(updated)].filter(Boolean);
+        await interaction.update({ content: `Saved, you're in.${left}`, components: [new ActionRowBuilder().addComponents(next)] });
+    } else {
+        await interaction.update(await cardFor(updated, me));
+    }
+
+    const theirs = await getCollectingPlansForUser(userId).catch(() => []);
+    answersMoved(userId, [...new Set([plan.planId, ...theirs.map((p) => p.planId)])]);
+}
+
+async function pressOnPage(interaction, plan, step, [last, ...drawnFor]) {
+    const userId = interaction.user.id;
+    const pages = dayPages(plan);
+    const at = drawnFor.join('|') === askedAbout(plan) ? pages.findIndex((page) => page.at(-1) === last) : -1;
+    if (at < 0) return interaction.update(await pickerPayload(plan, userId, { note: MOVED }));
+
+    const page = pages[at];
+    if (step === 'done') return finish(interaction, plan, page);
+
+    let note = '';
+    if (step === 'day') await saveTicks(userId, page, interaction.values);
+    if (step === 'all') await saveTicks(userId, page, page);
+    if (step === 'clear') note = await clearPage(userId, page);
+    if (step === 'next') await answerPage(userId, plan, page);
+
+    const to = { next: at + 1, back: at - 1 }[step] ?? at;
+    return interaction.update(await pickerPayload(plan, userId, { at: Math.min(Math.max(to, 0), pages.length - 1), note }));
 }
 
 export async function handleFreeComponent(interaction) {
-    const [, step, planId, ...rest] = interaction.customId.split('|');
+    const [, step, id, ...drawn] = interaction.customId.split('|');
+    const { plan, me, error } = await usablePlan(interaction, step === 'plan' ? interaction.values[0] : id);
 
-    if (step === 'plan') {
-        const { plan, error } = await usablePlan(interaction, interaction.values[0]);
-        if (error) return interaction.update({ content: error, components: [] });
-        return interaction.update(await pickerPayload(plan, interaction.user.id));
+    //In the thread this button sits on the post everyone sees, so the list goes in a reply only they see
+    if (step === 'open' && interaction.inGuild()) {
+        const payload = error ? { content: error } : await pickerPayload(plan, interaction.user.id);
+        return interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
     }
-
-    const { plan, error } = await usablePlan(interaction, planId);
-    if (error) return interaction.update({ content: error, components: [] });
-
-    const { chunks } = dayChunks(plan);
-    let saved = false;
-
-    if (step === 'day') {
-        const [index, first, last] = rest;
-        const chunk = chunks[Number(index)];
-        if (!chunk || !sameDays(chunk, first, last)) return interaction.update(await pickerPayload(plan, interaction.user.id, MOVED));
-        saved = await saveDays(interaction.user.id, plan, interaction.values, chunk);
-    } else if (step === 'all' || step === 'none') {
-        const [first, last] = rest;
-        const every = chunks.flat();
-        if (!sameDays(every, first, last)) return interaction.update(await pickerPayload(plan, interaction.user.id, MOVED));
-        saved = await saveDays(interaction.user.id, plan, step === 'all' ? every : [], every);
-    }
-
-    await interaction.update(await pickerPayload(plan, interaction.user.id));
-    if (saved) {
-        const theirs = await getCollectingPlansForUser(interaction.user.id).catch(() => []);
-        answersMoved(interaction.user.id, [...new Set([plan.planId, ...theirs.map((p) => p.planId)])]);
-    }
+    if (error) return interaction.update(me && !interaction.inGuild() ? await cardFor(plan, me) : { content: error, components: [] });
+    if (step === 'open' || step === 'plan') return interaction.update(await pickerPayload(plan, interaction.user.id));
+    return pressOnPage(interaction, plan, step, drawn);
 }

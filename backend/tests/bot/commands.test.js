@@ -54,7 +54,7 @@ describe('running the renamed commands', () => {
         const { content, components } = interaction.reply.mock.calls[0][0];
         expect(content).toBe('**Board games**');
         const [button] = components[0].components;
-        expect(button.data).toMatchObject({ label: 'Open the overview', url: overviewUrl('ab12cd34ef') });
+        expect(button.data).toMatchObject({ label: "See everyone's answers", url: overviewUrl('ab12cd34ef') });
     });
 
     it('says where /overview goes when it is run outside a plan thread', async () => {

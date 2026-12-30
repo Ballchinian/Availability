@@ -8,15 +8,16 @@ import { announceAfter } from '../../api/announce.js';
 import { fanOut } from '../../lib/fanout.js';
 import { hostIdsOf } from '../../lib/hosts.js';
 import { buildEditMessages, tookOffText } from '../edits.js';
-import { threadName, datesButton, overviewRow, banner, whenLine, noMoreLine, probeRow, onIt, invitedOnly, planCard } from './cards.js';
+import { threadName, datesButton, overviewRow, banner, noMoreLine, onIt, invitedOnly, planCard } from './cards.js';
 import { deliver, deliverEach, sendCards, resendCards, askLines, retireCard, rewriteCard, missedBy, postMentioning, memberName, syncPlanCards } from './send.js';
-import { addToThread, renameThread, updateOpener, openThread, syncPlan } from './thread.js';
+import { addToThread, renameThread, updateOpener, repostOpener, refreshOpener, openThread, syncPlan } from './thread.js';
 import { notifyHostsIfAllIn, notifyHostsAllYes, notifyHostsVoteNo, notifyHostsOut, notifyHostsBackIn } from './hosts.js';
 
 export function answersMoved(userId, planIds) {
     for (const planId of planIds) {
         announceAfter(planId, 'answers moved', async (plan) => {
             if (plan.status !== 'collecting') return;
+            refreshOpener(planId);
             await syncPlanCards(plan, null, { only: [userId] });
             await notifyHostsIfAllIn(plan);
         });
@@ -91,12 +92,7 @@ export async function announceOutcome(plan, cfg, { changed, actorName }) {
         const thread = await client.channels.fetch(plan.threadId).catch(() => null);
         if (thread) {
             await reviveThread(thread);
-            await postMentioning(thread, missedBy(ids, sent), {
-                content: banner(changed ? 'CHANGED' : 'DAY SET') +
-                    `${actorName} ${changed ? 'moved' : 'set'} **${plan.name}** ${changed ? 'to' : 'for'} ${whenLine(plan)}.\n` +
-                    `Can you make it?`,
-                components: [probeRow(plan)]
-            });
+            await repostOpener(plan, thread, { lead: `${actorName} ${changed ? 'moved' : 'set'} the day.`, mention: missedBy(ids, sent) });
         }
     }
 
@@ -155,11 +151,6 @@ async function changeHosts(plan, thread, removed, picked) {
     await deliverEach(plan, picked.to, { content: banner('YOU RUN THIS') + picked.text, components: [overviewRow(plan)] });
 }
 
-function answerRows(plan, { day, dates }) {
-    if (day) return [probeRow(plan)];
-    return dates ? [new ActionRowBuilder().addComponents(datesButton(plan))] : [];
-}
-
 export async function announceEdit(plan, cfg, { before, changes, actorName, quiet = false, heard = [], owing = [] }) {
     const guildName = cfg?.guildName || '';
     const messages = buildEditMessages(before, plan, changes, { actorName, guildName, quiet, heard });
@@ -195,10 +186,10 @@ export async function announceEdit(plan, cfg, { before, changes, actorName, quie
 
     const post = message('post');
     if (post && thread) {
-        await postMentioning(thread, owing.filter((id) => on.has(id) && !reached.has(id)), {
-            content: post.text,
-            components: answerRows(current, { day, dates: Boolean(of('collect') || of('window')) })
-        });
+        const mention = owing.filter((id) => on.has(id) && !reached.has(id));
+        const components = of('window') ? [new ActionRowBuilder().addComponents(datesButton(current))] : [];
+        if (day || of('collect')) await repostOpener(current, thread, { lead: post.text, mention });
+        else await postMentioning(thread, mention, { content: post.text, components });
     }
 
     await syncPlanCards(current, cfg, { only: current.participants.map((p) => p.userId).filter((id) => !reached.has(id)) })
@@ -253,7 +244,7 @@ async function dropOut(plan, userId, actorName) {
 }
 
 export async function afterLeaving(updated) {
-    await updateOpener(updated).catch(() => {});
+    refreshOpener(updated.planId);
 
     await notifyHostsIfAllIn(updated).catch(() => {});
     await notifyHostsAllYes(updated).catch(() => {});
@@ -261,7 +252,7 @@ export async function afterLeaving(updated) {
 
 export async function applyAttendanceMove(plan, status, userId, actorName = '', { rewrite = false } = {}) {
     const reached = status === 'invite' ? await sendInvite(plan, userId, actorName) : null;
-    await updateOpener(plan).catch(() => {});
+    refreshOpener(plan.planId);
     if (rewrite) await syncPlanCards(plan, null, { only: [userId] }).catch(() => {});
     if (status === 'coming') await notifyHostsAllYes(plan).catch(() => {});
     return reached;
@@ -279,6 +270,7 @@ async function sendInvite(plan, userId, actorName) {
 export async function announceJoin(plan, userId, was, reason = null, { card = true } = {}) {
     const p = plan.participants.find((q) => q.userId === userId);
     if (!p) return { told: [], missed: [] };
+    refreshOpener(plan.planId);
     if (card) await syncPlanCards(plan, null, { only: [userId] }).catch(() => {});
 
     let heard = { told: [], missed: [] };
@@ -297,7 +289,7 @@ export async function announceJoin(plan, userId, was, reason = null, { card = tr
 export async function announceVote(plan, userId, was, reason = null) {
     const p = plan.participants.find((q) => q.userId === userId);
     if (!p) return { told: [], missed: [] };
-    await updateOpener(plan).catch(() => {});
+    refreshOpener(plan.planId);
     await syncPlanCards(plan, null, { only: [userId] }).catch(() => {});
 
     const nobody = { told: [], missed: [] };

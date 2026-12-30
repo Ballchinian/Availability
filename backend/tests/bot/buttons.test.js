@@ -55,7 +55,7 @@ vi.mock('../../src/db/availability.js', () => cal);
 const { handleVote, handleBlockDay, handleUnblockDay, handleDrop, handleJoin, handleJoinModal, handleUndrop, setDayReply } = await import('../../src/bot/plans/index.js');
 
 const day = shiftDate(today(), 3);
-const ids = (payload) => payload.components.flatMap((row) => row.components.map((b) => b.data.custom_id));
+const ids = (payload) => payload.components.flatMap((row) => row.components.map((b) => b.data.custom_id).filter(Boolean));
 
 const setPlan = (bo = {}) => ({
     planId: 'ab12cd34ef',
@@ -202,7 +202,7 @@ describe('count me in and not for me', () => {
 
         expect(db.setIn).toHaveBeenCalledWith('ab12cd34ef', 'bo', true, null);
         expect(answer(click).content).toContain("You're in.");
-        expect(answer(click).components[0].components.map((b) => b.data.label)).toEqual(["✓ I'm in", 'Not for me']);
+        expect(answer(click).components[0].components.map((b) => b.data.label)).toEqual(['Tick my days', 'Not for me', "See everyone's answers"]);
     });
 
     it('opens the reason box for a no, and writes nothing yet', async () => {

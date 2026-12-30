@@ -4,7 +4,7 @@ A plan lives in Discord as a handful of messages that have to agree with each ot
 
 ## The messages
 
-- **The pinned post** in the plan's thread. It says what the plan is, and once there is a day it holds the yes/no buttons and the running count.
+- **The pinned post** in the plan's thread. It says what the plan is and names who has answered and who hasn't. Once there is a day it holds the yes/no buttons.
 - **One card per person**, sent as a DM. It says what the plan is now and where that person stands.
 
 The database remembers the id of each one, so it can be found and corrected later.
@@ -17,6 +17,20 @@ Discord alerts people to a new message and says nothing about an edited one. So 
 - **Anything else:** the card is edited where it is, and nobody is alerted.
 
 DMs go out before the thread post, and the post names only the people whose DM failed. A card that can't be edited is never replaced with a new one, because that would alert them.
+
+## Keeping the pinned post in sight
+
+People are added to a new thread before the post goes up, because Discord writes a line for each of them and would bury it. When the day is set, moved or dropped, the post is sent again at the bottom of the thread and the old one is deleted.
+
+Between those, answers edit it where it is. Discord limits edits, so answers that come within a few seconds share one. The post is only replaced outside of a day change when it has been deleted, or when Discord says it has been edited too often. Any other failed edit is left for the next one to put right, so there are never two.
+
+## Ticking days in Discord
+
+"Tick my days" opens a list, one calendar week at a time. In the thread it is a message only that person sees, and in a DM the card itself turns into the list and back.
+
+Ticks are saved straight away, but a week only counts as answered once the person moves past it or presses Done on it. So someone who stops in week two is still down as having days left, not as busy for the rest. Pressing Done is what says they are in.
+
+Days that already have hours set keep them. The list can only say free or not.
 
 ## Rounds
 

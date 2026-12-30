@@ -49,7 +49,7 @@ describe("a can't make it from the site", () => {
         expect(heard).toEqual({ told: ['Ali', 'Sam'], missed: [] });
         expect(dms.map((d) => d.userId).sort()).toEqual(['ali', 'sam']);
         expect(dms[0].content).toMatch(/^\*\*SOMEONE CANNOT MAKE IT\*\*\n\nBo cannot make "Board games" in The server on .+\.\nReason: Working late$/);
-        expect(dms[0].components[0].components[0].data.label).toBe('Open the overview');
+        expect(dms[0].components[0].components[0].data.label).toBe("See everyone's answers");
     });
 
     it('says when no reason was given, and nothing about a vote still going', async () => {

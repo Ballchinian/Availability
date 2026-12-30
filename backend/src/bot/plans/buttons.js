@@ -9,7 +9,7 @@ import { inOf } from '../../lib/coverage.js';
 import { safeZone, planInstant, instantToWall, dayHasPassed } from '../../lib/zones.js';
 import { whenLine, roundOf, probeRow, effectiveVote, planCard } from './cards.js';
 import { cardFor, retireCard, memberName, syncPlanCards } from './send.js';
-import { updateOpener } from './thread.js';
+import { refreshOpener } from './thread.js';
 import { announceJoin } from './announce.js';
 import { notifyHostsAllYes, notifyHostsVoteNo } from './hosts.js';
 
@@ -97,7 +97,6 @@ export async function handleUndrop(interaction) {
     const updated = await setIn(planId, interaction.user.id, true);
     await interaction.update(await cardFor(updated, updated.participants.find((p) => p.userId === interaction.user.id)));
     await announceJoin(updated, interaction.user.id, onPlan ? inOf(onPlan) : false, null, { card: false });
-    await updateOpener(updated).catch(() => {});
 }
 
 export async function handleVote(interaction) {
@@ -200,7 +199,7 @@ async function ackVote(interaction, plan, vote, offer = null) {
         const me = { ...plan.participants.find((p) => p.userId === interaction.user.id), vote };
         await interaction.update(underCard(planCard(plan, me), offer));
     }
-    await updateOpener(plan).catch(() => {});
+    refreshOpener(plan.planId);
 }
 
 function underCard(card, extra) {

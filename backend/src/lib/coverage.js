@@ -30,11 +30,13 @@ export function askFor(plan, p, prefs, rows, lastUpdatedAt = null) {
         end: plan.dateRange.end
     });
     const updated = lastUpdatedAt ? instantToWall(safeZone(prefs?.timeZone), new Date(lastUpdatedAt)).date : null;
-    return askLine(coverageOf(answers), {
+    const coverage = coverageOf(answers);
+    const line = askLine(coverage, {
         free: askedDays(answers.window).filter((d) => d >= answers.today && free[d]).length,
         updated,
         joined: inOf(p) === true
     });
+    return { state: coverage.state, line };
 }
 
 export function everyoneAnswered(plan, prefs) {

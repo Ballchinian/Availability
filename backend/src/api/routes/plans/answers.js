@@ -18,7 +18,7 @@ function answerOf(plan, me, prefs, rows, lastUpdatedAt) {
     return {
         in: inOf(me),
         inReason: me.inReason || null,
-        ask: collecting ? askFor(plan, me, prefs, rows, lastUpdatedAt) : '',
+        ask: collecting ? askFor(plan, me, prefs, rows, lastUpdatedAt).line : '',
         toFill: collecting ? daysToFill(answersOn(plan, prefs, me)) : []
     };
 }

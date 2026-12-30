@@ -8,6 +8,7 @@ const broken = { thread: false, week: false };
 let made = 0;
 const created = [];
 const timeline = [];
+const removed = [];
 
 vi.mock('../../src/bot/client.js', () => {
     const thread = (id) => ({
@@ -20,7 +21,8 @@ vi.mock('../../src/bot/client.js', () => {
                 edit: async (payload) => {
                     edited.push({ id: messageId, ...payload });
                     return { id: messageId, ...payload };
-                }
+                },
+                delete: async () => removed.push(messageId)
             })
         },
         send: async (payload) => {
@@ -50,6 +52,7 @@ vi.mock('../../src/bot/client.js', () => {
             guilds: {
                 fetch: async () => ({
                     name: 'The server',
+                    members: { cache: new Map(), fetch: async (id) => ({ displayName: id === 'ali' ? 'Ali' : id === 'bo' ? 'Bo' : id }) },
                     channels: {
                         fetch: async (channelId) => ({ id: channelId, threads: { create } })
                     }
@@ -80,7 +83,7 @@ const { todayIn } = await import('../../src/lib/zones.js');
 const { shiftDate } = await import('../../src/lib/dates.js');
 
 const cfg = { guildName: 'The server', plansChannelId: 'c2' };
-const buttons = (message) => (message.components || []).flatMap((row) => row.components.map((b) => b.data.custom_id));
+const buttons = (message) => (message.components || []).flatMap((row) => row.components.map((b) => b.data.custom_id).filter(Boolean));
 const guests = ['ali', 'bo'];
 
 const collecting = () => ({
@@ -118,25 +121,25 @@ beforeEach(() => {
     made = 0;
     created.length = 0;
     timeline.length = 0;
+    removed.length = 0;
 });
 
 describe('announcing a plan with its day already set', () => {
     beforeEach(() => (store.plan = setDay()));
 
-    it('pins one opener carrying the day, the tally and the buttons, and posts nothing else', async () => {
+    it('pins one opener carrying the day, who has answered and the buttons, and posts nothing else', async () => {
         await announceSetPlan(store.plan, cfg, 'Ali');
 
         expect(posts).toHaveLength(1);
-        expect(posts[0].content).toContain('**Board games** is set for Sat 8 Aug 2026.');
-        expect(posts[0].content).toContain("0 coming · 0 can't make it · 2 yet to answer");
+        expect(posts[0].content).toBe('**Board games**\nSat 8 Aug 2026\n\n**Still to answer (2):** Ali, Bo');
         expect(buttons(posts[0])).toEqual(['vote|yes|p1|r0', 'vote|no|p1|r0']);
         expect(db.setPlanOpener).toHaveBeenCalledWith('p1', 'post1');
     });
 
-    it('counts someone who said it is not for them as not coming', async () => {
+    it('lists someone who said it is not for them as not coming', async () => {
         store.plan = setDay({ participants: [...store.plan.participants, { userId: 'cy', in: false, invited: true }] });
         await announceSetPlan(store.plan, cfg, 'Ali');
-        expect(posts[0].content).toContain("0 coming · 1 can't make it · 2 yet to answer");
+        expect(posts[0].content).toContain("**Can't make it (1):** cy\n**Still to answer (2):** Ali, Bo");
         expect(dms.map((d) => d.userId)).not.toContain('cy');
     });
 
@@ -183,16 +186,17 @@ describe('setting a day on a running plan', () => {
     });
 });
 
-describe('the line under Count me in', () => {
+describe('what an invitation asks', () => {
     it("tells each person what their own calendar already answers", async () => {
         const soon = { start: shiftDate(todayIn('Europe/London'), 5), end: shiftDate(todayIn('Europe/London'), 7) };
-        getPlanningPrefs.mockResolvedValueOnce({ ali: { coveredUntil: soon.end, answered: [], timeZone: 'Europe/London' } });
+        const prefs = { ali: { coveredUntil: soon.end, answered: [], timeZone: 'Europe/London' } };
+        getPlanningPrefs.mockResolvedValueOnce(prefs).mockResolvedValueOnce(prefs);
 
         await announcePlan({ ...collecting(), dateRange: soon }, cfg, 'Ali');
 
         const card = (id) => dms.find((d) => d.userId === id).content;
-        expect(card('ali').endsWith("Are you in? Your calendar already answers this: you're not free on any of the 3 days.")).toBe(true);
-        expect(card('bo').endsWith('Are you in? Then fill in your dates.')).toBe(true);
+        expect(card('ali').endsWith("\n\nYour calendar already answers this: you're not free on any of the 3 days.")).toBe(true);
+        expect(card('bo').endsWith('\n\nWhich days are you free?')).toBe(true);
     });
 });
 
@@ -218,11 +222,11 @@ describe('opening a plan thread', () => {
         expect(db.setPlanThread).toHaveBeenCalledWith('p1', 't1', 'c2');
     });
 
-    it('posts the opener before anyone is added', async () => {
+    it('adds everyone before the post, so their lines sit above it', async () => {
         store.plan = collecting();
         await announcePlan(store.plan, cfg, 'Ali');
-        expect(timeline[0]).toBe('post');
-        expect(timeline.slice(1).sort()).toEqual(['add ali', 'add bo']);
+        expect(timeline.at(-1)).toBe('post');
+        expect(timeline.slice(0, -1).sort()).toEqual(['add ali', 'add bo']);
     });
 
     it('adds whoever made the plan even when they are not a guest', async () => {
@@ -352,13 +356,15 @@ describe('a DM that Discord refuses', () => {
 });
 
 describe('the pinned opener', () => {
-    it('shows the day and the buttons once a day is picked', async () => {
+    it('moves to the bottom of the thread once a day is picked, and the old one goes', async () => {
         store.plan = setDay({ threadId: 'thread1', openerMessageId: 'op1' });
         await announceOutcome(store.plan, cfg, { changed: false, actorName: 'Ali' });
 
-        const pin = edited.find((e) => e.id === 'op1');
-        expect(pin.content).toContain('**Board games** is set for Sat 8 Aug 2026.');
-        expect(buttons(pin)).toEqual(['vote|yes|p1|r0', 'vote|no|p1|r0']);
+        expect(posts).toHaveLength(1);
+        expect(posts[0].content).toBe('Ali set the day.\n\n**Board games**\nSat 8 Aug 2026\n\n**Still to answer (2):** Ali, Bo');
+        expect(buttons(posts[0])).toEqual(['vote|yes|p1|r0', 'vote|no|p1|r0']);
+        expect(db.setPlanOpener).toHaveBeenCalledWith('p1', 'post1');
+        expect(removed).toEqual(['op1']);
     });
 
     it('says called off, with no buttons, once the plan is cancelled', async () => {
@@ -370,11 +376,11 @@ describe('the pinned opener', () => {
         expect(pin.components).toEqual([]);
     });
 
-    it('swaps the yes/no for Add my dates when a plan goes back to collecting', async () => {
+    it('swaps the yes/no for Tick my days when a plan goes back to collecting', async () => {
         const { syncPlan } = await import('../../src/bot/plans/index.js');
         await syncPlan({ ...collecting(), threadId: 'thread1', openerMessageId: 'op1' });
         const [row] = edited.find((e) => e.id === 'op1').components;
-        expect(row.components.map((b) => b.data)).toEqual([expect.objectContaining({ label: 'Add my dates', url: expect.stringMatching(/#\/plan\/p1$/) })]);
+        expect(row.components.map((b) => b.data.label)).toEqual(['Tick my days', "See everyone's answers"]);
     });
 });
 
@@ -395,10 +401,10 @@ describe('thread posts guests read', () => {
         expect(planCard(store.plan, {}, { actorName: 'Ali' }).content).toContain("Ali called off \"Board games\". It won't come round again.");
     });
 
-    it('banners a moved day as a change', async () => {
+    it('says who moved the day', async () => {
         store.plan = setDay({ threadId: 'thread1' });
         await announceOutcome(store.plan, cfg, { changed: true, actorName: 'Ali' });
 
-        expect(posts[0].content).toMatch(/^\*\*CHANGED\*\*\n\nAli moved \*\*Board games\*\* to Sat 8 Aug 2026\.\nCan you make it\?$/);
+        expect(posts[0].content).toMatch(/^Ali moved the day\.\n\n\*\*Board games\*\*\nSat 8 Aug 2026\n/);
     });
 });

@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
-import { planUrl, overviewUrl, threadUrl } from '../util.js';
+import { overviewUrl } from '../util.js';
 import { formatDay, formatDate, formatTime } from '../../lib/dates.js';
 import { inOf } from '../../lib/coverage.js';
 import { safeZone, planInstant, discordStamp } from '../../lib/zones.js';
@@ -10,26 +10,16 @@ export function threadName(plan) {
     return `${plan.name.slice(0, 100 - day.length)}${day}`;
 }
 
-function joinRow(planId, joined) {
-    return new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-            .setCustomId(`join|yes|${planId}`)
-            .setLabel(joined === true ? "✓ I'm in" : 'Count me in')
-            .setStyle(joined === false ? ButtonStyle.Secondary : ButtonStyle.Success),
-        new ButtonBuilder()
-            .setCustomId(`join|no|${planId}`)
-            .setLabel(joined === false ? '✓ Not for me' : 'Not for me')
-            .setStyle(joined === true ? ButtonStyle.Secondary : ButtonStyle.Danger)
-    );
-}
-
 export function linkButton(label, url) {
     return new ButtonBuilder().setLabel(label).setStyle(ButtonStyle.Link).setURL(url);
 }
 
-export const datesButton = (plan) => linkButton('Add my dates', planUrl(plan.planId));
+export const datesButton = (plan) =>
+    new ButtonBuilder().setCustomId(`free|open|${plan.planId}`).setLabel('Tick my days').setStyle(ButtonStyle.Primary);
 
-export const overviewRow = (plan) => new ActionRowBuilder().addComponents(linkButton('Open the overview', overviewUrl(plan.planId)));
+export const answersButton = (plan) => linkButton("See everyone's answers", overviewUrl(plan.planId));
+
+export const overviewRow = (plan) => new ActionRowBuilder().addComponents(answersButton(plan));
 
 export function banner(title) {
     return `**${title}**\n\n`;
@@ -43,8 +33,9 @@ export function whenLine(plan) {
     return `${formatDate(plan.chosenDate)} at ${time}${instant ? ` (${discordStamp(instant, 'f')} your time)` : ''}`;
 }
 
-function aboutLine(plan) {
-    return plan.description ? `What it is about: ${plan.description}\n` : '';
+export function findingLine(plan) {
+    const lead = plan.repeatedFrom ? 'Back round again, finding a day' : 'Finding a day';
+    return `${lead}, ${formatDay(plan.dateRange.start)} to ${formatDay(plan.dateRange.end)}`;
 }
 
 export function noMoreLine(plan) {
@@ -60,7 +51,8 @@ export function probeRow(plan) {
     const r = `r${plan.round || 0}`;
     return new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`vote|yes|${plan.planId}|${r}`).setLabel("I'm coming").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId(`vote|no|${plan.planId}|${r}`).setLabel("Can't make it").setStyle(ButtonStyle.Danger)
+        new ButtonBuilder().setCustomId(`vote|no|${plan.planId}|${r}`).setLabel("Can't make it").setStyle(ButtonStyle.Danger),
+        answersButton(plan)
     );
 }
 
@@ -74,7 +66,8 @@ function votedDmRow(plan, vote) {
         new ButtonBuilder()
             .setCustomId(`vote|no|${plan.planId}|${r}`)
             .setLabel(vote === 'no' ? "✓ Can't make it" : "Can't make it")
-            .setStyle(vote === 'no' ? ButtonStyle.Danger : ButtonStyle.Secondary)
+            .setStyle(vote === 'no' ? ButtonStyle.Danger : ButtonStyle.Secondary),
+        answersButton(plan)
     );
 }
 
@@ -90,34 +83,39 @@ export function effectiveVote(p) {
     return p.override || p.vote || null;
 }
 
-function probeTally(plan) {
-    const invited = plan.participants.filter((p) => p.invited !== false);
-    const yes = invited.filter((p) => effectiveVote(p) === 'yes').length;
-    const no = invited.filter((p) => effectiveVote(p) === 'no' || (!effectiveVote(p) && inOf(p) === false)).length;
-    const pending = invited.length - yes - no;
-    const bits = [`${yes} coming`, `${no} can't make it`];
-    if (pending > 0) bits.push(`${pending} yet to answer`);
-    return bits.join(' · ');
-}
-
 function cancelledCard(plan, { where, actorName, title }) {
     const lead = actorName ? `${actorName} called off "${plan.name}"${where}.` : `"${plan.name}"${where} is off.`;
     return { content: banner(title || 'CALLED OFF') + `${lead}${noMoreLine(plan)} Nothing more to fill in.`, components: [] };
 }
 
-function invitationCard(plan, p, { where, who, title, aside, ask }) {
-    const range = `${formatDate(plan.dateRange.start)} to ${formatDate(plan.dateRange.end)}`;
-    let lead = `You are on the plan "${plan.name}"${where} (${range}).`;
-    if (plan.repeatedFrom) lead = `"${plan.name}" is back round again${where} (${range}).`;
-    else if (who) lead = `${who} added you to the plan "${plan.name}"${where} (${range}).`;
+function invitationLead(plan, { where, who }) {
+    if (plan.repeatedFrom || !who) return `You're on the plan **${plan.name}**${where}.`;
+    return `${who} invited you to **${plan.name}**${where}.`;
+}
 
+function invitationAsk(joined, { state, line } = {}) {
+    if (joined === false) return "You said it's not for you.";
+    if (joined) return ["You're in.", line].filter(Boolean).join(' ');
+    if (state === 'covered') return line || 'Are you in?';
+    return state === 'partial' ? line : 'Which days are you free?';
+}
+
+function invitationRow(plan, joined, state) {
+    const join = (choice, label, style) => new ButtonBuilder().setCustomId(`join|${choice}|${plan.planId}`).setLabel(label).setStyle(style);
+    const yes = join('yes', "I'm in", ButtonStyle.Success);
+    const no = join('no', 'Not for me', ButtonStyle.Secondary);
+    if (joined === false) return new ActionRowBuilder().addComponents(yes, answersButton(plan));
+
+    const main = joined === null && state === 'covered' ? yes : datesButton(plan);
+    return new ActionRowBuilder().addComponents(main, no, answersButton(plan));
+}
+
+function invitationCard(plan, p, { title, aside, ask, ...told }) {
     const joined = inOf(p);
-    const stand = joined === false ? "You said it's not for you." : [joined ? "You're in." : 'Are you in?', ask].filter(Boolean).join(' ');
-    const links = new ActionRowBuilder().addComponents(datesButton(plan));
-    if (plan.threadId) links.addComponents(linkButton('Open the thread', threadUrl(plan.guildId, plan.threadId)));
+    const about = [invitationLead(plan, told), findingLine(plan), plan.description, aside].filter(Boolean).join('\n');
     return {
-        content: banner(title || 'INVITED') + [lead, aboutLine(plan).trimEnd(), aside].filter(Boolean).join('\n') + `\n\n${stand}`,
-        components: [joinRow(plan.planId, joined), links]
+        content: `${title ? banner(title) : ''}${about}\n\n${invitationAsk(joined, ask)}`,
+        components: [invitationRow(plan, joined, ask?.state)]
     };
 }
 
@@ -151,10 +149,10 @@ function setDayCard(plan, p, told) {
     }
     const lead = setDayLead(plan, told, when);
     if (plan.probeActive) return { content: `${top}${lead}${details}\n\nCan you make it?`, components: [probeRow(plan)] };
-    return { content: top + lead + details, components: [] };
+    return { content: top + lead + details, components: [overviewRow(plan)] };
 }
 
-export function planCard(plan, p, { guildName = '', actorName = null, moved = null, title = null, aside = '', ask = '' } = {}) {
+export function planCard(plan, p, { guildName = '', actorName = null, moved = null, title = null, aside = '', ask } = {}) {
     const where = guildName ? ` in ${guildName}` : '';
 
     if (plan.deleted) {
@@ -164,37 +162,4 @@ export function planCard(plan, p, { guildName = '', actorName = null, moved = nu
 
     const told = { where, who: actorName ?? p.cardActor ?? '', wasMoved: moved ?? Boolean(p.cardMoved), title, aside, ask };
     return plan.status === 'closed' && plan.chosenDate ? setDayCard(plan, p, told) : invitationCard(plan, p, told);
-}
-
-export function opener(plan) {
-    const again = Boolean(plan.repeatedFrom);
-    const quietly = { allowedMentions: { parse: [] } };
-
-    if (plan.status === 'cancelled') {
-        return { content: banner('CALLED OFF') + `**${plan.name}** was called off.${noMoreLine(plan)}`, components: [], ...quietly };
-    }
-
-    if (plan.status === 'closed' && plan.chosenDate) {
-        const note = plan.chosenNote ? `\n${plan.chosenNote}` : '';
-        const about = plan.description ? `\nWhat it is about: ${plan.description}` : '';
-        const asking = Boolean(plan.probeActive);
-        return {
-            content: banner('DAY SET') +
-                `**${plan.name}** is set for ${whenLine(plan)}.${about}${note}\n` +
-                (asking ? 'Can you make it?' : 'Confirmations are closed.') +
-                `\n\n${probeTally(plan)}`,
-            components: asking ? [probeRow(plan)] : [],
-            ...quietly
-        };
-    }
-
-    const range = `${formatDate(plan.dateRange.start)} to ${formatDate(plan.dateRange.end)}`;
-    return {
-        content: banner('INVITED') +
-            (again ? `**${plan.name}** is back round (${range}).\n` : `New plan: **${plan.name}** (${range}).\n`) +
-            aboutLine(plan) +
-            `\`/free\` in this thread ticks off your days without leaving Discord.`,
-        components: [new ActionRowBuilder().addComponents(datesButton(plan))],
-        ...quietly
-    };
 }
