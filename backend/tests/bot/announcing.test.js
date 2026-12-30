@@ -376,11 +376,11 @@ describe('the pinned opener', () => {
         expect(pin.components).toEqual([]);
     });
 
-    it('swaps the yes/no for Add my dates when a plan goes back to collecting', async () => {
+    it('swaps the yes/no for Tick my days when a plan goes back to collecting', async () => {
         const { syncPlan } = await import('../../src/bot/plans/index.js');
         await syncPlan({ ...collecting(), threadId: 'thread1', openerMessageId: 'op1' });
         const [row] = edited.find((e) => e.id === 'op1').components;
-        expect(row.components.map((b) => b.data.label)).toEqual(['Add my dates', "See everyone's answers"]);
+        expect(row.components.map((b) => b.data.label)).toEqual(['Tick my days', "See everyone's answers"]);
     });
 });
 

@@ -170,7 +170,7 @@ describe('the dates it asks about changing', () => {
     it('is posted with a way to fill them in, and leaves the pinned post where it is', async () => {
         await announce(plan(), plan({ dateRange: { start: '2026-10-01', end: '2026-10-21' } }));
         expect(posts).toHaveLength(1);
-        expect(buttons(posts[0])).toEqual(['Add my dates']);
+        expect(buttons(posts[0])).toEqual(['free|open|p1']);
         expect(db.setPlanOpener).not.toHaveBeenCalled();
     });
 

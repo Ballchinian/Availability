@@ -1,5 +1,5 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
-import { planUrl, overviewUrl } from '../util.js';
+import { overviewUrl } from '../util.js';
 import { formatDay, formatDate, formatTime } from '../../lib/dates.js';
 import { inOf } from '../../lib/coverage.js';
 import { safeZone, planInstant, discordStamp } from '../../lib/zones.js';
@@ -14,7 +14,8 @@ export function linkButton(label, url) {
     return new ButtonBuilder().setLabel(label).setStyle(ButtonStyle.Link).setURL(url);
 }
 
-export const datesButton = (plan) => linkButton('Add my dates', planUrl(plan.planId));
+export const datesButton = (plan) =>
+    new ButtonBuilder().setCustomId(`free|open|${plan.planId}`).setLabel('Tick my days').setStyle(ButtonStyle.Primary);
 
 export const answersButton = (plan) => linkButton("See everyone's answers", overviewUrl(plan.planId));
 

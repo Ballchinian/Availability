@@ -24,6 +24,14 @@ People are added to a new thread before the post goes up, because Discord writes
 
 Between those, answers edit it where it is. Discord limits edits, so answers that come within a few seconds share one. The post is only replaced outside of a day change when it has been deleted, or when Discord says it has been edited too often. Any other failed edit is left for the next one to put right, so there are never two.
 
+## Ticking days in Discord
+
+"Tick my days" opens a list, one calendar week at a time. In the thread it is a message only that person sees, and in a DM the card itself turns into the list and back.
+
+Ticks are saved straight away, but a week only counts as answered once the person moves past it or presses Done on it. So someone who stops in week two is still down as having days left, not as busy for the rest. Pressing Done is what says they are in.
+
+Days that already have hours set keep them. The list can only say free or not.
+
 ## Rounds
 
 Each day a plan is set for has its own round number, and every yes/no button carries the number it was made with. When the day moves, a press on an old button no longer matches. It is refused with the day it was about, and nothing is saved.

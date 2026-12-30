@@ -79,9 +79,8 @@ export function opener(plan, lists = [], lead = '') {
         };
     }
 
-    const free = '`/free` in this thread ticks off your days without leaving Discord.';
     return {
-        content: withLists(lead, [title, findingLine(plan), plan.description, free], lists),
+        content: withLists(lead, [title, findingLine(plan), plan.description], lists),
         components: [new ActionRowBuilder().addComponents(datesButton(plan), answersButton(plan))],
         ...quietly
     };

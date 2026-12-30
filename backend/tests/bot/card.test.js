@@ -40,22 +40,23 @@ describe('planCard while a plan is still collecting', () => {
         );
     });
 
-    it('links to the dates and to the answers', () => {
-        expect(links(planCard(collecting, nobody, { ask: none }))).toEqual([
-            ['Add my dates', expect.stringMatching(/#\/plan\/ab12cd34ef$/)],
+    it('opens the tick list, and links to the answers', () => {
+        const card = planCard(collecting, nobody, { ask: none });
+        expect(ids(card)[0]).toBe('free|open|ab12cd34ef');
+        expect(links(card)).toEqual([
             [ANSWERS, expect.stringMatching(/#\/plan\/ab12cd34ef\/overview$/)]
         ]);
     });
 
     it.each([
-        ['nothing filled in', {}, none, ['Add my dates', 'Not for me', ANSWERS], 'Which days are you free?'],
-        ['some days filled in', {}, partial, ['Add my dates', 'Not for me', ANSWERS], partial.line],
+        ['nothing filled in', {}, none, ['Tick my days', 'Not for me', ANSWERS], 'Which days are you free?'],
+        ['some days filled in', {}, partial, ['Tick my days', 'Not for me', ANSWERS], partial.line],
         ['a calendar that answers it all', {}, covered, ["I'm in", 'Not for me', ANSWERS], covered.line],
         ['no days left to ask about', {}, { state: 'covered', line: '' }, ["I'm in", 'Not for me', ANSWERS], 'Are you in?'],
-        ['a yes and nothing left to do', { in: true }, { state: 'covered', line: '' }, ['Add my dates', 'Not for me', ANSWERS], "You're in."],
-        ['a yes and days to fill in', { in: true }, { state: 'none', line: 'Now fill in your dates.' }, ['Add my dates', 'Not for me', ANSWERS], "You're in. Now fill in your dates."],
+        ['a yes and nothing left to do', { in: true }, { state: 'covered', line: '' }, ['Tick my days', 'Not for me', ANSWERS], "You're in."],
+        ['a yes and days to fill in', { in: true }, { state: 'none', line: 'Now fill in your dates.' }, ['Tick my days', 'Not for me', ANSWERS], "You're in. Now fill in your dates."],
         ['a no', { in: false }, covered, ["I'm in", ANSWERS], "You said it's not for you."],
-        ['a calendar that could not be read', {}, undefined, ['Add my dates', 'Not for me', ANSWERS], 'Which days are you free?']
+        ['a calendar that could not be read', {}, undefined, ['Tick my days', 'Not for me', ANSWERS], 'Which days are you free?']
     ])('has one main button first and one ask, with %s', (_, p, ask, buttons, line) => {
         const card = planCard(collecting, p, { ask });
         expect(labels(card)).toEqual(buttons);
