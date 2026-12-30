@@ -4,6 +4,27 @@ import { client, startBot } from './bot/client.js';
 import { startRepeats, stopRepeats } from './bot/repeat.js';
 import { buildApp } from './api/server.js';
 
+function stopOnSignal(server) {
+    let stopping = false;
+    const stop = async () => {
+        if (stopping) return;
+        stopping = true;
+        console.log('\n[boot] shutting down');
+
+        stopRepeats();
+        await new Promise((resolve) => {
+            server.close(resolve);
+            //Idle keep-alive sockets hold the close open until they time out
+            server.closeIdleConnections();
+        });
+        await client.destroy().catch((err) => console.error('[boot] discord client would not close:', err.message));
+        await closeMongo();
+        process.exit(0);
+    };
+    process.on('SIGINT', stop);
+    process.on('SIGTERM', stop);
+}
+
 async function main() {
     const gaps = missingConfig();
     if (gaps.length) {
@@ -35,25 +56,7 @@ async function main() {
     });
 
     startRepeats();
-
-    let stopping = false;
-    const stop = async () => {
-        if (stopping) return;
-        stopping = true;
-        console.log('\n[boot] shutting down');
-
-        stopRepeats();
-        await new Promise((resolve) => {
-            server.close(resolve);
-            //Idle keep-alive sockets hold the close open until they time out
-            server.closeIdleConnections();
-        });
-        await client.destroy().catch((err) => console.error('[boot] discord client would not close:', err.message));
-        await closeMongo();
-        process.exit(0);
-    };
-    process.on('SIGINT', stop);
-    process.on('SIGTERM', stop);
+    stopOnSignal(server);
 }
 
 main().catch((err) => {

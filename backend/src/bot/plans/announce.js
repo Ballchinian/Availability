@@ -145,6 +145,16 @@ async function takeOff(plan, ids, { before, line, tell, thread }) {
     });
 }
 
+async function changeHosts(plan, thread, removed, picked) {
+    const on = new Set(plan.participants.map((p) => p.userId));
+    for (const id of removed) {
+        if (thread && !on.has(id)) await thread.members.remove(id).catch(() => {});
+    }
+    if (!picked) return;
+    if (thread) await addToThread(thread, picked.to);
+    await deliverEach(plan, picked.to, { content: banner('YOU RUN THIS') + picked.text, components: [overviewRow(plan)] });
+}
+
 function answerRows(plan, { day, dates }) {
     if (day) return [probeRow(plan)];
     return dates ? [new ActionRowBuilder().addComponents(datesButton(plan))] : [];
@@ -174,14 +184,7 @@ export async function announceEdit(plan, cfg, { before, changes, actorName, quie
         thread
     });
 
-    for (const id of of('hosts')?.removed || []) {
-        if (thread && !on.has(id)) await thread.members.remove(id).catch(() => {});
-    }
-    const picked = message('picked');
-    if (picked) {
-        if (thread) await addToThread(thread, picked.to);
-        await deliverEach(current, picked.to, { content: banner('YOU RUN THIS') + picked.text, components: [overviewRow(current)] });
-    }
+    await changeHosts(current, thread, of('hosts')?.removed || [], message('picked'));
 
     const added = (of('added')?.ids || []).filter((id) => on.has(id));
     if (added.length) await announceAddition(current, added, actorName);
