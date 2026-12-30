@@ -7,6 +7,7 @@
     import type { CompareScreen, LeftPlan, TakeOnOffer } from '../site/types.js';
     import PlanOverview from '../overview/PlanOverview.svelte';
     import TakeOn from '../overview/TakeOn.svelte';
+    import PlanLogin from '../site/PlanLogin.svelte';
 
     let { params = {} }: { params?: Record<string, string> } = $props();
 
@@ -15,7 +16,8 @@
     let offer = $state<TakeOnOffer | null>(null);
     let loadError = $state('');
 
-    const name = $derived(data?.plan.name ?? offer?.plan.name ?? '');
+    let publicName = $state('');
+    const name = $derived(data?.plan.name ?? offer?.plan.name ?? publicName);
 
     async function fetchPlan() {
         const res = await api<CompareScreen | TakeOnOffer>(`/plans/${params.planId}/compare`);
@@ -88,7 +90,7 @@
     {#if loading}
         <p class="muted">Loading the plan...</p>
     {:else if !auth.user}
-        <p class="muted">Log in above to see this plan.</p>
+        <PlanLogin planId={params.planId} action="see everyone's answers" bind:name={publicName} />
     {:else if loadError}
         <p class="status error">{loadError}</p>
     {:else if left}

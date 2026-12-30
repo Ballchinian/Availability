@@ -9,8 +9,8 @@
 <script lang="ts">
     import { onMount, tick } from 'svelte';
     import { replace } from 'svelte-spa-router';
-    import { api, errorText, ApiError } from '../site/api.js';
-    import { auth, loadMe, loginHref } from '../site/auth.svelte.js';
+    import { api, errorText } from '../site/api.js';
+    import { auth, loadMe } from '../site/auth.svelte.js';
     import { formatDate } from '../site/format.js';
     import { countDays, isoFromNow, isWeekdayAllowed } from '../calendar/calendar.js';
     import { browserZone, clocksAgree } from '../calendar/zone.js';
@@ -21,6 +21,7 @@
     import DayGrid from '../calendar/DayGrid.svelte';
     import PlanList from '../calendar/PlanList.svelte';
     import ClockNote from '../calendar/ClockNote.svelte';
+    import PlanLogin from '../site/PlanLogin.svelte';
     import Status from '../site/Status.svelte';
 
     let { params = {} }: { params?: Record<string, string> } = $props();
@@ -30,7 +31,6 @@
     let loadError = $state('');
 
     let publicName = $state('');
-    let missing = $state(false);
     const planName = $derived(data?.plan.name || publicName);
 
     let selection = $state<Record<string, number[]>>({});
@@ -67,11 +67,6 @@
     onMount(async () => {
         await loadMe();
         if (!auth.user) {
-            try {
-                publicName = (await api<{ name: string }>(`/plans/${params.planId}/name`)).name;
-            } catch (err) {
-                missing = err instanceof ApiError && err.status === 404;
-            }
             loading = false;
             return;
         }
@@ -152,7 +147,7 @@
 <svelte:head><title>{planName ? `${planName} · your dates` : 'Your dates'}</title></svelte:head>
 
 {#snippet savedLine()}
-    Saved. I'll DM you when a day is picked.
+    Saved. I'll DM you when a day is picked. <a href="#/plan/{params.planId}/overview">See who else has answered</a>.
     {#if saved?.answers?.length}Your calendar now answers <PlanList plans={saved.answers} /> too.{/if}
 {/snippet}
 
@@ -186,13 +181,7 @@
     {#if loading}
         <p class="muted">Loading this plan...</p>
     {:else if !auth.user}
-        {#if missing}
-            <p class="status error">That plan does not exist.</p>
-        {:else}
-            <p class="prompt">A plan on Discord to find a day that works for everyone.</p>
-            <p><a class="discord-btn big" href={loginHref()}>Log in with Discord to add your dates</a></p>
-            <p class="muted small">Logging in shares your Discord ID, name and avatar with me, and nothing else.</p>
-        {/if}
+        <PlanLogin planId={params.planId} action="add your dates" bind:name={publicName} />
     {:else if loadError || !data}
         <p class="status error">{loadError || 'Could not load this plan.'}</p>
     {:else if data.plan.status === 'cancelled'}
@@ -204,6 +193,7 @@
         {#if data.plan.description}
             <p class="muted small">{data.plan.description}</p>
         {/if}
+        <p class="ways"><a href="#/plan/{params.planId}/overview">See everyone's answers</a></p>
 
         {#if joined === false}
             <div class="prompt">
