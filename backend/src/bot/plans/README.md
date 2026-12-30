@@ -1,0 +1,33 @@
+# How a plan's messages work
+
+A plan lives in Discord as a handful of messages that have to agree with each other, even after the day moves or a message is deleted. The database is what is true. Every message is built from it and can be rebuilt at any time.
+
+## The messages
+
+- **The pinned post** in the plan's thread. It says what the plan is, and once there is a day it holds the yes/no buttons and the running count.
+- **One card per person**, sent as a DM. It says what the plan is now and where that person stands.
+
+The database remembers the id of each one, so it can be found and corrected later.
+
+## Telling people, or not
+
+Discord alerts people to a new message and says nothing about an edited one. So there are two ways to change a card:
+
+- **Something they need to know:** a new card is sent, then the old one is deleted. If Discord refuses the delete, the old card loses its buttons.
+- **Anything else:** the card is edited where it is, and nobody is alerted.
+
+DMs go out before the thread post, and the post names only the people whose DM failed. A card that can't be edited is never replaced with a new one, because that would alert them.
+
+## Rounds
+
+Each day a plan is set for has its own round number, and every yes/no button carries the number it was made with. When the day moves, a press on an old button no longer matches. It is refused with the day it was about, and nothing is saved.
+
+The answers for the last few days a plan was on are kept. Moving back to one of them restores its round number and its answers, so its old buttons work again.
+
+## Presses on an old card
+
+If someone presses a button on a card that has been replaced, nothing is answered. That card is rewritten to show the plan as it is now and becomes their live card, and the other one is taken down.
+
+## One change at a time
+
+Messages are sent after the site has already replied, because a big plan takes a while. Each plan has a queue, and every job in it reads the plan again before it starts. A job that waited behind another never works from an old copy.
