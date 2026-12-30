@@ -4,7 +4,7 @@ import { addParticipants, getPlanByThread, deletePlan, deletePlansForGuild, dele
 import { getUserById, forgetUser, getUsersInGuild, removeUserGuild, addUserGuild } from '../db/users.js';
 import { deleteAllForUser } from '../db/availability.js';
 import { findWritableChannel } from './util.js';
-import { syncPlanCards, afterLeaving, leavePlan, announceAddition } from './plans/index.js';
+import { syncPlanCards, afterLeaving, leavePlan, announceAddition, notifyHostsDropped } from './plans/index.js';
 import { announceAfter } from '../api/announce.js';
 import { dayHasPassed } from '../lib/zones.js';
 import { hostIdsOf } from '../lib/hosts.js';
@@ -99,7 +99,10 @@ export async function computeUserGuilds(userId) {
 async function dropLeavers(plan, ids, guild) {
     const gone = ids.filter((id) => plan.participants.some((p) => p.userId === id));
     const names = await namesFor(guild, gone);
-    for (const id of gone) await leavePlan(plan, id, names[id] || '');
+    for (const id of gone) {
+        await leavePlan(plan, id, names[id] || '');
+        await notifyHostsDropped(plan, id, null).catch(() => {});
+    }
 }
 
 async function inviteJoiners(plan, ids, guild) {
