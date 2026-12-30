@@ -32,6 +32,16 @@ async function answerNow(plan, me, prefs) {
     return answerOf(plan, me, prefs, rows, summary.lastUpdatedAt);
 }
 
+function readDays(plan, days) {
+    if (!Array.isArray(days)) return { error: 'Something was off with the dates you sent.' };
+    const { start, end } = plan.dateRange;
+    const asked = days.filter(
+        (d) => d && typeof d.date === 'string' && d.date >= start && d.date <= end && weekdayAllowed(d.date, plan.allowedWeekdays || null)
+    );
+    if (!asked.every((d) => validHours(d.hours))) return { error: 'Something was off with the hours you sent.' };
+    return { days: asked };
+}
+
 export function answerRoutes(router) {
     router.get('/:planId', async (req, res) => {
         const { plan } = req;
@@ -81,17 +91,11 @@ export function answerRoutes(router) {
         if (!me) return res.status(403).json({ error: 'You are not part of this plan.' });
         if (plan.status === 'cancelled') return res.status(409).json({ error: 'This plan was called off.' });
 
-        const { days, coveredUntil } = req.body || {};
-        if (!Array.isArray(days)) return res.status(400).json({ error: 'Something was off with the dates you sent.' });
-
+        const { error, days } = readDays(plan, req.body?.days);
+        if (error) return res.status(400).json({ error });
+        const coveredUntil = req.body?.coveredUntil;
         const { start, end } = plan.dateRange;
         const allowed = plan.allowedWeekdays || null;
-        const valid = days.filter(
-            (d) => d && typeof d.date === 'string' && d.date >= start && d.date <= end && weekdayAllowed(d.date, allowed)
-        );
-        if (!valid.every((d) => validHours(d.hours))) {
-            return res.status(400).json({ error: 'Something was off with the hours you sent.' });
-        }
 
         const rl = await takeAction(req.user.id, NO_GUILD, 'save', SAVE_LIMIT);
         if (!rl.allowed) {
@@ -105,7 +109,7 @@ export function answerRoutes(router) {
         }
 
         const onlyDates = allowed ? allowedDaysInRange(start, end, allowed) : null;
-        const savedDays = await replaceAvailabilityInRange(req.user.id, start, end, valid, onlyDates);
+        const savedDays = await replaceAvailabilityInRange(req.user.id, start, end, days, onlyDates);
         await addAnswered(req.user.id, { start, end, allowedWeekdays: allowed });
         const updated = await confirmParticipant(plan.planId, req.user.id);
         const after = await getPlanningPrefs([req.user.id]);

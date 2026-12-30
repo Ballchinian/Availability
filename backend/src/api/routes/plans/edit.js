@@ -63,6 +63,45 @@ async function previewEdit(ctx, before, after, changes, prefs, actorName) {
     };
 }
 
+async function guestsAfter(plan, guild, participantIds) {
+    const wanted = new Set(participantIds);
+    const on = plan.participants.map((p) => p.userId);
+    const joining = await realMembers(guild, [...wanted].filter((id) => !on.includes(id)));
+    return { on, joining, coming: [...on.filter((id) => wanted.has(id)), ...joining] };
+}
+
+async function hostsAfter(plan, guild, wanted, userId) {
+    const listed = hostIdsOf(plan);
+    const here = await realMembers(guild, listed);
+    if (here.includes(plan.createdBy) && plan.createdBy !== userId && !wanted.includes(plan.createdBy)) return { creatorDropped: true };
+    const staying = here.filter((id) => id === userId || wanted.includes(id));
+    return { here, hostIds: [...staying, ...(await realMembers(guild, wanted.filter((id) => !listed.includes(id))))] };
+}
+
+async function saveEdit(req, { before, edit, prefs, quiet }) {
+    const { plan, ctx, user } = req;
+    const spent = await spendEdit(user.id, plan);
+    if (spent) return { status: 429, error: spent };
+
+    const saved = await applyPlanEdit(plan, edit, byOf(req));
+    if (!saved) {
+        await refundAction(user.id, plan.guildId, 'edit');
+        await refundAction(plan.planId, plan.guildId, 'edit');
+        return { status: 409, error: staleEdit(await getPlan(plan.planId), user.id) };
+    }
+
+    const after = { ...saved, hostIds: hostIdsOf(saved) };
+    const changes = diffPlan(before, after);
+    const owed = owedAcross(before, after, prefs);
+    const heard = whoHears(before, after, { quiet, owed });
+    const owing = after.participants.map((p) => p.userId).filter((id) => owed[id]?.after);
+    const actorName = ctx.member.displayName;
+    await addPlanEvent(plan.planId, { type: 'edited', by: user.id, byName: actorName, changes: named(changes, await namesFor(ctx.guild, idsIn(changes))), quiet });
+
+    announceAfter(plan.planId, 'edit', (current) => announceEdit(current, ctx.cfg, { before, changes, actorName, quiet, heard, owing }));
+    return null;
+}
+
 export function editRoutes(router) {
     router.post('/:planId/edit', requireHost, refuseFinished, async (req, res) => {
         const { plan, ctx } = req;
@@ -77,19 +116,11 @@ export function editRoutes(router) {
             return res.status(403).json({ error: NEEDS_PLANNER });
         }
 
-        const wanted = new Set(form.participantIds);
-        const on = plan.participants.map((p) => p.userId);
-        const joining = await realMembers(ctx.guild, [...wanted].filter((id) => !on.includes(id)));
-        const coming = [...on.filter((id) => wanted.has(id)), ...joining];
+        const { on, joining, coming } = await guestsAfter(plan, ctx.guild, form.participantIds);
         if (!coming.length) return res.status(400).json({ error: 'None of those people are in the server.' });
 
-        const listed = hostIdsOf(plan);
-        const here = await realMembers(ctx.guild, listed);
-        if (here.includes(plan.createdBy) && plan.createdBy !== req.user.id && !form.hostIds.includes(plan.createdBy)) {
-            return res.status(403).json({ error: 'Only whoever made this plan can stop running it.' });
-        }
-        const staying = here.filter((id) => id === req.user.id || form.hostIds.includes(id));
-        const hostIds = [...staying, ...(await realMembers(ctx.guild, form.hostIds.filter((id) => !listed.includes(id))))];
+        const { here, hostIds, creatorDropped } = await hostsAfter(plan, ctx.guild, form.hostIds, req.user.id);
+        if (creatorDropped) return res.status(403).json({ error: 'Only whoever made this plan can stop running it.' });
 
         const before = { ...plan, hostIds: here };
         const edit = planEdit(before, { ...form, participantIds: coming, hostIds }, byOf(req));
@@ -97,27 +128,10 @@ export function editRoutes(router) {
         if (!changes.length) return res.status(400).json({ error: 'Nothing has changed yet.' });
 
         const prefs = await getPlanningPrefs([...new Set([...on, ...joining])]);
-        const actorName = ctx.member.displayName;
-        if (preview) return res.json(await previewEdit(ctx, before, edit.plan, changes, prefs, actorName));
+        if (preview) return res.json(await previewEdit(ctx, before, edit.plan, changes, prefs, ctx.member.displayName));
 
-        const spent = await spendEdit(req.user.id, plan);
-        if (spent) return res.status(429).json({ error: spent });
-
-        const saved = await applyPlanEdit(plan, edit, byOf(req));
-        if (!saved) {
-            await refundAction(req.user.id, plan.guildId, 'edit');
-            await refundAction(plan.planId, plan.guildId, 'edit');
-            return res.status(409).json({ error: staleEdit(await getPlan(plan.planId), req.user.id) });
-        }
-
-        const after = { ...saved, hostIds: hostIdsOf(saved) };
-        const done = diffPlan(before, after);
-        const owed = owedAcross(before, after, prefs);
-        const heard = whoHears(before, after, { quiet, owed });
-        const owing = after.participants.map((p) => p.userId).filter((id) => owed[id]?.after);
-        await addPlanEvent(plan.planId, { type: 'edited', by: req.user.id, byName: actorName, changes: named(done, await namesFor(ctx.guild, idsIn(done))), quiet });
-
-        announceAfter(plan.planId, 'edit', (current) => announceEdit(current, ctx.cfg, { before, changes: done, actorName, quiet, heard, owing }));
+        const refused = await saveEdit(req, { before, edit, prefs, quiet });
+        if (refused) return res.status(refused.status).json({ error: refused.error });
 
         res.json({ ok: true, quiet });
     });

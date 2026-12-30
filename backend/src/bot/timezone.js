@@ -68,6 +68,24 @@ export function readZoneOption(interaction) {
     return isValidZone(picked) ? picked : false;
 }
 
+async function moveClock(interaction, cfg, current, picked) {
+    await saveGuildConfig(interaction.guildId, { timeZone: picked });
+    const moved = await setGuildPlansTimeZone(interaction.guildId, picked);
+
+    const told = await announceToServer(
+        interaction.guild,
+        cfg.infoChannelId,
+        `<@${interaction.user.id}> moved this server's clock to **${describeZone(picked)}**, from ${describeZone(current)}.${clockMovedLine(moved, picked)}`
+    );
+
+    return interaction.reply({
+        content: `Right, this server is on **${describeZone(picked)}** now, moved from ${describeZone(current)}.${clockMovedLine(moved, picked)}${
+            told ? `\n\nI have said so in <#${cfg.infoChannelId}>, since it changes what times mean for everybody.` : ''
+        }`,
+        flags: MessageFlags.Ephemeral
+    });
+}
+
 export async function handleTimeZone(interaction) {
     if (!interaction.inGuild()) {
         return interaction.reply({ content: 'Run this inside a server, not in a DM.', flags: MessageFlags.Ephemeral });
@@ -100,21 +118,7 @@ export async function handleTimeZone(interaction) {
         return interaction.reply({ content: `Already on **${describeZone(current)}**.`, flags: MessageFlags.Ephemeral });
     }
 
-    await saveGuildConfig(interaction.guildId, { timeZone: picked });
-    const moved = await setGuildPlansTimeZone(interaction.guildId, picked);
-
-    const told = await announceToServer(
-        interaction.guild,
-        cfg.infoChannelId,
-        `<@${interaction.user.id}> moved this server's clock to **${describeZone(picked)}**, from ${describeZone(current)}.${clockMovedLine(moved, picked)}`
-    );
-
-    return interaction.reply({
-        content: `Right, this server is on **${describeZone(picked)}** now, moved from ${describeZone(current)}.${clockMovedLine(moved, picked)}${
-            told ? `\n\nI have said so in <#${cfg.infoChannelId}>, since it changes what times mean for everybody.` : ''
-        }`,
-        flags: MessageFlags.Ephemeral
-    });
+    return moveClock(interaction, cfg, current, picked);
 }
 
 export function clockMovedLine(moved, to) {
