@@ -55,7 +55,7 @@ describe('the repeat picker', () => {
 
     it('offers the intervals as radios under a legend', () => {
         const body = draw({ weeks: 2 });
-        expect(body).toContain('<legend class="lbl">Does this come round again?</legend>');
+        expect(body).toMatch(/<legend[^>]*>Repeats<\/legend>/);
         expect(body.match(/type="radio"/g)).toHaveLength(4);
         expect(body).toMatch(/value="2" checked[^>]*\/>every other week/);
         expect(body).not.toContain('<button');
@@ -72,7 +72,7 @@ describe('the repeat picker', () => {
 
     it('says how a plan already repeating comes round, with one box to make this the last', () => {
         const body = draw({ weeks: 2, was: 2, by: 'Ali', from: '2026-08-06' });
-        expect(body).toContain('<legend class="lbl">Comes round again</legend>');
+        expect(body).toMatch(/<legend[^>]*>Comes round again<\/legend>/);
         expect(body).toContain('Every other week, set by Ali.');
         expect(body).not.toContain('type="radio"');
         expect(body.match(/type="checkbox"/g)).toHaveLength(1);

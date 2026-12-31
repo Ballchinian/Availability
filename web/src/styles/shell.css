@@ -55,7 +55,7 @@
     background: var(--accent);
     color: #fff;
     padding: 8px 14px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-weight: 600;
     text-decoration: none;
 }
@@ -78,7 +78,7 @@
 
 .tabs a {
     border: 1px solid var(--control-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     padding: 6px 12px;
     color: var(--text);
     font-size: 14px;
@@ -142,7 +142,7 @@
     color: #fff;
     text-decoration: none;
     padding: 8px 14px;
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-size: 14px;
     font-weight: 600;
 }

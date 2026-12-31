@@ -24,10 +24,10 @@
     const group = $props.id();
 </script>
 
-<div class="repeat">
+<div class="field repeat">
     {#if was}
         <fieldset>
-            <legend class="lbl">Comes round again</legend>
+            <legend class="group-label">Comes round again</legend>
             <p class="muted small">{standing}</p>
             <label class="check">
                 <input type="checkbox" checked={weeks === null} onchange={(e) => (weeks = e.currentTarget.checked ? null : was)} />
@@ -36,8 +36,8 @@
         </fieldset>
     {:else}
         <fieldset>
-            <legend class="lbl">Does this come round again?</legend>
-            <div class="repeat-row">
+            <legend class="group-label">Repeats</legend>
+            <div class="choices">
                 <label class="ghost"><input class="offscreen" type="radio" name={group} value={null} bind:group={weeks} />one off</label>
                 {#each REPEAT_WEEKS as w (w)}
                     <label class="ghost"><input class="offscreen" type="radio" name={group} value={w} bind:group={weeks} disabled={!canStart} />{describeRepeat(w)}</label>

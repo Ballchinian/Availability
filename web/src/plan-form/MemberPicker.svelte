@@ -1,163 +1,107 @@
 <script lang="ts">
+    import type { HTMLInputAttributes } from 'svelte/elements';
     import { refocus } from '../site/focus.js';
     import type { Member } from '../site/types.js';
 
-    let {
-        members = [],
-        selectedIds = $bindable([]),
-        chosenHead = 'Invited',
-        addName = (name: string) => `Add ${name}`,
-        removeName = (name: string) => `Remove ${name}`,
-        bulk = true,
-        locked = [],
-        lockedName = ''
-    }: {
+    let { label, members = [], selectedIds = $bindable([]), everyone = false, locked = [], lockedName = '', ...rest }: {
+        label: string;
         members?: Member[];
         selectedIds?: string[];
-        chosenHead?: string;
-        addName?: (name: string) => string;
-        removeName?: (name: string) => string;
-        bulk?: boolean;
+        everyone?: boolean;
         locked?: string[];
         lockedName?: string;
-    } = $props();
+    } & HTMLInputAttributes = $props();
 
-    let search = $state('');
+    const SHOWN = 8;
     const uid = $props.id();
     let root = $state<HTMLDivElement>();
+    let box = $state<HTMLInputElement>();
+    let search = $state('');
+    let open = $state(false);
+    let showAll = $state(false);
 
-    const selectedSet = $derived(new Set(selectedIds));
-
-    const pool = $derived(
-        members
-            .filter((m) => !selectedSet.has(m.id))
-            .filter((m) => {
-                const q = search.trim().toLowerCase();
-                if (!q) return true;
-                return m.displayName.toLowerCase().includes(q) || m.username.toLowerCase().includes(q);
-            })
+    const picked = $derived(new Set(selectedIds));
+    const chosen = $derived(
+        members.filter((m) => picked.has(m.id)).sort((a, b) => Number(locked.includes(b.id)) - Number(locked.includes(a.id)))
     );
-
-    const chosen = $derived(members.filter((m) => selectedSet.has(m.id)));
-
-    function stayIn(list: Member[], id: string) {
-        const at = list.findIndex((m) => m.id === id);
-        const next = list[at + 1] ?? list[at - 1];
-        refocus(() => root?.querySelector<HTMLElement>(next ? `[data-member="${next.id}"]` : '.search'));
-    }
+    const shown = $derived(showAll ? chosen : chosen.slice(0, SHOWN));
+    const left = $derived.by(() => {
+        const q = search.trim().toLowerCase();
+        return members.filter((m) => !picked.has(m.id) && `${m.displayName}\n${m.username}`.toLowerCase().includes(q));
+    });
+    const allIn = $derived(chosen.length === members.length);
 
     function add(id: string) {
-        if (selectedSet.has(id) || !members.some((m) => m.id === id)) return;
-        stayIn(pool, id);
         selectedIds = [...selectedIds, id];
+        search = '';
+        refocus(() => box);
     }
+
     function remove(id: string) {
-        if (locked.includes(id)) return;
-        stayIn(chosen, id);
         selectedIds = selectedIds.filter((x) => x !== id);
+        refocus(() => root?.querySelector<HTMLElement>('.chip') ?? box);
     }
 
-    function addAll() {
-        selectedIds = [...selectedIds, ...pool.map((m) => m.id)];
-        refocus(() => root?.querySelector<HTMLElement>('.search'));
-    }
-    function clearAll() {
-        selectedIds = selectedIds.filter((id) => locked.includes(id));
-        refocus(() => root?.querySelector<HTMLElement>('.search'));
+    function toggleEveryone() {
+        selectedIds = allIn ? [] : members.map((m) => m.id);
+        open = false;
     }
 
-    function onDragStart(e: DragEvent, id: string) {
-        if (!e.dataTransfer) return;
-        e.dataTransfer.setData('text/plain', id);
-        e.dataTransfer.effectAllowed = 'move';
-    }
-    function onDrop(e: DragEvent, target: string) {
+    function keydown(e: KeyboardEvent) {
+        if (e.key === 'Escape') open = false;
+        if (e.key !== 'Enter') return;
         e.preventDefault();
-        const id = e.dataTransfer?.getData('text/plain');
-        if (!id) return;
-        if (target === 'chosen') add(id);
-        else remove(id);
+        if (open && search.trim() && left.length) add(left[0].id);
     }
 </script>
 
-<div class="picker" bind:this={root}>
-    <div class="col">
-        <div class="col-head">
-            <span id="{uid}-pool">Members ({pool.length})</span>
-            <label class="offscreen" for="{uid}-search">Search members</label>
-            <input id="{uid}-search" class="search" type="text" placeholder="Search..." bind:value={search} />
-        </div>
-        <ul
-            class="list"
-            aria-labelledby="{uid}-pool"
-            ondragover={(e) => e.preventDefault()}
-            ondrop={(e) => onDrop(e, 'pool')}
-        >
-            {#each pool as m (m.id)}
-                <li>
-                    <button
-                        class="chip"
-                        data-member={m.id}
-                        draggable="true"
-                        ondragstart={(e) => onDragStart(e, m.id)}
-                        onclick={() => add(m.id)}
-                        aria-label={addName(m.displayName)}
-                    >
-                        <img src={m.avatarUrl} alt="" width="24" height="24" />
-                        <span>{m.displayName}</span>
-                    </button>
-                </li>
-            {/each}
-            {#if pool.length === 0}
-                <li class="empty">No one left to add.</li>
+<div class="field picker" bind:this={root} onfocusout={(e) => { if (!root?.contains(e.relatedTarget as Node | null)) open = false; }}>
+    <label for="{uid}-search">{label}</label>
+    <div class="box">
+        {#each shown as m (m.id)}
+            {#if locked.includes(m.id)}
+                <span class="chip fixed">{m.displayName} <span class="muted small">{lockedName}</span></span>
+            {:else}
+                <button type="button" class="chip" aria-label="Remove {m.displayName}" onclick={() => remove(m.id)}>{m.displayName} <span aria-hidden="true">×</span></button>
             {/if}
-        </ul>
+        {/each}
+        {#if chosen.length > shown.length}
+            <button type="button" class="link-btn" onclick={() => (showAll = true)}>and {chosen.length - shown.length} more</button>
+        {/if}
+        <input
+            {...rest}
+            id="{uid}-search"
+            type="text"
+            autocomplete="off"
+            placeholder="Search names"
+            bind:value={search}
+            bind:this={box}
+            onfocus={() => (open = true)}
+            onclick={() => (open = true)}
+            oninput={() => (open = true)}
+            onkeydown={keydown}
+        />
     </div>
-
-    <div class="col">
-        <div class="col-head">
-            <span id="{uid}-chosen">{chosenHead} ({chosen.length})</span>
-            {#if bulk}
-                <span class="head-actions">
-                    <button type="button" class="quick" onclick={addAll} disabled={pool.length === 0}>
-                        {search.trim() ? 'Add all shown' : 'Add all'}
-                    </button>
-                    <button type="button" class="quick" onclick={clearAll} disabled={chosen.length === 0}>Clear</button>
-                </span>
-            {/if}
-        </div>
-        <ul
-            class="list drop"
-            aria-labelledby="{uid}-chosen"
-            ondragover={(e) => e.preventDefault()}
-            ondrop={(e) => onDrop(e, 'chosen')}
-        >
-            {#each chosen as m (m.id)}
+    {#if open}
+        <!--Safari gives a pressed button no focus, which would shut the list before the press lands-->
+        <ul class="opts" onmousedown={(e) => e.preventDefault()} role="presentation">
+            {#each left as m (m.id)}
                 <li>
-                    {#if locked.includes(m.id)}
-                        <span class="chip selected fixed">
-                            <img src={m.avatarUrl} alt="" width="24" height="24" />
-                            <span>{m.displayName}</span>
-                            {#if lockedName}<span class="muted small">{lockedName}</span>{/if}
-                        </span>
-                    {:else}
-                        <button
-                            class="chip selected"
-                            data-member={m.id}
-                            draggable="true"
-                            ondragstart={(e) => onDragStart(e, m.id)}
-                            onclick={() => remove(m.id)}
-                            aria-label={removeName(m.displayName)}
-                        >
-                            <img src={m.avatarUrl} alt="" width="24" height="24" />
-                            <span>{m.displayName}</span>
-                        </button>
-                    {/if}
+                    <button type="button" class="opt" onclick={() => add(m.id)}>
+                        <img src={m.avatarUrl} alt="" width="26" height="26" loading="lazy" />{m.displayName}
+                    </button>
                 </li>
+            {:else}
+                <li class="muted">{search.trim() ? 'Nobody by that name.' : 'Everyone is picked.'}</li>
             {/each}
-            {#if chosen.length === 0}
-                <li class="empty">Click or drag people here.</li>
-            {/if}
         </ul>
+    {/if}
+    <div class="count">
+        <span role="status">{chosen.length} of {members.length} picked</span>
+        {#if everyone}
+            <button type="button" class="link-btn" onclick={toggleEveryone}>
+                {allIn ? 'Remove everyone' : 'Add everyone'}
+            </button>
+        {/if}
     </div>
 </div>

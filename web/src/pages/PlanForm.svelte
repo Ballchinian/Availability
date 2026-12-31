@@ -8,15 +8,13 @@
     import { formatDate } from '../site/format.js';
     import { guardUnsaved } from '../site/unsaved.js';
     import { todayIn } from '../calendar/zone.js';
-    import type { CompareScreen, CreatedPlan, EditPreview, GuildInfo, Member, PlanTemplate, TakeOnOffer } from '../site/types.js';
-    import DayField from '../plan-form/DayField.svelte';
+    import type { CompareScreen, EditPreview, GuildInfo, Member, PlanTemplate, TakeOnOffer } from '../site/types.js';
     import EditReview from '../plan-form/EditReview.svelte';
-    import HostsField from '../plan-form/HostsField.svelte';
     import MemberPicker from '../plan-form/MemberPicker.svelte';
-    import PlanMade from '../plan-form/PlanMade.svelte';
     import RangeField from '../plan-form/RangeField.svelte';
     import RepeatField from '../plan-form/RepeatField.svelte';
     import WeekdayPicker from '../plan-form/WeekdayPicker.svelte';
+    import WhenField from '../plan-form/WhenField.svelte';
     import { PlanDraft } from '../plan-form/draft.svelte.js';
     import Status, { invalidIf } from '../site/Status.svelte';
 
@@ -30,13 +28,12 @@
 
     const draft = new PlanDraft();
     const others = $derived(members.filter((m) => m.id !== auth.user?.id));
-    let hostsOpen = $state(false);
+    let moreOpen = $state(false);
 
     let submitting = $state(false);
     let formError = $state('');
     let fault = $state('');
     let errorLine = $state<Status>();
-    let result = $state<CreatedPlan | null>(null);
 
     let editData = $state<CompareScreen | null>(null);
     const editPlan = $derived(editData?.plan ?? null);
@@ -46,7 +43,6 @@
     let saveError = $state('');
     let reviewButton = $state<HTMLButtonElement>();
 
-    const wasKind = $derived(editPlan ? (editPlan.chosenDate ? 'announce' : 'collect') : '');
     const lockedHosts = $derived(
         editPlan?.createdBy && editPlan.createdBy !== auth.user?.id && (editData?.hostIds ?? []).includes(editPlan.createdBy)
             ? [editPlan.createdBy]
@@ -60,7 +56,8 @@
     let saved = false;
     guardUnsaved(() => editing && !saved && opened !== '' && draft.key() !== opened, 'You have changes to this plan that have not been saved. Leave without saving them?');
 
-    const likeId = new URLSearchParams(router.querystring || '').get('like');
+    const query = new URLSearchParams(router.querystring || '');
+    const likeId = query.get('like');
     let likeName = $state('');
 
     async function prefillFrom(planId: string) {
@@ -71,7 +68,6 @@
             return;
         }
         draft.copy(from, members.map((m) => m.id), auth.user?.id);
-        hostsOpen = draft.hostIds.length > 0;
         likeName = from.name;
     }
 
@@ -93,6 +89,7 @@
             editData = data;
             draft.open(data, auth.user?.id);
             opened = draft.key();
+            moreOpen = draft.usesMore;
         } catch (err) {
             loadError = errorText(err);
         }
@@ -108,8 +105,11 @@
         } catch (err) {
             loadError = errorText(err);
         }
-        draft.start = minStart;
+        draft.ask(28);
+        if (query.has('day')) draft.mode = 'announce';
+        draft.guestIds = members.filter((m) => m.id === auth.user?.id).map((m) => m.id);
         if (likeId && guildInfo?.isPlanner) await prefillFrom(likeId);
+        moreOpen = draft.usesMore;
     }
 
     onMount(async () => {
@@ -121,6 +121,7 @@
 
     function fail(field: string, msg: string) {
         fault = field;
+        if (['start', 'end', 'days'].includes(field)) moreOpen = true;
         formError = msg;
         tick().then(() => errorLine?.focus());
     }
@@ -134,15 +135,15 @@
     }
 
     async function submit() {
-        result = null;
         if (missing()) return;
 
         submitting = true;
         try {
-            result = await api<CreatedPlan>(`/guilds/${params.guildId}/plans`, {
+            const { planId } = await api<{ planId: string }>(`/guilds/${params.guildId}/plans`, {
                 method: 'POST',
                 body: JSON.stringify(draft.body())
             });
+            push(`/plan/${planId}/overview`);
         } catch (err) {
             fail('', errorText(err));
         }
@@ -182,15 +183,6 @@
         }
         saving = '';
     }
-
-    function startAnother() {
-        result = null;
-        formError = '';
-        fault = '';
-        likeName = '';
-        draft.clear();
-        refocus(() => document.getElementById('planName'));
-    }
 </script>
 
 <svelte:head>
@@ -200,70 +192,50 @@
                 ? `${editPlan.name} · edit`
                 : 'Edit plan'
             : guildInfo?.guildName
-              ? `Plan a meetup in ${guildInfo.guildName}`
-              : 'Plan a meetup'}
+              ? `Start a plan in ${guildInfo.guildName}`
+              : 'Start a plan'}
     </title>
 </svelte:head>
 
 {#snippet form(guildName: string)}
-    <p class="muted">Planning for <strong>{guildName}</strong>.</p>
-
-    {#if likeName}
-        <p class="prompt">
-            Set up like <strong>{likeName}</strong>, with the same days and everyone from it who is still in the
-            server. The dates did not come across, so pick the new window below, and nor did whether it repeats,
-            since the one you copied is still doing that on its own.
-        </p>
-    {/if}
+    <p class="muted">{guildName}</p>
+    {#if likeName}<p class="prompt">Set up like <strong>{likeName}</strong>.</p>{/if}
 
     <div class="field">
-        <label for="planName">Plan name</label>
-        <input id="planName" type="text" bind:value={draft.name} placeholder="e.g. Camping weekend" maxlength="90" {...invalidIf(fault === 'name', 'form-error')} />
+        <label for="planName">What are you planning?</label>
+        <input id="planName" type="text" bind:value={draft.name} placeholder="Camping weekend" maxlength="90" {...invalidIf(fault === 'name', 'form-error')} />
     </div>
 
-    <div class="field">
-        <label for="planDescription">What is it about? (optional)</label>
-        <textarea id="planDescription" bind:value={draft.description} placeholder="A line or two so people know what they are signing up for." maxlength="280" rows="2"></textarea>
-    </div>
+    <MemberPicker label="Who's coming?" {members} bind:selectedIds={draft.guestIds} everyone {...invalidIf(fault === 'people', 'form-error')} />
 
-    <fieldset class="field">
-        <legend class="group-label">What kind of plan?</legend>
-        <label class="check">
-            <input type="radio" name="mode" value="collect" bind:group={draft.mode} /> Collect availability, find a day that works{wasKind === 'collect' ? ' (what it is now)' : ''}
-        </label>
-        <label class="check">
-            <input type="radio" name="mode" value="announce" bind:group={draft.mode} /> Announce a set plan, you already know the day{wasKind === 'announce' ? ' (what it is now)' : ''}
-        </label>
-    </fieldset>
+    <WhenField {draft} data={editData} {fault} errorId="form-error" />
 
-    {#if draft.mode === 'collect'}
-        <RangeField bind:start={draft.start} bind:end={draft.end} min={rangeMin} {fault} errorId="form-error" />
+    <details class="more" bind:open={moreOpen}>
+        <summary>More options</summary>
 
-        <fieldset class="field" {...invalidIf(fault === 'days', 'form-error')}>
-            <legend class="group-label">Which days count?</legend>
-            <WeekdayPicker bind:dayOn={draft.dayOn} />
-        </fieldset>
-    {:else}
-        <DayField bind:date={draft.date} bind:time={draft.time} data={editData} {fault} errorId="form-error" />
-    {/if}
-
-    {#if draft.mode === 'announce' || draft.wasRepeating}
-        <RepeatField
-            bind:weeks={draft.repeatWeeks}
-            from={draft.mode === 'announce' ? draft.date : null}
-            time={draft.time}
-            canStart={editData?.isPlanner ?? true}
-            was={editPlan?.repeatWeeks ?? null}
-            by={editPlan?.repeatBy ?? null}
-        />
-    {/if}
-
-    <fieldset class="field" {...invalidIf(fault === 'people', 'form-error')}>
-        <legend class="group-label">Who is coming?</legend>
-        <MemberPicker {members} bind:selectedIds={draft.guestIds} />
-    </fieldset>
-
-    <HostsField members={others} bind:hostIds={draft.hostIds} bind:open={hostsOpen} locked={lockedHosts} />
+        <div class="field">
+            <label for="planDescription">Anything they should know?</label>
+            <textarea id="planDescription" bind:value={draft.description} maxlength="280" rows="2"></textarea>
+        </div>
+        {#if draft.mode === 'collect'}
+            <fieldset class="field" {...invalidIf(fault === 'days', 'form-error')}>
+                <legend class="group-label">Only these days</legend>
+                <WeekdayPicker bind:dayOn={draft.dayOn} />
+            </fieldset>
+            <RangeField bind:start={draft.start} bind:end={draft.end} min={rangeMin} {fault} errorId="form-error" />
+        {/if}
+        {#if draft.mode === 'announce' || draft.wasRepeating}
+            <RepeatField
+                bind:weeks={draft.repeatWeeks}
+                from={draft.mode === 'announce' ? draft.date : null}
+                time={draft.time}
+                canStart={editData?.isPlanner ?? true}
+                was={editPlan?.repeatWeeks ?? null}
+                by={editPlan?.repeatBy ?? null}
+            />
+        {/if}
+        <MemberPicker label="Who else runs it?" members={others} bind:selectedIds={draft.hostIds} locked={lockedHosts} lockedName="made the plan" />
+    </details>
 
     <Status class="status" id="form-error" msg={formError} error bind:this={errorLine} />
 
@@ -276,13 +248,13 @@
         </div>
     {:else}
         <button class="primary" onclick={submit} disabled={submitting}>
-            {#if submitting}Setting it up...{:else if draft.mode === 'announce'}Announce the plan{:else}Create plan{/if}
+            {submitting ? 'Starting it...' : 'Start the plan'}
         </button>
     {/if}
 {/snippet}
 
-<section class="screen">
-    <h1>{editing ? 'Edit plan' : 'Plan a meetup'}</h1>
+<section class="screen slim">
+    <h1>{editing ? 'Edit plan' : 'Start a plan'}</h1>
 
     {#if loading}
         <p class="muted">{editing ? 'Loading the plan...' : 'Loading the server...'}</p>
@@ -305,8 +277,6 @@
         <p class="muted">You are not in that server.</p>
     {:else if !guildInfo?.isPlanner}
         <p class="muted">Ask an admin of {guildInfo.guildName} for the planner role to start a plan.</p>
-    {:else if result}
-        <PlanMade {result} {draft} onanother={startAnother} />
     {:else}
         {@render form(guildInfo.guildName)}
     {/if}

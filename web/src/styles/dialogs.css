@@ -1,7 +1,7 @@
 .person-card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     color: var(--text);
     padding: 0;
     width: 296px;
@@ -65,7 +65,7 @@
 .time-card {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     color: var(--text);
     padding: 0;
     width: 320px;

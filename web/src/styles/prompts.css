@@ -2,7 +2,7 @@
     margin-top: 14px;
     padding: 10px 14px;
     background: var(--accent-soft);
-    border-radius: 8px;
+    border-radius: var(--radius);
     font-size: 14px;
 }
 

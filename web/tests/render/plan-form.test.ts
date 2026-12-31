@@ -1,51 +1,60 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'svelte/server';
+import { bare } from './markup.js';
 import MemberPicker from '../../src/plan-form/MemberPicker.svelte';
 import EditReview from '../../src/plan-form/EditReview.svelte';
 import WeekdayPicker from '../../src/plan-form/WeekdayPicker.svelte';
 import type { EditPreview, Member } from '../../src/site/types.js';
 
 describe('the member picker', () => {
-    const members: Member[] = ['ann', 'bob', 'cat'].map((id) => ({ id, username: id, displayName: id.toUpperCase(), avatarUrl: '' }));
-    const draw = (selectedIds: string[]) => render(MemberPicker, { props: { members, selectedIds } }).body;
+    const crowd = (count: number): Member[] =>
+        Array.from({ length: count }, (_, i) => ({ id: `u${i}`, username: `user${i}`, displayName: `P${String.fromCharCode(65 + i)}`, avatarUrl: '' }));
+    const idsOf = (members: Member[]) => members.map((m) => m.id);
+    const draw = (members: Member[], selectedIds: string[], props: Record<string, unknown> = {}) =>
+        bare(render(MemberPicker, { props: { label: 'Who is coming?', members, selectedIds, ...props } }).body);
+    const removes = (body: string) => [...body.matchAll(/<button[^>]*aria-label="Remove (P[A-Z])"/g)].map((m) => m[1]);
+    const bulk = (body: string) => [...body.matchAll(/<button[^>]*>\s*((?:Add|Remove) everyone)\s*<\/button>/g)].map((m) => m[1]);
 
-    it('counts both columns in words', () => {
-        const body = draw(['bob']);
-        expect(body).toContain('Members (2)');
-        expect(body).toContain('Invited (1)');
+    it('names its search box with the label it was given', () => {
+        const body = draw(crowd(3), []);
+        const box = body.match(/<input[^>]*>/)?.[0] ?? '';
+        const id = box.match(/ id="([^"]+)"/)?.[1];
+        const named = box.includes('aria-label="Who is coming?"') || new RegExp(`<label[^>]* for="${id}"[^>]*>\\s*Who is coming\\?`).test(body);
+        expect(named).toBe(true);
     });
 
-    it('names each chip for what pressing it does', () => {
-        const body = draw(['bob']);
-        expect(body).toContain('aria-label="Add ANN"');
-        expect(body).toContain('aria-label="Remove BOB"');
-        expect(body).not.toContain('title=');
+    it('draws only the people picked, each a button to take them off, until the box is used', () => {
+        const body = draw(crowd(3), ['u1']);
+        expect(removes(body)).toEqual(['PB']);
+        expect(body).toContain('1 of 3 picked');
+        expect(body).not.toContain('PA');
+        expect(body).not.toContain('PC');
     });
 
-    describe('given words of its own', () => {
-        const body = render(MemberPicker, {
-            props: {
-                members,
-                selectedIds: ['bob'],
-                chosenHead: 'Running it with you',
-                addName: (name: string) => `Have ${name} run it too`,
-                removeName: (name: string) => `Stop ${name} running it`,
-                bulk: false
-            }
-        }).body;
+    it('draws eight in full, and counts the rest past that', () => {
+        const eight = draw(crowd(12), idsOf(crowd(8)));
+        expect(removes(eight)).toHaveLength(8);
+        expect(eight).not.toMatch(/and \d+ more/);
 
-        it('has no Add all or Clear', () => {
-            expect(body).not.toContain('Add all');
-            expect(body).not.toContain('Clear');
-            expect(draw(['bob'])).toContain('Add all');
-        });
+        const ten = draw(crowd(12), idsOf(crowd(10)));
+        expect(removes(ten)).toHaveLength(8);
+        expect(ten).toMatch(/<button[^>]*>\s*and 2 more\s*<\/button>/);
+        expect(ten).toContain('10 of 12 picked');
     });
 
-    it('draws someone who stays picked as no button, with why', () => {
-        const body = render(MemberPicker, { props: { members, selectedIds: ['bob', 'cat'], locked: ['bob'], lockedName: 'made the plan' } }).body;
-        expect(body).not.toContain('aria-label="Remove BOB"');
-        expect(body).toMatch(/<span class="chip selected fixed">[\s\S]*?BOB[\s\S]*?made the plan<\/span>/);
-        expect(body).toContain('aria-label="Remove CAT"');
+    it('has one button for everyone, which turns round only once all are picked', () => {
+        const three = crowd(3);
+        expect(bulk(draw(three, ['u0', 'u1'], { everyone: true }))).toEqual(['Add everyone']);
+        expect(bulk(draw(three, idsOf(three), { everyone: true }))).toEqual(['Remove everyone']);
+        expect(bulk(draw(three, ['u0']))).toEqual([]);
+    });
+
+    it('always draws someone who stays picked, with why and no way to take them off', () => {
+        const ten = crowd(10);
+        const body = draw(ten, idsOf(ten), { locked: ['u9'], lockedName: 'made the plan' });
+        expect(body.replace(/<[^>]*>/g, ' ')).toMatch(/PJ\s+made the plan/);
+        expect(body).not.toContain('Remove PJ');
+        expect(removes(body)).not.toHaveLength(0);
     });
 });
 

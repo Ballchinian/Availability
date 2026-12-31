@@ -1,4 +1,6 @@
 import type { CompareScreen, PlanTemplate } from '../site/types.js';
+import { isoFromNow } from '../calendar/calendar.js';
+import { PLAN_SPANS } from '../site/format.js';
 import { chosenDays } from './WeekdayPicker.svelte';
 
 export interface Fault {
@@ -24,6 +26,22 @@ export class PlanDraft {
         return chosenDays(this.dayOn);
     }
 
+    get when(): number | 'day' | null {
+        if (this.mode === 'announce') return 'day';
+        if (this.start !== isoFromNow(1, 'day')) return null;
+        return PLAN_SPANS.find(({ days }) => this.end === isoFromNow(days, 'day'))?.days ?? null;
+    }
+
+    get usesMore() {
+        return Boolean(this.description || this.hostIds.length || this.repeatWeeks || this.weekdays.length < 7 || this.when === null);
+    }
+
+    ask(days: number) {
+        this.mode = 'collect';
+        this.start = isoFromNow(1, 'day');
+        this.end = isoFromNow(days, 'day');
+    }
+
     key() {
         return JSON.stringify([
             this.name, this.description, this.mode, this.start, this.end, this.dayOn, this.date, this.time,
@@ -32,7 +50,7 @@ export class PlanDraft {
     }
 
     missing(): Fault | null {
-        if (!this.name.trim()) return { field: 'name', msg: 'Give the plan a name.' };
+        if (!this.name.trim()) return { field: 'name', msg: 'Say what you are planning.' };
         if (this.mode === 'announce') {
             if (!this.date) return { field: 'date', msg: 'Pick the date the plan is on.' };
         } else {
@@ -78,14 +96,6 @@ export class PlanDraft {
         this.hostIds = (hostIds ?? []).filter((id) => id !== me);
         this.repeatWeeks = plan.repeatWeeks;
         this.wasRepeating = Boolean(plan.repeatWeeks);
-    }
-
-    clear() {
-        this.name = '';
-        this.description = '';
-        this.date = '';
-        this.time = '';
-        this.repeatWeeks = null;
     }
 
     #allow(weekdays: number[] | null) {

@@ -1,113 +1,103 @@
-.picker {
+.picker .box {
     display: flex;
-    gap: 14px;
-}
-
-@media (max-width: 600px) {
-    .picker {
-        flex-direction: column;
-    }
-
-    .picker .list {
-        max-height: 220px;
-    }
-}
-
-.picker .col {
-    flex: 1 1 0;
-    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
     background: var(--bg);
-    border: 1px solid var(--border);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
+}
+
+.picker .box:has(input:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.picker .box input[type='text'] {
+    flex: 1 1 140px;
+    width: auto;
+    min-height: 34px;
+    padding: 0 8px;
+    background: none;
+    border: 0;
+    outline: none;
+}
+
+.picker .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 4px 12px;
+    background: var(--accent-soft);
+    border: 1px solid var(--control-border);
     border-radius: 10px;
-    overflow: hidden;
-}
-
-.col-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border);
-    font-size: 13px;
-    color: var(--muted);
-}
-
-.col-head > span:first-child {
-    white-space: nowrap;
-}
-
-.col-head .head-actions {
-    display: flex;
-    gap: 6px;
-}
-
-.col-head .search {
-    background: var(--panel);
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
     color: var(--text);
-    padding: 4px 8px;
-    font-size: 13px;
-    width: 120px;
-}
-
-.list {
-    list-style: none;
-    margin: 0;
-    padding: 8px;
-    max-height: 320px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-height: 80px;
-}
-
-.list.drop {
-    background: rgba(88, 101, 242, 0.04);
-}
-
-.chip {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    text-align: left;
-    background: var(--panel);
-    border: 1px solid var(--control-border);
-    border-radius: 8px;
-    color: var(--text);
-    padding: 5px 8px;
-    font-size: 14px;
+    font: inherit;
+    font-size: 15px;
     cursor: pointer;
 }
 
-.chip:hover {
-    border-color: var(--accent);
+.picker .chip:hover {
+    border-color: var(--link);
 }
 
-.chip img {
-    border-radius: 50%;
-}
-
-.chip.selected {
-    background: var(--accent-soft);
-}
-
-.chip.fixed,
-.chip.fixed:hover {
+.picker .chip.fixed,
+.picker .chip.fixed:hover {
     border-color: var(--border);
     cursor: default;
 }
 
-.chip.fixed .small {
-    margin-left: auto;
+.picker .opts {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+    background: var(--bg);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
 }
 
-.list .empty {
+.picker .opts li.muted {
+    padding: 8px 10px;
+}
+
+.picker .opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 4px 10px;
+    background: none;
+    border: 0;
+    border-radius: 10px;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.picker .opt:hover {
+    background: var(--accent-soft);
+}
+
+.picker .opt:focus-visible {
+    outline-offset: -2px;
+}
+
+.picker .opt img {
+    border-radius: 50%;
+}
+
+.picker .count {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
     color: var(--muted);
-    font-size: 13px;
-    padding: 8px;
-    text-align: center;
+    font-size: 14px;
 }

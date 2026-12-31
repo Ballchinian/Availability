@@ -82,7 +82,7 @@ describe('a field at fault', () => {
     });
 
     it('marks only the date the range error is about', () => {
-        const body = render(RangeField, { props: { fault: 'end', errorId: 'form-error' } }).body;
+        const body = render(RangeField, { props: { min: '2026-08-01', fault: 'end', errorId: 'form-error' } }).body;
         expect(body).toMatch(/<input id="end"[^>]*aria-invalid="true" aria-describedby="form-error"/);
         expect(body).not.toMatch(/<input id="start"[^>]*aria-invalid/);
     });
