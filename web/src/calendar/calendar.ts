@@ -79,21 +79,9 @@ export function repeatSeries(plan: RepeatSource): PlanShape[] {
     return out;
 }
 
-export function countDays(start: string, end: string, allowedWeekdays?: number[] | null): number {
-    const a = new Date(`${start}T00:00:00`);
-    const b = new Date(`${end}T00:00:00`);
-    const span = Math.round((b.getTime() - a.getTime()) / 86400000) + 1;
-    if (span < 1) return 0;
-    if (!allowedWeekdays || allowedWeekdays.length === 0) return span;
-
-    //setDate, since adding 24 hours drifts the weekday when the clocks change
-    let n = 0;
-    const d = new Date(a);
-    for (let i = 0; i < span; i++) {
-        if (allowedWeekdays.includes(d.getDay())) n++;
-        d.setDate(d.getDate() + 1);
-    }
-    return n;
+export function countDays(start: string, end: string): number {
+    const span = new Date(`${end}T00:00:00`).getTime() - new Date(`${start}T00:00:00`).getTime();
+    return Math.max(0, Math.round(span / 86400000) + 1);
 }
 
 export function buildMonths(start: string, end: string): Month[] {

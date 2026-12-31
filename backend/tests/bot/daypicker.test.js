@@ -87,7 +87,7 @@ function newMessage({ guild = false } = {}) {
         store.order.push('press answered');
     };
     const send = (customId, values = []) => handleFreeComponent({
-        customId, values, user: { id: ME }, inGuild: () => guild, message: { id: '555' }, update: show('update'), reply: show('reply')
+        customId, values, user: { id: ME }, inGuild: () => guild, message: { id: '555' }, update: show('update'), reply: show('reply'), deleteReply: async () => {}
     });
     ui.button = (label) => ui.controls.find((c) => c.label === label);
     ui.list = () => ui.controls.find((c) => c.options);

@@ -15,6 +15,10 @@ export const requiredPermissions = new PermissionsBitField([
     P.EmbedLinks
 ]);
 
+export function canPlan(member, cfg) {
+    return member.permissions.has(P.ManageGuild) || member.roles.cache.has(cfg.plannerRoleId);
+}
+
 export function inviteUrl(clientId) {
     return `https://discord.com/oauth2/authorize?client_id=${clientId}&permissions=${requiredPermissions.bitfield}&scope=bot%20applications.commands`;
 }

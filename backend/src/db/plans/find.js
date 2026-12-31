@@ -40,13 +40,6 @@ export async function getActivePlansForUser(userId, fromDate) {
         .toArray();
 }
 
-export async function getLivePlansForUser(guildId, userId, fromDate) {
-    return col(collections.plans)
-        .find({ $and: [{ guildId }, onPlan(userId), stillOn(fromDate)] })
-        .sort({ createdAt: -1 })
-        .toArray();
-}
-
 export async function getFinishedPlansForUser(userId, fromDate, limit = 12) {
     return col(collections.plans)
         .find({

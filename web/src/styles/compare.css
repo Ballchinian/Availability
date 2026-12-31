@@ -25,39 +25,70 @@
     padding: 2px 0;
 }
 
-.group .hint {
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: normal;
+.screen .group > summary h2 {
+    display: inline;
+    margin: 0;
+    font: inherit;
 }
 
 .group > div:first-of-type {
     margin-top: 12px;
 }
 
-.edit-plan {
-    margin: 18px 0 0;
-}
-
 .repair {
     margin: 18px 0 0;
 }
 
-.miss {
-    margin: 16px 0;
+.best {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+    width: 100%;
+    max-width: 560px;
+    margin-top: 8px;
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1px solid var(--control-border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
 }
 
-.miss label {
+.best strong {
+    color: var(--heading);
+}
+
+.best .good {
+    font-weight: 600;
+}
+
+.best .muted {
+    grid-column: 1 / -1;
+}
+
+button.best {
+    cursor: pointer;
+}
+
+button.best:hover,
+.best[aria-expanded='true'] {
+    border-color: var(--link);
+}
+
+.best + .link-btn,
+.set-day + .link-btn {
+    margin-top: 14px;
+}
+
+.set-day {
+    max-width: 560px;
+    margin: 12px 0 20px;
+}
+
+.set-day .primary {
     display: block;
-    font-size: 14px;
-    margin-bottom: 6px;
-}
-
-/*Chrome puts 2px either side of a range input, which takes it past 100%*/
-.miss input[type='range'] {
-    width: 260px;
-    max-width: 100%;
-    margin-inline: 0;
+    margin-top: 12px;
 }
 
 .cday {
@@ -69,7 +100,7 @@
     align-items: center;
     justify-content: center;
     border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 6px;
+    border-radius: 10px;
     background: var(--bg);
     color: #fff;
     cursor: pointer;
@@ -133,7 +164,6 @@
     outline-offset: 2px;
 }
 
-.waiting,
 .takeon {
     margin-top: 10px;
     display: flex;
@@ -146,9 +176,10 @@
     background: none;
     border: 1px solid var(--control-border);
     color: var(--text);
-    border-radius: 8px;
-    padding: 7px 12px;
-    font-size: 13px;
+    border-radius: var(--radius);
+    padding: 9px 16px;
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
 }
 

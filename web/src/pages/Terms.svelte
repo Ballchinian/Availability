@@ -5,7 +5,7 @@
 <Legal title="Availability Terms of Service">
     <p>
         Availability is a free, hobby-run tool: this website plus a Discord bot that helps a group find a
-        day they can all make. A planner starts a plan and the bot opens a private thread for it. The plan
+        day they can all make. Someone starts a plan and the bot opens a private thread for it. The plan
         either asks everyone which days they're free, with an overview of the days that suit the most
         people, or already has its day and asks who's coming. By using the website or adding the bot to a
         Discord server, you agree to these terms.
@@ -27,10 +27,8 @@
         Whoever runs the plan gets a DM saying you did.
     </p>
     <p>
-        Planners can invite you to a plan. Whoever runs it can, once its day is set, leave you off that day's list,
-        which means no ping and no DM about it; you stay on the plan, and moving or undoing the day invites
-        you back. They can also mark you as coming or not on the plan's board, which your own answer
-        replaces. What we know about you, and how to get it deleted, is in the Privacy Policy.
+        Whoever starts a plan can invite you to it. Whoever runs it can also mark you as coming or not on
+        the plan's board, which your own answer replaces. What we know about you, and how to get it deleted, is in the Privacy Policy.
     </p>
 
     <h2>No warranty</h2>

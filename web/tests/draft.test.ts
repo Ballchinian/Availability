@@ -1,0 +1,92 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { PlanDraft } from '../src/plan-form/draft.svelte.js';
+
+beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 20, 12) });
+});
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+const asking = (days: number) => {
+    const draft = new PlanDraft();
+    draft.name = 'Bowling';
+    draft.ask(days);
+    return draft;
+};
+
+const dated = (draft: PlanDraft) => {
+    draft.mode = 'announce';
+    draft.date = '2027-02-14';
+    draft.time = '19:00';
+    return draft;
+};
+
+describe('asking about a window', () => {
+    it.each([
+        [14, '2027-01-03'],
+        [28, '2027-01-17'],
+        [90, '2027-03-20']
+    ])('runs from tomorrow to %i days from today, and knows itself again', (days, end) => {
+        const draft = asking(days);
+        expect([draft.start, draft.end]).toEqual(['2026-12-21', end]);
+        expect(draft.when).toBe(days);
+    });
+
+    it('is none of the three once either end is moved', () => {
+        const later = asking(28);
+        later.start = '2026-12-22';
+        expect(later.when).toBeNull();
+
+        const longer = asking(28);
+        longer.end = '2027-01-18';
+        expect(longer.when).toBeNull();
+    });
+});
+
+describe('going between a date and a window', () => {
+    it('reads as having a date until a window is asked for', () => {
+        const draft = dated(asking(28));
+        expect(draft.when).toBe('day');
+        draft.ask(14);
+        expect(draft.mode).toBe('collect');
+        expect(draft.when).toBe(14);
+    });
+
+    it('sends no window once there is a date', () => {
+        const sent = JSON.stringify(dated(asking(28)).body());
+        expect(sent).toContain('2027-02-14');
+        expect(sent).not.toContain('2026-12-21');
+        expect(sent).not.toContain('2027-01-17');
+    });
+
+    it('sends no date once it goes back to a window', () => {
+        const draft = dated(asking(28));
+        draft.ask(14);
+        const sent = JSON.stringify(draft.body());
+        expect(sent).toContain('2026-12-21');
+        expect(sent).toContain('2027-01-03');
+        expect(sent).not.toContain('2027-02-14');
+    });
+});
+
+describe('whether a plan uses more than the short form shows', () => {
+    it('does not for a name, people, a date and a time', () => {
+        expect(asking(28).usesMore).toBe(false);
+        const draft = dated(asking(28));
+        draft.guestIds = ['ann', 'bo'];
+        expect(draft.usesMore).toBe(false);
+    });
+
+    it.each<[string, (draft: PlanDraft) => void]>([
+        ['a description', (d) => (d.description = 'Bring socks')],
+        ['a co-host', (d) => (d.hostIds = ['ann'])],
+        ['only some weekdays', (d) => (d.dayOn = [true, false, true, true, true, true, true])],
+        ['a repeat', (d) => (d.repeatWeeks = 2)],
+        ['a window of its own', (d) => (d.end = '2027-01-18')]
+    ])('does for %s', (_what, change) => {
+        const draft = asking(28);
+        change(draft);
+        expect(draft.usesMore).toBe(true);
+    });
+});

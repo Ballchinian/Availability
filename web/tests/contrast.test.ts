@@ -82,13 +82,12 @@ describe('controls', () => {
         '.day',
         '.hour',
         '.ghost',
-        '.chip',
+        '.picker .chip',
         '.bchip',
-        '.quick',
+        '.best',
         '.wday',
-        '.col-head .search',
+        '.picker .box',
         '.field textarea',
-        ".pick-panel input[type='time']",
         ".horizon-row input[type='date']"
     ])('%s is edged in --control-border', (selector) => {
         expect(value(selector, 'border')).toContain('var(--control-border)');

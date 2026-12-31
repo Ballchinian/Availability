@@ -2,18 +2,19 @@ import { describe, it, expect } from 'vitest';
 import { render } from 'svelte/server';
 import { buttons, stops } from './markup.js';
 import CompareGrid from '../../src/overview/CompareGrid.svelte';
+import { DAY_HOURS } from '../../src/calendar/hours.js';
 import { formatLong } from '../../src/site/format.js';
+import type { DayScore } from '../../src/overview/overlap.js';
 
 describe('the compare grid', () => {
+    const scored = (day: Partial<DayScore> = {}): DayScore[] =>
+        Array.from({ length: 14 }, (_, i) => {
+            const date = `2026-08-${String(i + 1).padStart(2, '0')}`;
+            return date === '2026-08-05' ? { date, ids: ['a'], hours: DAY_HOURS, of: 1, ...day } : { date, ids: [], hours: [], of: 1 };
+        });
     const draw = (props: Record<string, unknown>) =>
         render(CompareGrid, {
-            props: {
-                start: '2026-08-01',
-                end: '2026-08-14',
-                freeByDate: { '2026-08-05': [{ userId: 'a', hours: [] }] },
-                inCount: 1,
-                ...props
-            }
+            props: { start: '2026-08-01', end: '2026-08-14', scores: scored(), onpick: () => {}, ...props }
         }).body;
 
     it('is one Tab stop, on the day being looked at', () => {
@@ -34,9 +35,16 @@ describe('the compare grid', () => {
         expect(draw({ chosenDate: '2026-08-05' })).toContain('the day this plan is set for');
     });
 
-    it('counts only the people in who have answered a day, and says how many have not', () => {
-        const body = draw({ inCount: 3, missAllowed: 1, unansweredByDate: { '2026-08-05': ['b'] } });
-        expect(body).toContain(`${formatLong('2026-08-05')}: 1 of 2 free, 24h in common, 1 hasn't answered it`);
+    it('says how many can make each day and for how long, and how many have not answered it', () => {
+        const day = formatLong('2026-08-05');
+        const one = draw({ scores: scored({ of: 2 }), unansweredByDate: { '2026-08-05': ['b'] } });
+        expect(one).toContain(`"${day}: 1 of 2 can make it, 24h together, 1 hasn't answered it"`);
+        const two = draw({ unansweredByDate: { '2026-08-05': ['b', 'c'] } });
+        expect(two).toContain(`"${day}: 1 of 1 can make it, 24h together, 2 haven't answered it"`);
+    });
+
+    it('gives no hours for a day nobody can make', () => {
+        expect(draw({})).toContain(`"${formatLong('2026-08-06')}: 0 of 1 can make it"`);
     });
 
     it('marks nothing when no day is set', () => {
@@ -50,16 +58,16 @@ describe('the compare grid', () => {
         expect(body).toMatch(/class="num">5(<!--[^>]*-->)?<svg class="tick"/);
     });
 
-    it('draws the days before today as out', () => {
-        expect(buttons(draw({ today: '2026-08-06' }))).toBe(9);
-    });
-
-    it('keeps every day on a grid that is only looked back at', () => {
-        expect(buttons(draw({ today: null }))).toBe(14);
+    it('can press every day that has a score, and starts on the first of them', () => {
+        expect(buttons(draw({}))).toBe(14);
+        const some = draw({ scores: scored().filter((s) => s.date > '2026-08-05' && s.date !== '2026-08-08') });
+        expect(buttons(some)).toBe(8);
+        expect(some).not.toContain(`"${formatLong('2026-08-08')}: `);
+        expect(stops(some)).toEqual([expect.stringContaining(formatLong('2026-08-06'))]);
     });
 
     it('gives the hours in common on each day that has any', () => {
-        const body = draw({ freeByDate: { '2026-08-05': [{ userId: 'a', hours: [17, 18] }] } });
+        const body = draw({ scores: scored({ hours: [17, 18] }) });
         expect(body).toContain('<span class="shared">2h</span>');
         expect(body.match(/<span class="shared"><\/span>/g)).toHaveLength(13);
     });

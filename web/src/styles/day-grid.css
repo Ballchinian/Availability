@@ -53,7 +53,7 @@
     align-items: center;
     justify-content: center;
     border: 1px solid var(--control-border);
-    border-radius: 6px;
+    border-radius: 10px;
     background: var(--bg);
     color: var(--text);
     font-size: 13px;
@@ -131,7 +131,7 @@
     padding: 12px 14px;
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: var(--radius);
 }
 
 .horizon-row {
@@ -144,7 +144,7 @@
 .horizon-row input[type='date'] {
     background: var(--panel);
     border: 1px solid var(--control-border);
-    border-radius: 8px;
+    border-radius: var(--radius);
     color: var(--text);
     padding: 6px 10px;
     font-size: 14px;
@@ -173,6 +173,10 @@
 
 .actionbar .primary {
     margin: 0 0 0 auto;
+}
+
+.actionbar .primary:only-child {
+    width: 100%;
 }
 
 .actionbar .msg:not(.silent) {

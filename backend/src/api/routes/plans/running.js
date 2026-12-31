@@ -18,15 +18,6 @@ function readDay(plan, { date, time }) {
     return read === false ? { error: BAD_TIME } : { date, time: read };
 }
 
-function narrowedTo(plan, { inviteMode, attendingIds }) {
-    if (inviteMode !== 'attending' || !Array.isArray(attendingIds)) return null;
-    const here = new Set(plan.participants.map((p) => p.userId));
-    const kept = attendingIds.filter((id) => here.has(id));
-    if (!kept.length) return null;
-    const out = plan.participants.filter((p) => inOf(p) === false).map((p) => p.userId);
-    return [...new Set([...kept, ...out])];
-}
-
 async function editTime(req, time) {
     const { plan, ctx } = req;
     const actorName = ctx.member.displayName;
@@ -40,7 +31,7 @@ async function setDay(req, { date, time }) {
     const { plan, ctx } = req;
     const actorName = ctx.member.displayName;
     const changed = Boolean(plan.chosenDate && plan.chosenDate !== date);
-    await setPlanChosen(plan.planId, date, time, plan.chosenNote || null, narrowedTo(plan, req.body), byOf(req));
+    await setPlanChosen(plan.planId, date, time, plan.chosenNote || null, byOf(req));
 
     const event = { type: changed ? 'moved' : 'chosen', by: req.user.id, byName: actorName, date, time, probe: true };
     if (changed) event.from = plan.chosenDate;

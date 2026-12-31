@@ -21,19 +21,22 @@
 </script>
 
 <script lang="ts">
-    import { untrack } from 'svelte';
     import { repeatSeries } from '../calendar/calendar.js';
     import { listNames } from '../site/format.js';
     import type { CompareScreen, LeftPlan } from '../site/types.js';
+    import { inOf } from '../../../shared/coverage.js';
     import { todayIn } from '../calendar/zone.js';
     import { refocus } from '../site/focus.js';
     import ClockNote from '../calendar/ClockNote.svelte';
-    import CancelPanel from './CancelPanel.svelte';
-    import DayCompare from './DayCompare.svelte';
-    import HistoryPanel from './HistoryPanel.svelte';
     import RepeatDates from '../calendar/RepeatDates.svelte';
+    import { owing } from './AnswerBoard.svelte';
+    import Answers from './Answers.svelte';
+    import AttendanceBoard from './AttendanceBoard.svelte';
+    import CancelPanel from './CancelPanel.svelte';
+    import Days from './Days.svelte';
+    import HistoryPanel from './HistoryPanel.svelte';
+    import RemindPanel from './RemindPanel.svelte';
     import RepairPanel from './RepairPanel.svelte';
-    import Standing from './Standing.svelte';
     import TakeOn from './TakeOn.svelte';
     import YourAnswer from './YourAnswer.svelte';
 
@@ -44,149 +47,121 @@
         onleft?: (heard: LeftPlan) => void;
     } = $props();
 
+    const plan = $derived(data.plan);
     const host = $derived((data.role ?? 'host') === 'host');
-    const today = $derived(todayIn(data.plan.timeZone));
-    const cancelled = $derived(data.plan.status === 'cancelled');
-    const over = $derived(cancelled || Boolean(data.plan.chosenDate && data.plan.chosenDate < today));
-    const collecting = $derived(data.plan.status === 'collecting');
-    const passed = $derived(collecting && datesPassed(data.plan, today));
+    const today = $derived(todayIn(plan.timeZone));
+    const over = $derived(plan.status === 'cancelled' || Boolean(plan.chosenDate && plan.chosenDate < today));
+    const passed = $derived(plan.status === 'collecting' && datesPassed(plan, today));
+    const finding = $derived(plan.status === 'collecting' && !passed);
+
+    const waiting = $derived(owing(data.participants));
+    const noVote = $derived(plan.probeActive && data.participants.some((p) => p.invited && !p.override && !p.vote && inOf(p) !== false));
 
     const series = $derived(
-        data.plan.repeatWeeks
-            ? repeatSeries({ repeatWeeks: data.plan.repeatWeeks, dateRange: { start: data.plan.start, end: data.plan.end }, chosenDate: data.plan.chosenDate, chosenTime: data.plan.chosenTime })
+        plan.repeatWeeks
+            ? repeatSeries({ repeatWeeks: plan.repeatWeeks, dateRange: { start: plan.start, end: plan.end }, chosenDate: plan.chosenDate, chosenTime: plan.chosenTime })
             : []
     );
 
-    const chosen = $derived(
-        data.plan.chosenDate ? { date: data.plan.chosenDate, time: data.plan.chosenTime || '', note: data.plan.chosenNote || '' } : null
-    );
-
-    let selectedDate = $state<string | null>(
-        untrack(() => (data.plan.chosenDate && data.plan.chosenDate >= todayIn(data.plan.timeZone) ? data.plan.chosenDate : null))
-    );
-
     let stateLine = $state<HTMLElement>();
-    let runLine = $state<HTMLElement>();
 
     async function changed() {
         await onrefresh();
         refocus(() => stateLine);
     }
-
-    async function taken() {
-        await onrefresh();
-        refocus(() => runLine);
-    }
 </script>
 
-{#snippet state()}
-    {planState(data.plan, today)}{data.plan.guildName ? ` · ${data.plan.guildName}` : ''}
-{/snippet}
-
-{#if chosen && !over}
+{#if plan.chosenDate && !over}
     <div class="prompt good" bind:this={stateLine}>
-        <p>{@render state()}</p>
-        {#if chosen.time}<ClockNote zone={data.plan.timeZone} date={chosen.date} time={chosen.time} />{/if}
-        {#if chosen.note}<p>{chosen.note}</p>{/if}
+        <p>{planState(plan, today)}</p>
+        {#if plan.chosenTime}<ClockNote zone={plan.timeZone} date={plan.chosenDate} time={plan.chosenTime} />{/if}
+        {#if plan.chosenNote}<p>{plan.chosenNote}</p>{/if}
     </div>
 {:else}
-    <p class="muted" bind:this={stateLine}>{@render state()}</p>
-    {#if chosen?.note}<p class="muted small">{chosen.note}</p>{/if}
-{/if}
-{#if data.plan.description}
-    <p class="muted small">{data.plan.description}</p>
-{/if}
-
-{#if data.hosts}
-    <p class="muted small" bind:this={runLine}>
-        {data.hosts.length ? `Run by ${listNames(data.hosts)}.` : 'Nobody who runs this is still in the server.'}
+    <p class="muted" bind:this={stateLine}>
+        {finding ? `${data.participants.length - waiting.length} of ${data.participants.length} have answered` : planState(plan, today)}
     </p>
+    {#if plan.chosenNote}<p class="muted small">{plan.chosenNote}</p>{/if}
+{/if}
+{#if plan.description}<p>{plan.description}</p>{/if}
+
+{#if data.hosts?.length === 0}
+    <p class="muted small">Nobody who runs this is still in the server.</p>
 {/if}
 {#if data.canTakeOn && !over}
-    <TakeOn {planId} ontaken={taken} />
-{/if}
-{#if data.plan.repeatedFrom}
-    <p class="muted small">This came round from <a href="#/plan/{data.plan.repeatedFrom}/overview">the one before it</a>.</p>
-{/if}
-{#if data.plan.repeatedInto}
-    <p class="muted small">This one has come round again. <a href="#/plan/{data.plan.repeatedInto}/overview">Open the one after it</a>.</p>
+    <TakeOn {planId} ontaken={changed} />
 {/if}
 
-<p class="ways">
-    {#if data.plan.threadUrl}
-        <a href={data.plan.threadUrl} target="_blank" rel="noopener">Open the thread in Discord</a>
+{#if passed && host}
+    <p class="ways"><a href="#/plan/{planId}/edit">Ask about new dates</a></p>
+{/if}
+
+{#if finding}
+    <Days {data} {host} onsaved={changed} />
+
+    {#if waiting.length}
+        <section>
+            <h2>Still to answer</h2>
+            <p>{listNames(waiting.map((p) => p.displayName))}</p>
+            {#if host}<RemindPanel {planId} />{/if}
+        </section>
     {/if}
-    {#if data.youAreIn && collecting && !passed}
-        <a href="#/plan/{planId}">Fill in your own dates</a>
+    {#if data.youAreIn}
+        <p class="ways"><a href="#/plan/{planId}">Fill in your own dates</a></p>
     {/if}
-    {#if data.isPlanner ?? true}
-        <a href="#/g/{data.plan.guildId}?like={planId}">Plan another like this</a>
-    {/if}
-</p>
-
-{#if host && over}
-    <p class="muted small">Deleting its thread in Discord clears it for good.</p>
 {/if}
 
-{#if data.you && chosen && !over}
-    <YourAnswer
-        {planId}
-        vote={data.you.vote}
-        invited={data.you.invited}
-        repeats={Boolean(data.plan.repeatWeeks)}
-        onanswered={onrefresh}
-        {onleft}
-    />
-{/if}
-
-<Standing {planId} {data} {host} {over} onmoved={onrefresh} />
-
-{#if !chosen || cancelled}
-    <section class="group">
-        <h2>Everyone's days</h2>
-
-        {#if data.confirmedCount > 0 || !cancelled}
-            <DayCompare
-                {planId}
-                start={data.plan.start}
-                end={data.plan.end}
-                allowedWeekdays={data.plan.allowedWeekdays}
-                freeByDate={data.freeByDate}
-                participants={data.participants}
-                totalParticipants={data.totalParticipants}
-                timeZone={data.plan.timeZone}
-                readOnly={over}
-                guest={!host}
-                names={data.seesDays ?? true}
-                unansweredCounts={data.unansweredCounts ?? null}
-                {chosen}
-                bind:selectedDate
-                onsaved={changed}
-            />
-        {:else}
-            <p class="muted">Nobody had filled their dates in before this was called off, so there is nothing to look back at.</p>
-        {/if}
+{#if plan.chosenDate}
+    {#if data.you && !over}
+        <YourAnswer
+            {planId}
+            vote={data.you.vote}
+            invited={data.you.invited}
+            repeats={Boolean(plan.repeatWeeks)}
+            onanswered={onrefresh}
+            {onleft}
+        />
+    {/if}
+    <section>
+        <h2>Who's coming</h2>
+        <AttendanceBoard {planId} participants={data.participants} chosenDate={plan.chosenDate} {host} readOnly={over} onmoved={onrefresh} />
+        {#if host && !over && noVote}<RemindPanel {planId} />{/if}
     </section>
 {/if}
 
-{#if data.plan.repeatWeeks && !over}
-    <section class="group">
-        <h2>Comes round again</h2>
-        <p class="muted small">{repeatLine(data.plan, series)}</p>
-        {#if chosen && series.length}<RepeatDates first={chosen.date} shapes={series} />{/if}
-    </section>
-{/if}
+<details class="more">
+    <summary>More</summary>
 
-{#if host && !over}
-    <p class="edit-plan"><a class="ghost" href="#/plan/{planId}/edit">Edit plan</a></p>
-{/if}
+    {#if data.hosts?.length}<p class="muted">Run by {listNames(data.hosts)}{plan.guildName ? ` in ${plan.guildName}` : ''}.</p>{/if}
+    {#if plan.repeatedFrom}
+        <p class="muted">This came round from <a href="#/plan/{plan.repeatedFrom}/overview">the one before it</a>.</p>
+    {/if}
+    {#if plan.repeatedInto}
+        <p class="muted">This one has come round again. <a href="#/plan/{plan.repeatedInto}/overview">Open the one after it</a>.</p>
+    {/if}
+    <p class="ways">
+        {#if host && !over}<a href="#/plan/{planId}/edit">Edit plan</a>{/if}
+        {#if data.isPlanner ?? true}<a href="#/g/{plan.guildId}?like={planId}">Plan another like this</a>{/if}
+        {#if plan.threadUrl}<a href={plan.threadUrl} target="_blank" rel="noopener">Open the thread in Discord</a>{/if}
+    </p>
 
-<HistoryPanel history={data.history} />
+    {#if plan.repeatWeeks && !over}
+        <section class="group">
+            <h2>Comes round again</h2>
+            <p class="muted small">{repeatLine(plan, series)}</p>
+            {#if plan.chosenDate && series.length}<RepeatDates first={plan.chosenDate} shapes={series} />{/if}
+        </section>
+    {/if}
+    {#if !plan.chosenDate}<Answers {data} {host} {over} onmoved={onrefresh} />{/if}
+    <HistoryPanel history={data.history} />
 
-{#if host && !over}
-    <section class="group">
-        <h2>End this plan</h2>
-        <CancelPanel {planId} repeats={Boolean(data.plan.repeatWeeks)} oncancelled={changed} />
-    </section>
-    <RepairPanel {planId} />
-{/if}
+    {#if host}
+        <section class="group">
+            {#if !over}
+                <RepairPanel {planId} />
+                <CancelPanel {planId} repeats={Boolean(plan.repeatWeeks)} oncancelled={changed} />
+            {/if}
+            <p class="muted small">Deleting its thread in Discord deletes the plan too.</p>
+        </section>
+    {/if}
+</details>

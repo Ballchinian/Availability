@@ -19,7 +19,6 @@
         //DMs already sent link to /compare
         '/plan/:planId/compare': Overview,
         '/plan/:planId/edit': PlanForm,
-        //Older /mylink replies link to /dates
         '/plan/:planId/dates': PlanForm,
         '/terms': Terms,
         '/privacy': Privacy,

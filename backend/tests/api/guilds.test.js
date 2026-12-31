@@ -106,7 +106,7 @@ describe('who runs a new plan', () => {
 
     it('counts someone who has left once, however many lists they were on', async () => {
         const res = await start(form({ participantIds: ['bo', 'gone'], hostIds: ['gone', 'sam'] }));
-        expect(await res.json()).toMatchObject({ invited: 1, dropped: 1 });
+        expect(await res.json()).toMatchObject({ dropped: 1 });
     });
 
     it('reads anything that is not a list as nobody picked', async () => {

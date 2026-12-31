@@ -54,14 +54,6 @@ describe('choosing the day a plan is already on', () => {
     });
 });
 
-describe('narrowing the list to the people who can make it', () => {
-    it('keeps anyone who said Not for me on it', async () => {
-        plans.set('ab12cd34ef', plan({ participants: [{ userId: 'ann', in: true }, { userId: 'bo', in: true }, { userId: 'cy', in: false }] }));
-        await post('/ab12cd34ef/choose', { date: inWindow, inviteMode: 'attending', attendingIds: ['ann'] });
-        expect(db.setPlanChosen).toHaveBeenCalledWith('ab12cd34ef', inWindow, null, null, ['ann', 'cy'], { id: 'planner', name: 'Ali' });
-    });
-});
-
 describe('queued announcements', () => {
     it('announce the plan they are handed rather than the one the request saw', async () => {
         const range = { start: ahead(1), end: ahead(20) };

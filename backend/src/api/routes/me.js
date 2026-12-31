@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { client } from '../../bot/client.js';
+import { canPlan } from '../../bot/permissions.js';
 import { requireUser } from '../../lib/session.js';
 import { getUserById, setUserGuilds, setUserTimeZone, getPlanningPrefs } from '../../db/users.js';
 import { getGuildConfigs } from '../../db/guilds.js';
@@ -42,7 +43,7 @@ router.get('/guilds', requireUser, async (req, res) => {
                 guildName: cfg?.guildName || guild.name,
                 iconUrl: guild.iconURL({ size: 64 }),
                 setupComplete: Boolean(cfg?.setupComplete),
-                isPlanner: Boolean(cfg?.plannerRoleId && member.roles.cache.has(cfg.plannerRoleId))
+                isPlanner: Boolean(cfg && canPlan(member, cfg))
             };
         })
     );

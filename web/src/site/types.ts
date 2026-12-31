@@ -251,11 +251,3 @@ export interface PlanTemplate {
     participantIds: string[];
     hostIds?: string[];
 }
-
-export interface CreatedPlan {
-    planId: string;
-    url: string;
-    invited: number;
-    dropped: number;
-    set?: boolean;
-}

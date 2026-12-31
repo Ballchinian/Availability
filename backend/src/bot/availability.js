@@ -1,9 +1,10 @@
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder, MessageFlags } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, StringSelectMenuOptionBuilder } from 'discord.js';
 import { getPlan, getPlanByThread, getOpenPlansForUser, getCollectingPlansForUser, confirmParticipant } from '../db/plans/index.js';
 import { getGuildConfig } from '../db/guilds.js';
 import { getAvailabilityInRange, replaceAvailabilityInRange } from '../db/availability.js';
 import { addAnswered, getPlanningPrefs } from '../db/users.js';
 import { answersMoved, setDayReply, cardFor, datesButton, answersButton } from './plans/index.js';
+import { replyAlone } from './private.js';
 import { planUrl } from './util.js';
 import { allowedDaysInRange, formatDay, formatDate, shiftDate, weekdayOf } from '../lib/dates.js';
 import { answersOn, coverageOf, daysToFill } from '../lib/coverage.js';
@@ -95,28 +96,28 @@ async function usablePlan(interaction, planId) {
 
 export async function handleFree(interaction) {
     if (!interaction.inGuild()) {
-        return interaction.reply({ content: 'Run this inside a server, not in a DM.', flags: MessageFlags.Ephemeral });
+        return replyAlone(interaction, { content: 'Run this inside a server, not in a DM.' });
     }
 
     const cfg = await getGuildConfig(interaction.guildId);
     if (!cfg?.setupComplete) {
-        return interaction.reply({ content: 'Run /setup first.', flags: MessageFlags.Ephemeral });
+        return replyAlone(interaction, { content: 'Run /setup first.' });
     }
 
     const here = await getPlanByThread(interaction.channelId);
-    if (here?.chosenDate) return interaction.reply({ ...setDayReply(here, interaction.user.id), flags: MessageFlags.Ephemeral });
+    if (here?.chosenDate) return replyAlone(interaction, setDayReply(here, interaction.user.id));
     if (here) {
         const { plan, error } = await usablePlan(interaction, here.planId);
-        if (error) return interaction.reply({ content: error, flags: MessageFlags.Ephemeral });
-        return interaction.reply({ ...(await pickerPayload(plan, interaction.user.id)), flags: MessageFlags.Ephemeral });
+        if (error) return replyAlone(interaction, { content: error });
+        return replyAlone(interaction, await pickerPayload(plan, interaction.user.id));
     }
 
     const plans = (await getOpenPlansForUser(interaction.guildId, interaction.user.id)).filter((p) => dayPages(p).length);
     if (!plans.length) {
-        return interaction.reply({ content: 'You are not in any open plans here right now.', flags: MessageFlags.Ephemeral });
+        return replyAlone(interaction, { content: 'You are not in any open plans here right now.' });
     }
     if (plans.length === 1) {
-        return interaction.reply({ ...(await pickerPayload(plans[0], interaction.user.id)), flags: MessageFlags.Ephemeral });
+        return replyAlone(interaction, await pickerPayload(plans[0], interaction.user.id));
     }
 
     const select = new StringSelectMenuBuilder()
@@ -127,10 +128,9 @@ export async function handleFree(interaction) {
             plans.slice(0, 25).map((p) => new StringSelectMenuOptionBuilder().setLabel(p.name.slice(0, 100)).setValue(p.planId))
         );
 
-    return interaction.reply({
+    return replyAlone(interaction, {
         content: 'You are in a few plans here. Which one are you filling in?',
-        components: [new ActionRowBuilder().addComponents(select)],
-        flags: MessageFlags.Ephemeral
+        components: [new ActionRowBuilder().addComponents(select)]
     });
 }
 
@@ -200,7 +200,7 @@ export async function handleFreeComponent(interaction) {
     //In the thread this button sits on the post everyone sees, so the list goes in a reply only they see
     if (step === 'open' && interaction.inGuild()) {
         const payload = error ? { content: error } : await pickerPayload(plan, interaction.user.id);
-        return interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
+        return replyAlone(interaction, payload);
     }
     if (error) return interaction.update(me && !interaction.inGuild() ? await cardFor(plan, me) : { content: error, components: [] });
     if (step === 'open' || step === 'plan') return interaction.update(await pickerPayload(plan, interaction.user.id));

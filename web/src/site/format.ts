@@ -1,6 +1,6 @@
 import { MONTHS, weekdayOf } from '../calendar/calendar.js';
 
-export { formatDay, formatDate, formatTime, describeWeekdays, REPEAT_WEEKS, describeRepeat } from '../../../shared/dates.js';
+export { formatDay, formatDate, formatTime, describeWeekdays, REPEAT_WEEKS, PLAN_SPANS, describeRepeat } from '../../../shared/dates.js';
 
 export function listNames(names: string[]): string {
     if (names.length < 2) return names[0] ?? '';

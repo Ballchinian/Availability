@@ -107,7 +107,7 @@ describe('hasActor', () => {
     it('leaves it off the repeat the sweep stopped, and says why it did', () => {
         expect(hasActor({ ...base, type: 'repeatended' })).toBe(false);
         expect(describeEvent({ ...base, type: 'repeatended' })).toBe(
-            'This one stopped coming round again, since nobody who runs it has the planner role any more'
+            'This one stopped coming round again, since nobody who runs it can start plans any more'
         );
     });
 

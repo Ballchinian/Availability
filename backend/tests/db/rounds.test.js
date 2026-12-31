@@ -94,10 +94,14 @@ describe('moving the day', () => {
         expect(store.bulk[0].updateOne.update.$set['participants.$.vote']).toBe('yes');
     });
 
-    it('ends everyone being sent back', async () => {
+    it('asks everyone, whoever was moved back or left off the last day', async () => {
         store.plan = onDay(SAT);
         await setPlanChosen('p1', SUN);
-        expect(store.writes[0].update.$set['participants.$[].sentBack']).toBeNull();
+        expect(store.writes[0].update.$set).toMatchObject({
+            probeActive: true,
+            'participants.$[].sentBack': null,
+            'participants.$[].invited': true
+        });
     });
 
     it('puts nothing back on a day the plan has not been on', async () => {

@@ -24,15 +24,21 @@ vi.mock('../../src/bot/client.js', () => ({
                     cache: new Map(),
                     fetch: async (id) => {
                         if (!inServer.has(id)) throw new Error('Unknown Member');
-                        return { id, displayName: inServer.get(id) };
+                        return {
+                            id,
+                            displayName: inServer.get(id),
+                            permissions: { has: () => id === 'ali' },
+                            roles: { cache: new Set(id === 'sam' ? ['r1'] : []) }
+                        };
                     }
-                }
+                },
+                iconURL: () => null
             })
         }
     }
 }));
 vi.mock('../../src/bot/cleanup.js', () => ({ computeUserGuilds: vi.fn() }));
-vi.mock('../../src/db/guilds.js', () => ({ getGuildConfigs: vi.fn(async () => [{ guildId: 'g1', guildName: 'The server' }]) }));
+vi.mock('../../src/db/guilds.js', () => ({ getGuildConfigs: vi.fn(async () => [{ guildId: 'g1', guildName: 'The server', setupComplete: true, plannerRoleId: 'r1' }]) }));
 vi.mock('../../src/db/plans/index.js', () => ({
     getActivePlansForUser: vi.fn(async () => live),
     getFinishedPlansForUser: vi.fn(async () => over)
@@ -76,6 +82,15 @@ beforeEach(() => {
     inServer.clear();
     for (const [id, name] of [['ali', 'Ali'], ['sam', 'Sam'], ['bo', 'Bo']]) inServer.set(id, name);
     sessionUser = { id: 'bo' };
+});
+
+describe('my servers', () => {
+    it.each([['ali', true], ['sam', true], ['bo', false]])('says whether %s can start a plan there, as an admin or a planner', async (id, can) => {
+        sessionUser = { id };
+        users.getUserById.mockResolvedValueOnce({ guilds: ['g1'] });
+        const { guilds } = await (await fetch(`${base}/guilds`)).json();
+        expect(guilds).toEqual([expect.objectContaining({ guildId: 'g1', isPlanner: can })]);
+    });
 });
 
 const read = async () => (await fetch(`${base}/plans`)).json();

@@ -48,6 +48,12 @@ export function describeWeekdays(allowedWeekdays, everyDay = '') {
     return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
+export const PLAN_SPANS = [
+    { label: 'Next 2 weeks', days: 14 },
+    { label: 'Next 4 weeks', days: 28 },
+    { label: 'Next 3 months', days: 90 }
+];
+
 export const REPEAT_WEEKS = [1, 2, 4];
 
 export function describeRepeat(weeks) {

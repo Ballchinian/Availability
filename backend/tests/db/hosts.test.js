@@ -55,7 +55,7 @@ vi.mock('../../src/db/mongo.js', () => {
     };
 });
 
-const { addHost, getActivePlansForUser, getFinishedPlansForUser, getLivePlansForUser, removeUserFromGuildPlans } = await import('../../src/db/plans/index.js');
+const { addHost, getActivePlansForUser, getFinishedPlansForUser, removeUserFromGuildPlans } = await import('../../src/db/plans/index.js');
 const { hostIdsOf } = await import('../../src/lib/hosts.js');
 const { canTakeOn } = await import('../../src/api/roles.js');
 
@@ -97,13 +97,6 @@ describe('the plans someone is on', () => {
         expect(ids(await getActivePlansForUser('ali', '2026-10-01'))).toEqual(['listed', 'old']);
     });
 
-    it('finds the same plans within one server', async () => {
-        rows.push(plan('elsewhere', { guildId: 'g2', hostIds: ['sam'] }));
-        expect(ids(await getLivePlansForUser('g1', 'sam', '2026-10-01'))).toEqual(['handed-on', 'listed', 'set']);
-        expect(ids(await getLivePlansForUser('g2', 'sam', '2026-10-01'))).toEqual(['elsewhere']);
-        expect(ids(await getLivePlansForUser('g1', 'bo', '2026-10-11'))).toEqual(['handed-on', 'listed', 'old']);
-    });
-
     it('splits the finished ones off the same way', async () => {
         expect(ids(await getFinishedPlansForUser('sam', '2026-10-01'))).toEqual(['been']);
         expect(ids(await getFinishedPlansForUser('ali', '2026-10-01'))).toEqual(['off']);
@@ -123,7 +116,6 @@ describe('the plans someone is on', () => {
         it('is still on for thirty days, for its guests and whoever runs it', async () => {
             expect(ids(await getActivePlansForUser('sam', '2026-10-01'))).toEqual(['ten-ago', 'thirty-ago']);
             expect(ids(await getActivePlansForUser('bo', '2026-10-01'))).toEqual(['ten-ago', 'thirty-ago']);
-            expect(ids(await getLivePlansForUser('g1', 'bo', '2026-10-01'))).toEqual(['ten-ago', 'thirty-ago']);
         });
 
         it('is over the day after, and in neither list twice', async () => {

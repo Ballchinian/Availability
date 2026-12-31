@@ -1,102 +1,47 @@
-import { DAY_HOURS, HOUR_COUNT } from '../calendar/hours.js';
+import { askedDays, inOf } from '../../../shared/coverage.js';
+import { DAY_HOURS, hoursOf } from '../calendar/hours.js';
 import { nextDay } from '../calendar/calendar.js';
+import { todayIn } from '../calendar/zone.js';
+import type { CompareScreen } from '../site/types.js';
 
 export interface FreePerson {
     userId: string;
     hours?: number[];
 }
 
-export interface WindowResult {
-    keptIds: string[];
-    window: number[];
-    droppedIds: string[];
+export interface DayScore {
+    date: string;
+    ids: string[];
+    hours: number[];
+    of: number;
 }
 
-export interface DayEval {
-    viable: boolean;
-    freeCount: number;
-    windowSize: number;
-    window: number[];
-    keptIds: string[];
-    droppedIds: string[];
-}
-
-interface Counted {
-    userId: string;
-    set: Set<number>;
-}
-
-const ALL = new Set(DAY_HOURS);
-
-function setOf(hours?: number[]): Set<number> {
-    return hours && hours.length ? new Set(hours) : ALL;
-}
-
-function intersect(a: Set<number>, b: Set<number>): Set<number> {
-    const out = new Set<number>();
-    for (const x of a) if (b.has(x)) out.add(x);
-    return out;
-}
-
-function windowOf(people: Counted[]): Set<number> {
-    if (!people.length) return new Set();
-    let w = new Set(people[0].set);
-    for (let i = 1; i < people.length; i++) {
-        w = intersect(w, people[i].set);
-        if (!w.size) break;
+export function bestTime(free: FreePerson[]): { ids: string[]; hours: number[] } {
+    const people = free.map((f) => ({ id: f.userId, hours: new Set(hoursOf(f.hours)) }));
+    let best = { ids: [] as string[], hours: [] as number[] };
+    for (const hour of DAY_HOURS) {
+        const here = people.filter((p) => p.hours.has(hour));
+        if (!here.length || here.length < best.ids.length) continue;
+        const hours = DAY_HOURS.filter((h) => here.every((p) => p.hours.has(h)));
+        if (here.length > best.ids.length || hours.length > best.hours.length) best = { ids: here.map((p) => p.id), hours };
     }
-    return w;
+    return best;
 }
 
-function windowsWithoutEach(kept: Counted[]): Set<number>[] {
-    const n = kept.length;
-    const prefix: Set<number>[] = new Array(n);
-    const suffix: Set<number>[] = new Array(n);
-
-    let acc = ALL;
-    for (let i = 0; i < n; i++) {
-        prefix[i] = acc;
-        acc = intersect(acc, kept[i].set);
-    }
-    acc = ALL;
-    for (let i = n - 1; i >= 0; i--) {
-        suffix[i] = acc;
-        acc = intersect(acc, kept[i].set);
-    }
-
-    return prefix.map((p, i) => intersect(p, suffix[i]));
+export function scoreDays(
+    dates: string[],
+    freeByDate: Record<string, FreePerson[]>,
+    unanswered: Record<string, string[]>,
+    inCount: number
+): DayScore[] {
+    return dates.map((date) => ({ date, ...bestTime(freeByDate[date] ?? []), of: inCount - (unanswered[date]?.length ?? 0) }));
 }
 
-export function bestWindow(free: FreePerson[], budget: number): WindowResult {
-    const kept: Counted[] = free.map((f) => ({ userId: f.userId, set: setOf(f.hours) }));
-    let window = windowOf(kept);
-    const dropped: string[] = [];
-    let b = budget;
-
-    while (b > 0 && window.size < HOUR_COUNT && kept.length > 1) {
-        const without = windowsWithoutEach(kept);
-        let bestIdx = -1;
-        let bestWin = window;
-        let bestSize = -1;
-        for (let i = 0; i < without.length; i++) {
-            const w = without[i];
-            if (w.size > bestSize) {
-                bestSize = w.size;
-                bestIdx = i;
-                bestWin = w;
-            }
-        }
-        const improves = bestSize > window.size;
-        const escapingEmpty = window.size === 0 && bestIdx !== -1;
-        if (!improves && !escapingEmpty) break;
-
-        dropped.push(kept[bestIdx].userId);
-        kept.splice(bestIdx, 1);
-        window = bestWin;
-        b -= 1;
-    }
-
-    return { keptIds: kept.map((k) => k.userId), window: [...window], droppedIds: dropped };
+export function bestDays(scores: DayScore[]): DayScore[] {
+    return scores
+        .filter((s) => s.ids.length)
+        .sort((a, b) => b.ids.length - a.ids.length || a.of - b.of || b.hours.length - a.hours.length || a.date.localeCompare(b.date))
+        .slice(0, 3);
 }
 
 export function unansweredByDate(
@@ -115,21 +60,11 @@ export function unansweredByDate(
     return out;
 }
 
-export function evaluateDay(free: FreePerson[], inCount: number, missAllowed: number, unansweredCount = 0): DayEval {
-    const counted = inCount - unansweredCount;
-    const freeCount = free.length;
-    const missingAuto = counted - freeCount;
-    if (counted === 0 || missingAuto > missAllowed) {
-        return { viable: false, freeCount, windowSize: 0, window: [], keptIds: [], droppedIds: [] };
-    }
-    const budget = missAllowed - missingAuto;
-    const { keptIds, window, droppedIds } = bestWindow(free, budget);
-    return {
-        viable: window.length > 0,
-        freeCount,
-        windowSize: window.length,
-        window,
-        keptIds,
-        droppedIds
-    };
+export function comparePlan({ plan, participants, freeByDate, unansweredCounts }: CompareScreen) {
+    const inCount = participants.filter((p) => inOf(p) === true).length;
+    const unanswered = unansweredCounts
+        ? Object.fromEntries(Object.entries(unansweredCounts).map(([date, n]) => [date, Array<string>(n).fill('')]))
+        : unansweredByDate(participants, freeByDate);
+    const dates = askedDays(plan).filter((d) => d >= todayIn(plan.timeZone));
+    return { scores: scoreDays(dates, freeByDate, unanswered, inCount), unanswered };
 }

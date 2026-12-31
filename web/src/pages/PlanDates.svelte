@@ -12,7 +12,7 @@
     import { api, errorText } from '../site/api.js';
     import { auth, loadMe } from '../site/auth.svelte.js';
     import { formatDate } from '../site/format.js';
-    import { countDays, isoFromNow, isWeekdayAllowed } from '../calendar/calendar.js';
+    import { isWeekdayAllowed } from '../calendar/calendar.js';
     import { browserZone, clocksAgree } from '../calendar/zone.js';
     import { guardUnsaved, selectionKey } from '../site/unsaved.js';
     import { measureBar } from '../site/actionbar.js';
@@ -40,8 +40,6 @@
     let saveError = $state('');
     let saveLine = $state<Status>();
 
-    let coveredUntil = $state('');
-
     let answering = $state(false);
     let answerError = $state('');
     let outArmed = $state(false);
@@ -54,13 +52,7 @@
     const mine = browserZone();
     const clocksDiffer = $derived(Boolean(data && mine && !clocksAgree(data.plan.timeZone, mine)));
 
-    const todayIso = isoFromNow(0, 'day');
-    const maxDate = isoFromNow(2, 'year');
-
     const allowedWeekdays = $derived<number[] | null>(data?.plan.allowedWeekdays ?? null);
-
-    const freeCount = $derived(Object.keys(selection).filter((d) => d >= todayIso && isWeekdayAllowed(d, allowedWeekdays)).length);
-    const totalDays = $derived(data ? countDays(data.plan.start > todayIso ? data.plan.start : todayIso, data.plan.end, allowedWeekdays) : 0);
 
     const joined = $derived(data ? (data.in !== undefined ? data.in : data.confirmed ? true : null) : null);
 
@@ -78,7 +70,6 @@
             for (const a of data.availability) obj[a.date] = a.hours || [];
             selection = obj;
             savedKey = selectionKey(obj);
-            coveredUntil = data.coveredUntil || '';
         } catch (err) {
             loadError = errorText(err);
         }
@@ -95,7 +86,7 @@
                 .map(([date, hours]) => ({ date, hours }));
             saved = await api<SavedForPlan>(`/plans/${params.planId}/availability`, {
                 method: 'POST',
-                body: JSON.stringify({ days, coveredUntil: coveredUntil || null })
+                body: JSON.stringify({ days })
             });
             savedKey = selectionKey(selection);
             if (data) Object.assign(data, { confirmed: true, in: saved.in ?? true, ask: saved.ask ?? '', toFill: saved.toFill ?? [] });
@@ -104,11 +95,6 @@
             tick().then(() => saveLine?.focus());
         }
         submitting = false;
-    }
-
-    function clearCovered() {
-        coveredUntil = '';
-        refocus(() => document.getElementById('covered'));
     }
 
     let answerLine = $state<HTMLElement>();
@@ -147,13 +133,13 @@
 <svelte:head><title>{planName ? `${planName} · your dates` : 'Your dates'}</title></svelte:head>
 
 {#snippet savedLine()}
-    Saved. I'll DM you when a day is picked. <a href="#/plan/{params.planId}/overview">See who else has answered</a>.
+    Saved. I'll DM you when a day is picked.
     {#if saved?.answers?.length}Your calendar now answers <PlanList plans={saved.answers} /> too.{/if}
 {/snippet}
 
 {#snippet notForMe()}
     {#if !outArmed}
-        <button class="ghost danger-btn" onclick={armOut} bind:this={outButton}>Not for me</button>
+        <button class="link-btn" onclick={armOut} bind:this={outButton}>Can't make it</button>
     {:else}
         <form
             class="confirm"
@@ -168,14 +154,14 @@
             </div>
             <p class="muted small" id="reason-who">Only whoever runs the plan sees this.</p>
             <div class="answer">
-                <button class="ghost danger-btn" disabled={answering}>{answering ? 'Saving...' : 'Not for me'}</button>
+                <button class="ghost danger-btn" disabled={answering}>{answering ? 'Saving...' : "Can't make it"}</button>
                 <button type="button" class="ghost" onclick={keepOn}>Back</button>
             </div>
         </form>
     {/if}
 {/snippet}
 
-<section class="screen">
+<section class="screen slim">
     <h1>{planName || 'Your dates'}</h1>
 
     {#if loading}
@@ -191,14 +177,13 @@
             {data.plan.guildName ? `${data.plan.guildName} · ` : ''}{formatDate(data.plan.start)} to {formatDate(data.plan.end)}
         </p>
         {#if data.plan.description}
-            <p class="muted small">{data.plan.description}</p>
+            <p>{data.plan.description}</p>
         {/if}
-        <p class="ways"><a href="#/plan/{params.planId}/overview">See everyone's answers</a></p>
 
         {#if joined === false}
             <div class="prompt">
                 <p tabindex="-1" bind:this={answerLine}>
-                    You said this one's not for you.
+                    You said you can't make it.
                     {#if outTold?.told.length}I DMed {outTold.told.join(', ')} to say so.{/if}
                     {#if outTold?.missed.length}I could not DM {outTold.missed.join(', ')}, so let them know yourself.{/if}
                 </p>
@@ -208,42 +193,18 @@
             </div>
             <Status class="status" msg={answerError} error />
         {:else}
-            <div class="prompt">
-                <p tabindex="-1" bind:this={answerLine}>{joined ? "You're in." : 'Are you in?'} {data.ask ?? ''}</p>
-                {#if joined === null}
-                    <div class="answer">
-                        {#if !outArmed}
-                            <button class="primary" onclick={() => answer(true)} disabled={answering}>Count me in</button>
-                        {/if}
-                        {@render notForMe()}
-                    </div>
-                {/if}
-            </div>
-            <Status class="status" msg={answerError} error />
-
-            <p class="muted small">Press and drag to mark several days.</p>
+            <h2 tabindex="-1" bind:this={answerLine}>Which days are you free?</h2>
+            {#if data.confirmed && data.ask}<p>{data.ask}</p>{/if}
             {#if clocksDiffer}
                 <ClockNote zone={data.plan.timeZone} what={`${data.plan.guildName || 'This server'} plans`} />
             {/if}
 
             <DayGrid start={data.plan.start} end={data.plan.end} toFill={data.toFill ?? null} {allowedWeekdays} bind:selection />
 
-            <div class="horizon">
-                <div class="horizon-row">
-                    <label class="lbl" for="covered">Take my calendar as my answer up to</label>
-                    <input id="covered" type="date" bind:value={coveredUntil} min={todayIso} max={maxDate} />
-                    {#if coveredUntil}<button class="link-btn" onclick={clearCovered}>clear</button>{/if}
-                </div>
-                <p class="muted small">These will be counted as your answers on any plan this window covers.</p>
-            </div>
-
-            <p class="muted small">These are your days for every plan, not just this one. <a href="#/availability">Open your calendar</a>.</p>
-
             <div class="actionbar" {@attach measureBar}>
                 <div class="bar-row">
-                    <p class="status">{freeCount} of {totalDays} day{totalDays === 1 ? '' : 's'} marked free.</p>
                     <button class="primary" onclick={confirm} disabled={submitting}>
-                        {submitting ? 'Saving...' : data.confirmed ? 'Update my dates' : 'Save my dates'}
+                        {submitting ? 'Saving...' : 'Save'}
                     </button>
                 </div>
                 <Status
@@ -255,7 +216,11 @@
                 />
             </div>
 
-            {#if joined}<div class="danger">{@render notForMe()}</div>{/if}
+            <div class="ways">
+                {@render notForMe()}
+                <a href="#/plan/{params.planId}/overview">See everyone's answers</a>
+            </div>
+            <Status class="status" msg={answerError} error />
         {/if}
     {/if}
 </section>
