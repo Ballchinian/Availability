@@ -10,26 +10,13 @@ export const wipe = (who) => ({
     [`participants.${who}.sentBack`]: null
 });
 
-function clearedProbe(invitedIds = null) {
-    const probe = {
-        probeActive: false,
-        probeAllYesNotifiedAt: null,
-        lastVoteRemindedAt: null
-    };
-
-    if (!invitedIds) return { set: { ...wipe('$[]'), 'participants.$[].invited': true, ...probe }, options: {} };
-
-    return {
-        set: {
-            ...wipe('$[keep]'),
-            'participants.$[keep].invited': true,
-            ...wipe('$[drop]'),
-            'participants.$[drop].invited': false,
-            ...probe
-        },
-        options: { arrayFilters: [{ 'keep.userId': { $in: invitedIds } }, { 'drop.userId': { $nin: invitedIds } }] }
-    };
-}
+const freshProbe = {
+    ...wipe('$[]'),
+    'participants.$[].invited': true,
+    probeActive: true,
+    probeAllYesNotifiedAt: null,
+    lastVoteRemindedAt: null
+};
 
 export async function setGuildPlansTimeZone(guildId, timeZone) {
     const res = await col(collections.plans).updateMany({ guildId }, { $set: { timeZone } });
@@ -55,13 +42,11 @@ export function roundFor(plan, date) {
     return { round, lastRound: Math.max(lastRound, round), pastVotes: past.filter((d) => d !== back), restore: back?.votes || [] };
 }
 
-export async function setPlanChosen(planId, date, time = null, note = null, invitedIds = null, by = null) {
+export async function setPlanChosen(planId, date, time = null, note = null, by = null) {
     const { restore, ...turn } = roundFor(await getPlan(planId), date);
-    const { set, options } = clearedProbe(invitedIds);
     await col(collections.plans).updateOne(
         { planId },
-        moved({ $set: { chosenDate: date, chosenTime: time, chosenNote: note, status: 'closed', ...set, probeActive: true, ...turn } }, by),
-        options
+        moved({ $set: { chosenDate: date, chosenTime: time, chosenNote: note, status: 'closed', ...freshProbe, ...turn } }, by)
     );
     if (restore.length) {
         await col(collections.plans).bulkWrite(
