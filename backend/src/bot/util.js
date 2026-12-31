@@ -21,6 +21,10 @@ export function calendarUrl() {
     return `${config.baseUrl}/#/availability`;
 }
 
+export function editUrl(planId) {
+    return `${config.baseUrl}/#/plan/${planId}/edit`;
+}
+
 export function threadUrl(guildId, threadId) {
     return `https://discord.com/channels/${guildId}/${threadId}`;
 }
@@ -176,31 +180,10 @@ export function welcomeText() {
     return [
         "Trying to help the self-torment of organising when you're an adult",
         '',
-        'To get going, someone with Manage Server runs `/setup`. I will make a read-only info channel with the link, and anyone with the planner role can start a plan from there.'
-    ].join('\n');
-}
-
-export function introText(guildId, plannerRoleId) {
-    return [
-        "Every plan gets its own thread off this channel. `/overview` and `/cancel` only work inside a plan's thread.",
-        '',
-        `**Your calendar:** ${calendarUrl()}`,
-        `**Your plans:** ${config.baseUrl}/#/`,
-        `**Start a plan** (planners): ${createUrl(guildId)}`,
-        '',
-        '**Commands**',
-        "- `/free`: tick off the days you're free without leaving Discord",
-        "- `/mylink`: your link for every plan you're in here",
-        '- `/mycalendar`: the link to your calendar',
-        "- `/overview`: the plan's overview, for anyone on it",
-        '- `/cancel`: call the plan off, for whoever runs it',
-        "- `/timezone`: the clock this server's plans run on (planners change it)",
-        '',
-        whoCanPlan(plannerRoleId),
-        'Deleting a plan thread clears the plan for good.'
+        'To get going, someone with Manage Server runs `/setup`. I will make a read-only info channel, and admins and anyone with the planner role can start a plan from there.'
     ].join('\n');
 }
 
 export function whoCanPlan(plannerRoleId) {
-    return `Anyone with <@&${plannerRoleId}> can start a plan and pick who runs it with them.`;
+    return `Admins and anyone with <@&${plannerRoleId}> can start a plan.`;
 }

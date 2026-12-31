@@ -6,7 +6,8 @@ import {
     MessageFlags
 } from 'discord.js';
 import { getGuildConfig, saveGuildConfig } from '../db/guilds.js';
-import { plannerRoleFor, freeRoleName, buttonLabel, placeIntro, pinMessage, introText, whoCanPlan, announceToServer } from './util.js';
+import { plannerRoleFor, freeRoleName, buttonLabel, placeIntro, pinMessage, whoCanPlan, announceToServer } from './util.js';
+import { infoPost } from './start.js';
 import { readZoneOption, setupZoneLine, describeZone } from './timezone.js';
 import { safeZone } from '../lib/zones.js';
 import { config } from '../config.js';
@@ -110,7 +111,7 @@ async function pinIntro(intro) {
 
 function setupDone({ channel, madeChannel, pinned, plannerRoleId, zoneLine }) {
     const opening = madeChannel
-        ? `All set. I made the ${channel} channel, read only so it stays clean, with the intro and the link pinned at the top.`
+        ? `All set. I made the ${channel} channel, read only so it stays clean, with a button to start a plan pinned at the top.`
         : `All set. ${channel} was already there, so I left it and its plan threads alone and brought the pinned intro up to date.`;
     const pinNote = pinned
         ? ''
@@ -126,10 +127,7 @@ async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
         const timeZone = chooseZone(zone, prev);
         if (!keptRole) await givePlannerRole(guild, interaction.user.id, plannerRoleId);
 
-        const { channel, intro, madeChannel } = await placeIntro(guild, prev, {
-            content: introText(guild.id, plannerRoleId),
-            allowedMentions: { parse: [] }
-        });
+        const { channel, intro, madeChannel } = await placeIntro(guild, prev, infoPost());
         const pinned = await pinIntro(intro);
 
         const next = {
