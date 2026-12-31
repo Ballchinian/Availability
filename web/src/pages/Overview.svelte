@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { untrack } from 'svelte';
     import { api, errorText, isAuthError } from '../site/api.js';
     import { auth, loadMe } from '../site/auth.svelte.js';
     import { listNames } from '../site/format.js';
@@ -72,13 +72,22 @@
         refocus(() => leftLine);
     }
 
-    onMount(async () => {
+    async function open() {
+        loading = true;
+        left = null;
+        data = null;
+        offer = null;
         await loadMe();
         if (!auth.user) {
             loading = false;
             return;
         }
         await load();
+    }
+
+    //The router keeps this page up when only the plan in the link changes
+    $effect(() => {
+        if (params.planId) untrack(open);
     });
 </script>
 
