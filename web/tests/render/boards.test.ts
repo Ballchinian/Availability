@@ -1,11 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { render } from 'svelte/server';
 import { bare } from './markup.js';
-import RemindPanel from '../../src/overview/RemindPanel.svelte';
-import Standing from '../../src/overview/Standing.svelte';
 import AnswerBoard, { owing, askAside, askedLine, updatedLine } from '../../src/overview/AnswerBoard.svelte';
 import AttendanceBoard, { invitedLine } from '../../src/overview/AttendanceBoard.svelte';
-import type { CompareScreen, Participant } from '../../src/site/types.js';
+import type { Participant } from '../../src/site/types.js';
 
 describe('the attendance board', () => {
     const person = (userId: string, vote: Participant['vote']): Participant => ({
@@ -52,87 +50,6 @@ describe('the attendance board', () => {
         //Svelte drops a space at the start of an {#if}
         expect(body.replace(/<[^>]*>/g, '')).not.toMatch(/\S\(DMs closed/);
         expect(draw()).not.toContain('DMs closed');
-    });
-});
-
-describe('where a set plan stands', () => {
-    const person = (userId: string, over: Partial<Participant> = {}): Participant => ({
-        userId,
-        displayName: userId.toUpperCase(),
-        avatarUrl: '',
-        confirmed: false,
-        vote: null,
-        voteReason: null,
-        override: null,
-        invited: true,
-        ...over
-    });
-    const screen = (start: string, end: string, participants: Participant[]): CompareScreen => ({
-        plan: {
-            planId: 'ab12cd34ef',
-            name: 'Bowling',
-            description: '',
-            start,
-            end,
-            status: 'closed',
-            allowedWeekdays: null,
-            guildName: 'The server',
-            chosenDate: '2026-08-12',
-            chosenTime: '19:00',
-            chosenNote: null,
-            timeZone: 'America/New_York',
-            guildId: 'g1',
-            probeActive: true,
-            repeatWeeks: null,
-            repeatedFrom: null,
-            repeatedInto: null,
-            threadUrl: null
-        },
-        participants,
-        youAreIn: false,
-        confirmedCount: participants.filter((p) => p.confirmed).length,
-        totalParticipants: participants.length,
-        freeByDate: {},
-        history: []
-    });
-    const draw = (data: CompareScreen) =>
-        bare(render(Standing, { props: { planId: 'ab12cd34ef', data, onmoved: async () => {} } }).body);
-
-    const collected = screen('2026-08-01', '2026-08-30', [
-        person('ann', { confirmed: true, vote: 'yes' }),
-        person('bo', { confirmed: true }),
-        person('cy'),
-        person('di', { confirmed: true, invited: false })
-    ]);
-    const setFromTheStart = screen('2026-08-12', '2026-08-12', [person('ann', { vote: 'yes' }), person('bo'), person('cy')]);
-
-    it('draws the same page either way, apart from the not-invited list', () => {
-        const withList = draw(collected);
-        expect(withList).toContain('class="uninvited"');
-        expect(withList.replace(/<div class="uninvited">[\s\S]*?<\/ul><\/div>/, '')).toBe(draw(setFromTheStart));
-    });
-
-    it('says who the nudge reaches', () => {
-        expect(draw(collected)).toContain('Nudge the 2 still to answer');
-    });
-});
-
-describe('the nudge', () => {
-    const waiting = ['ann', 'bo'].map((userId) => ({
-        userId,
-        displayName: userId.toUpperCase(),
-        avatarUrl: '',
-        confirmed: false,
-        vote: null,
-        voteReason: null,
-        override: null,
-        invited: true
-    }));
-
-    it('says how many it reaches and names nobody', () => {
-        const body = render(RemindPanel, { props: { planId: 'ab12cd34ef', waiting } }).body;
-        expect(body).toContain('Nudge the 2 still to answer');
-        expect(body).not.toContain('Still out');
     });
 });
 

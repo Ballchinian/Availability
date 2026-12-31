@@ -84,7 +84,7 @@
 
 <svelte:head><title>{name ? `${name} · overview` : 'Overview'}</title></svelte:head>
 
-<section class="screen">
+<section class="screen slim">
     <h1 bind:this={heading}>{name || 'Overview'}</h1>
 
     {#if loading}

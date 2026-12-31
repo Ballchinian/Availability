@@ -1,82 +1,42 @@
 <script lang="ts">
-    import { buildMonths, stepDay, WEEKDAYS, isWeekdayAllowed } from '../calendar/calendar.js';
+    import { buildMonths, stepDay, WEEKDAYS } from '../calendar/calendar.js';
     import { fillTextStyle } from '../calendar/heatmap.js';
     import { formatLong } from '../site/format.js';
-    import { HOUR_COUNT } from '../calendar/hours.js';
-    import { evaluateDay, type DayEval, type FreePerson } from './overlap.js';
+    import type { DayScore } from './overlap.js';
 
-    let {
-        start,
-        end,
-        freeByDate = {},
-        inCount = 0,
-        missAllowed = 0,
-        allowedWeekdays = null,
-        unansweredByDate = {},
-        chosenDate = null,
-        today = null,
-        level = 3,
-        selectedDate = $bindable(null)
-    }: {
+    let { start, end, scores, unansweredByDate = {}, chosenDate = null, level = 3, selectedDate = null, onpick }: {
         start: string;
         end: string;
-        freeByDate?: Record<string, FreePerson[]>;
-        inCount?: number;
-        missAllowed?: number;
-        allowedWeekdays?: number[] | null;
+        scores: DayScore[];
         unansweredByDate?: Record<string, string[]>;
         chosenDate?: string | null;
-        today?: string | null;
         level?: 2 | 3;
         selectedDate?: string | null;
+        onpick: (date: string) => void;
     } = $props();
 
     const months = $derived(buildMonths(start, end));
+    const byDate = $derived(Object.fromEntries(scores.map((s) => [s.date, s])));
 
-    function pickable(date: string) {
-        return (!today || date >= today) && isWeekdayAllowed(date, allowedWeekdays);
-    }
-
-    const evals = $derived.by(() => {
-        const map: Record<string, DayEval> = {};
-        for (const month of months) {
-            for (const cell of month.cells) {
-                if (!cell || !cell.inRange || !pickable(cell.date)) continue;
-                map[cell.date] = evaluateDay(freeByDate[cell.date] || [], inCount, missAllowed, unansweredOn(cell.date));
-            }
-        }
-        return map;
-    });
-
-    function unansweredOn(date: string) {
-        return unansweredByDate[date]?.length || 0;
-    }
-
-    function countedOn(date: string) {
-        return inCount - unansweredOn(date);
-    }
-
-    function describe(date: string, ev: DayEval) {
-        const unanswered = unansweredOn(date);
-        const window = ev.viable ? `${ev.windowSize}h in common` : 'no time that fits everyone counted';
-        const set = date === chosenDate ? 'the day this plan is set for. ' : '';
-        return `${set}${formatLong(date)}: ${ev.freeCount} of ${countedOn(date)} free, ${window}${unanswered ? `, ${unanswered} ${unanswered === 1 ? "hasn't" : "haven't"} answered it` : ''}`;
-    }
-
-    function pick(date: string) {
-        selectedDate = date;
+    function describe({ date, ids, hours, of }: DayScore) {
+        const unanswered = unansweredByDate[date]?.length;
+        return [
+            `${date === chosenDate ? 'the day this plan is set for. ' : ''}${formatLong(date)}: ${ids.length} of ${of} can make it`,
+            ids.length ? `${hours.length}h together` : '',
+            unanswered ? `${unanswered} ${unanswered === 1 ? "hasn't" : "haven't"} answered it` : ''
+        ].filter(Boolean).join(', ');
     }
 
     let focusDate = $state('');
     const stop = $derived(
-        evals[focusDate] ? focusDate : selectedDate && evals[selectedDate] ? selectedDate : (Object.keys(evals)[0] ?? '')
+        byDate[focusDate] ? focusDate : selectedDate && byDate[selectedDate] ? selectedDate : scores[0]?.date
     );
     let wrap: HTMLDivElement;
     const uid = $props.id();
 
     function arrow(e: KeyboardEvent, date: string) {
         if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-        const next = stepDay(date, e.key, (d) => Boolean(evals[d]), start, end);
+        const next = stepDay(date, e.key, (d) => Boolean(byDate[d]), start, end);
         if (next === null) return;
         e.preventDefault();
         focusDate = next;
@@ -97,27 +57,27 @@
                 {#each month.cells as cell, i (i)}
                     {#if !cell}
                         <span class="pad"></span>
-                    {:else if !cell.inRange || !pickable(cell.date)}
+                    {:else if !byDate[cell.date]}
                         <span class="day out">{cell.day}</span>
                     {:else}
-                        {@const ev = evals[cell.date]}
+                        {@const day = byDate[cell.date]}
                         <button
                             class="cday"
-                            class:dim={!ev.viable}
+                            class:dim={!day.ids.length}
                             class:chosen={selectedDate === cell.date}
                             class:isset={chosenDate === cell.date}
-                            style={ev.viable ? fillTextStyle(ev.windowSize, HOUR_COUNT) : ''}
-                            aria-label={describe(cell.date, ev)}
+                            style={day.ids.length ? fillTextStyle(day.ids.length, day.of) : ''}
+                            aria-label={describe(day)}
                             aria-pressed={selectedDate === cell.date}
                             tabindex={cell.date === stop ? 0 : -1}
                             data-date={cell.date}
-                            onclick={() => pick(cell.date)}
+                            onclick={() => onpick(cell.date)}
                             onkeydown={(e) => arrow(e, cell.date)}
                             onfocus={() => (focusDate = cell.date)}
                         >
                             <span class="num">{cell.day}{#if chosenDate === cell.date}<svg class="tick" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 6.5l2.5 2.5L10 3.5" /></svg>{/if}</span>
-                            <span class="count">{ev.freeCount || ''}</span>
-                            <span class="shared">{ev.viable ? `${ev.windowSize}h` : ''}</span>
+                            <span class="count">{day.ids.length || ''}</span>
+                            <span class="shared">{day.ids.length ? `${day.hours.length}h` : ''}</span>
                         </button>
                     {/if}
                 {/each}

@@ -9,7 +9,7 @@
 
 {#if history.length}
     <details class="group history">
-        <summary>What has happened</summary>
+        <summary><h2>What has happened</h2></summary>
         <ol>
             {#each latestFirst as event (event.at + event.type + event.by)}
                 <li>
