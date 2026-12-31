@@ -85,9 +85,8 @@ export function nextStep(row) {
     if (row.status === 'collecting') {
         if (row.datesPassed) return row.role === 'host' ? ask('Ask about new dates', 'dates') : { ...here, label: 'Waiting for new dates' };
         if (row.onList && row.movedBack) return ask('Go over your dates again', 'plan');
-        if (row.onList && row.standing === 'not-said') return ask("Say if you're in", 'plan');
         if (row.onList && row.standing === 'days-left') return ask(`Fill in ${row.daysLeft} ${row.daysLeft === 1 ? 'day' : 'days'}`, 'plan');
-        if (row.onList && row.standing === 'no-dates') return ask('Fill in your dates', 'plan');
+        if (row.onList && ['not-said', 'no-dates'].includes(row.standing)) return ask('Fill in your dates', 'plan');
         return row.readyToPick ? ask('Pick the day', 'overview') : here;
     }
 

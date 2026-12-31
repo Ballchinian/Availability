@@ -290,17 +290,13 @@ describe('nextStep', () => {
     const set = (over = {}) => finding({ status: 'closed', standing: null, ...over });
     const overview = { label: 'Overview', page: 'overview', asks: false };
 
-    it('asks someone who has not said whether they are in', () => {
-        expect(nextStep(finding())).toEqual({ label: "Say if you're in", page: 'plan', asks: true });
-    });
-
     it('says how many days someone in has left, one or many', () => {
         expect(nextStep(finding({ standing: 'days-left', daysLeft: 3 }))).toEqual({ label: 'Fill in 3 days', page: 'plan', asks: true });
         expect(nextStep(finding({ standing: 'days-left', daysLeft: 1 })).label).toBe('Fill in 1 day');
     });
 
-    it('sends someone in with nothing answered to their dates', () => {
-        expect(nextStep(finding({ standing: 'no-dates', daysLeft: 14 }))).toEqual({ label: 'Fill in your dates', page: 'plan', asks: true });
+    it.each(['not-said', 'no-dates'])('sends someone with nothing answered (%s) to their dates', (standing) => {
+        expect(nextStep(finding({ standing, daysLeft: 14 }))).toEqual({ label: 'Fill in your dates', page: 'plan', asks: true });
     });
 
     it('tells someone moved back to go over their dates again', () => {

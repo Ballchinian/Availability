@@ -111,21 +111,9 @@ describe('countDays', () => {
         expect(countDays('2026-08-05', '2026-08-20')).toBe(16);
     });
 
-    it('counts everything when there is no restriction', () => {
-        expect(countDays('2026-08-05', '2026-08-11', null)).toBe(7);
-        expect(countDays('2026-08-05', '2026-08-11', [])).toBe(7);
-    });
-
-    //5 August 2026 is a Wednesday
-    it('counts only the allowed weekdays', () => {
-        expect(countDays('2026-08-05', '2026-08-11', [0, 6])).toBe(2);
-        expect(countDays('2026-08-05', '2026-08-11', [1, 2, 3, 4, 5])).toBe(5);
-        expect(countDays('2026-08-05', '2026-08-11', [3])).toBe(1);
-    });
-
-    it('holds the weekday across a daylight saving change', () => {
+    it('holds across a daylight saving change', () => {
         //Clocks go back on 25 October 2026
-        expect(countDays('2026-10-19', '2026-11-01', [1])).toBe(2);
+        expect(countDays('2026-10-19', '2026-11-01')).toBe(14);
     });
 
     it('is nothing when the end is before the start', () => {

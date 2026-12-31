@@ -51,7 +51,7 @@ describe('a plan card', () => {
     const here = '#/plan/ab12cd34ef';
 
     it.each<[string, Partial<UserPlan>, string, string]>([
-        ['someone who has not said', {}, "Say if you're in", here],
+        ['someone who has not said', {}, 'Fill in your dates', here],
         ['someone in with days left', { standing: 'days-left', daysLeft: 3 }, 'Fill in 3 days', here],
         ['someone in with no dates yet', { standing: 'no-dates', daysLeft: 7 }, 'Fill in your dates', here],
         ['someone moved back', { standing: 'no-dates', movedBack: true }, 'Go over your dates again', here],
