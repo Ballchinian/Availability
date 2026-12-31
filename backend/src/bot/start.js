@@ -58,7 +58,7 @@ function planBox(guildId, userId) {
             ask('When?').setRadioGroupComponent(new RadioGroupBuilder().setCustomId('when').setOptions(spans)),
             ask('Anything they should know?').setTextInputComponent(text('about', TextInputStyle.Paragraph, 280).setRequired(false))
         )
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent(`Want more control? [Use the website](${createUrl(guildId)})`));
+        .addTextDisplayComponents(new TextDisplayBuilder().setContent(`[Use the website](${createUrl(guildId)})`));
 }
 
 export async function handleStartForm(interaction) {
