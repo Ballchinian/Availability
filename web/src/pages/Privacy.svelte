@@ -56,7 +56,7 @@
 
     <h2>Who can see your days</h2>
     <p>
-        Whoever runs a plan sees the most. That's the planner who made it, and anyone in the server they
+        Whoever runs a plan sees the most. That's whoever made it, and anyone in the server they
         picked to run it with them. Once you're in on a plan,
         its overview shows them the days and hours you marked free within that plan's dates, on the days
         your answer covers. It also shows whether you're in, how many days you have left to answer, when
@@ -81,8 +81,8 @@
     <p>
         No selling or sharing of your data with third parties, no advertising, no analytics trackers. The
         bot doesn't read your everyday chat: it posts in the plan threads and the info channel it sets up,
-        DMs the people invited to a plan about it, and sees only the commands, buttons and reason boxes
-        you use. It sees each server's member list so planners, and whoever runs a plan, can pick who to
+        DMs the people invited to a plan about it, and sees only the commands, buttons and forms you
+        use. It sees each server's member list so planners, and whoever runs a plan, can pick who to
         invite, and doesn't save it. Data is kept apart per server, so one server's plans and guest lists aren't visible to
         another.
     </p>
