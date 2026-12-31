@@ -13,14 +13,6 @@ export function overviewUrl(planId) {
     return `${config.baseUrl}/#/plan/${planId}/overview`;
 }
 
-export function datesUrl(planId) {
-    return `${config.baseUrl}/#/plan/${planId}/dates`;
-}
-
-export function calendarUrl() {
-    return `${config.baseUrl}/#/availability`;
-}
-
 export function editUrl(planId) {
     return `${config.baseUrl}/#/plan/${planId}/edit`;
 }

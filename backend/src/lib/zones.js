@@ -1,6 +1,5 @@
 import { safeZone as safe, instantToWall } from '../../../shared/zones.js';
 import { config } from '../config.js';
-import { LAPSE_DAYS, shiftDate } from './dates.js';
 
 export {
     isValidZone,
@@ -22,10 +21,6 @@ export function todayIn(zone) {
 
 export function dayHasPassed(plan) {
     return Boolean(plan.chosenDate) && todayIn(plan.timeZone) > plan.chosenDate;
-}
-
-export function hasLapsed(plan) {
-    return plan.status === 'collecting' && plan.dateRange.end < shiftDate(todayIn(plan.timeZone), -LAPSE_DAYS);
 }
 
 export function discordStamp(instant, style = 'F') {

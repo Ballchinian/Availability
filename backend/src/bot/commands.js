@@ -26,14 +26,6 @@ export const commands = [
         .setDescription('Tick the days you are free, without leaving Discord')
         .toJSON(),
     new SlashCommandBuilder()
-        .setName('mylink')
-        .setDescription('List your links for the plans you are in here')
-        .toJSON(),
-    new SlashCommandBuilder()
-        .setName('mycalendar')
-        .setDescription('Get the link to your calendar')
-        .toJSON(),
-    new SlashCommandBuilder()
         .setName('cancel')
         .setDescription('Call off the plan in this thread')
         .toJSON()

@@ -1,4 +1,4 @@
-export { getPlan, getPlanByThread, getOpenPlansForUser, getCollectingPlansForUser, getActivePlansForUser, getLivePlansForUser, getFinishedPlansForUser } from './find.js';
+export { getPlan, getPlanByThread, getOpenPlansForUser, getCollectingPlansForUser, getActivePlansForUser, getFinishedPlansForUser } from './find.js';
 export { createPlan, deletePlan, deletePlansForGuild, deletePlansUnderChannel } from './create.js';
 export { addPlanEvent } from './history.js';
 export { addHost, removeUserFromGuildPlans, removeParticipant, addParticipants, confirmParticipant, setIn, recordVote, setAttendanceOverride, setAskedAgain, setSentBack, setDmsClosed } from './people.js';

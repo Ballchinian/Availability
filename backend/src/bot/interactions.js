@@ -3,15 +3,13 @@ import { startSetup, handleSetupComponent } from './setup.js';
 import { handleTimeZone, handleZoneAutocomplete } from './timezone.js';
 import { handleFree, handleFreeComponent } from './availability.js';
 import { handleStart, handleStartForm } from './start.js';
-import { handleOverview, handleMyLink, handleMyCalendar, handleCancel, handlePlanComponent, handleDrop, handleUndrop, handleJoin, handleJoinModal, handleVote, handleVoteModal, handleBlockDay, handleUnblockDay } from './plans/index.js';
+import { handleOverview, handleCancel, handlePlanComponent, handleDrop, handleUndrop, handleJoin, handleJoinModal, handleVote, handleVoteModal, handleBlockDay, handleUnblockDay } from './plans/index.js';
 
 const COMMANDS = new Map([
     ['setup', startSetup],
     ['timezone', handleTimeZone],
     ['overview', handleOverview],
     ['free', handleFree],
-    ['mylink', handleMyLink],
-    ['mycalendar', handleMyCalendar],
     ['cancel', handleCancel]
 ]);
 
