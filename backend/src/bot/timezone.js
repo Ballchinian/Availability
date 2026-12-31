@@ -4,6 +4,7 @@ import { getGuildConfig, saveGuildConfig } from '../db/guilds.js';
 import { setGuildPlansTimeZone } from '../db/plans/index.js';
 import { safeZone, isValidZone, zoneOffsetLabel } from '../lib/zones.js';
 import { announceToServer } from './util.js';
+import { canPlan } from './permissions.js';
 
 const ALL_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 
@@ -111,8 +112,8 @@ export async function handleTimeZone(interaction) {
     }
 
     const member = await interaction.guild.members.fetch(interaction.user.id).catch(() => null);
-    if (!member || !member.roles.cache.has(cfg.plannerRoleId)) {
-        return interaction.reply({ content: 'You need the planner role to change the server clock.', flags: MessageFlags.Ephemeral });
+    if (!member || !canPlan(member, cfg)) {
+        return interaction.reply({ content: 'Only admins and people with the planner role can change the server clock.', flags: MessageFlags.Ephemeral });
     }
     if (picked === current) {
         return interaction.reply({ content: `Already on **${describeZone(current)}**.`, flags: MessageFlags.Ephemeral });

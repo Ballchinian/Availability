@@ -1,5 +1,6 @@
 import { PermissionFlagsBits } from 'discord.js';
 import { client } from '../bot/client.js';
+import { canPlan } from '../bot/permissions.js';
 import { getGuildConfig } from '../db/guilds.js';
 
 export async function guildContext(guildId, userId, { requirePlanner = false } = {}) {
@@ -11,12 +12,12 @@ export async function guildContext(guildId, userId, { requirePlanner = false } =
 
     const member = await guild.members.fetch(userId).catch(() => null);
     const isMember = Boolean(member);
-    const isPlanner = isMember && member.roles.cache.has(cfg.plannerRoleId);
+    const isPlanner = isMember && canPlan(member, cfg);
     const canManage = isMember && member.permissions.has(PermissionFlagsBits.ManageGuild);
 
     if (requirePlanner) {
         if (!isMember) return { error: 403, message: 'You are not in that server.' };
-        if (!isPlanner) return { error: 403, message: 'You need the planner role to do that.' };
+        if (!isPlanner) return { error: 403, message: 'Ask an admin for the planner role to do that.' };
     }
 
     return { guild, cfg, member, isMember, isPlanner, canManage };

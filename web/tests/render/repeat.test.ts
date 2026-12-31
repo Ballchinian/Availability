@@ -66,8 +66,8 @@ describe('the repeat picker', () => {
         expect(body).toMatch(/value="1"[^>]*disabled[^>]*\/>every week/);
         expect(body).toMatch(/value="4"[^>]*disabled[^>]*\/>every 4 weeks/);
         expect(body).not.toMatch(/disabled[^>]*\/>one off/);
-        expect(body).toContain('Only someone with the planner role can make it come round again.');
-        expect(draw({ weeks: 2 })).not.toContain('planner role');
+        expect(body).toContain('Only admins and planners can make it come round again.');
+        expect(draw({ weeks: 2 })).not.toContain('planners');
     });
 
     it('says how a plan already repeating comes round, with one box to make this the last', () => {
@@ -94,6 +94,6 @@ describe('the repeat picker', () => {
     it('lets someone without the planner role make it the last', () => {
         const body = draw({ weeks: 2, was: 2, canStart: false });
         expect(body).not.toMatch(/type="checkbox"[^>]*disabled/);
-        expect(body).not.toContain('planner role');
+        expect(body).not.toContain('planners');
     });
 });

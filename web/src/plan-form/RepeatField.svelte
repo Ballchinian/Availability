@@ -43,7 +43,7 @@
                     <label class="ghost"><input class="offscreen" type="radio" name={group} value={w} bind:group={weeks} disabled={!canStart} />{describeRepeat(w)}</label>
                 {/each}
             </div>
-            {#if !canStart}<p class="muted small">Only someone with the planner role can make it come round again.</p>{/if}
+            {#if !canStart}<p class="muted small">Only admins and planners can make it come round again.</p>{/if}
         </fieldset>
     {/if}
     {#if from && weeks}

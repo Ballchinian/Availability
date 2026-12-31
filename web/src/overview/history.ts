@@ -93,7 +93,7 @@ export function describeEvent(event: PlanEvent): string {
         case 'repeated':
             return 'This one came round again as a new plan';
         case 'repeatended':
-            return 'This one stopped coming round again, since nobody who runs it has the planner role any more';
+            return 'This one stopped coming round again, since nobody who runs it can start plans any more';
         case 'cancelled':
             return 'called the plan off';
         case 'tookon':

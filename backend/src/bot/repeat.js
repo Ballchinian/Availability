@@ -2,6 +2,7 @@ import { getPlan, getPlansDueToRepeat, getPlansNeedingRepair, claimForRepeat, re
 import { getGuildConfig } from '../db/guilds.js';
 import { isMongoReady } from '../db/mongo.js';
 import { client } from './client.js';
+import { canPlan } from './permissions.js';
 import { announcePlan, announceSetPlan, syncPlan } from './plans/index.js';
 import { shortId } from '../lib/ids.js';
 import { today, shiftDate, nextPlanShape } from '../lib/dates.js';
@@ -44,8 +45,8 @@ async function whoCarriesOn(plan, cfg) {
         else console.warn(`[repeat] ${plan.planId}: could not check who runs it, leaving it for the next sweep:`, err.message);
         return null;
     }
-    if (!hosts.some((m) => m.roles.cache.has(cfg.plannerRoleId))) {
-        await stopRepeat(plan, 'nobody who runs it has the planner role');
+    if (!hosts.some((m) => canPlan(m, cfg))) {
+        await stopRepeat(plan, 'nobody who runs it can start plans');
         await addPlanEvent(plan.planId, { type: 'repeatended', by: plan.createdBy, byName: '' }).catch(() => {});
         return null;
     }

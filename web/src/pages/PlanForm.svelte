@@ -304,7 +304,7 @@
     {:else if !guildInfo?.isMember}
         <p class="muted">You are not in that server.</p>
     {:else if !guildInfo?.isPlanner}
-        <p class="muted">You need the planner role in {guildInfo.guildName} to start a plan. Ask an admin to give it to you.</p>
+        <p class="muted">Ask an admin of {guildInfo.guildName} for the planner role to start a plan.</p>
     {:else if result}
         <PlanMade {result} {draft} onanother={startAnother} />
     {:else}

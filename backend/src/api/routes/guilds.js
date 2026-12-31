@@ -27,7 +27,7 @@ router.get('/:guildId', requireUser, async (req, res) => {
 router.get('/:guildId/members', requireUser, async (req, res) => {
     const ctx = await guildContext(req.params.guildId, req.user.id);
     if (ctx.error) return res.status(ctx.error).json({ error: ctx.message });
-    if (!ctx.isPlanner) return res.status(403).json({ error: 'You need the planner role to do that.' });
+    if (!ctx.isPlanner) return res.status(403).json({ error: 'Ask an admin for the planner role to do that.' });
 
     try {
         const list = await listMembers(ctx.guild);
@@ -71,7 +71,7 @@ async function startPlan(ctx, userId, form, { guests, hosts }) {
 router.post('/:guildId/plans', requireUser, async (req, res) => {
     const ctx = await guildContext(req.params.guildId, req.user.id);
     if (ctx.error) return res.status(ctx.error).json({ error: ctx.message });
-    if (!ctx.isPlanner) return res.status(403).json({ error: 'You need the planner role to start a plan.' });
+    if (!ctx.isPlanner) return res.status(403).json({ error: 'Ask an admin for the planner role to start a plan.' });
 
     const { error, form } = readPlanForm(req.body, { today: todayIn(ctx.cfg.timeZone) });
     if (error) return res.status(400).json({ error });

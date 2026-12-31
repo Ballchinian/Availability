@@ -1,6 +1,27 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { config } from '../../src/config.js';
-import { clockMovedLine, suggestZones } from '../../src/bot/timezone.js';
+
+const db = vi.hoisted(() => ({ getGuildConfig: vi.fn(), saveGuildConfig: vi.fn() }));
+vi.mock('../../src/db/guilds.js', () => db);
+vi.mock('../../src/db/plans/index.js', () => ({ setGuildPlansTimeZone: async () => 0 }));
+
+const { clockMovedLine, suggestZones, handleTimeZone } = await import('../../src/bot/timezone.js');
+
+describe('changing the clock', () => {
+    it.each([['an admin', true, [], 1], ['a planner', false, ['r1'], 1], ['anyone else', false, [], 0]])('by %s', async (who, admin, roles, saves) => {
+        vi.clearAllMocks();
+        db.getGuildConfig.mockResolvedValue({ setupComplete: true, plannerRoleId: 'r1', timeZone: 'Europe/London' });
+        await handleTimeZone({
+            inGuild: () => true,
+            guildId: 'g1',
+            user: { id: 'ali' },
+            guild: { members: { fetch: async () => ({ permissions: { has: () => admin }, roles: { cache: new Set(roles) } }) } },
+            options: { getString: () => 'Asia/Tokyo' },
+            reply: async () => {}
+        });
+        expect(db.saveGuildConfig).toHaveBeenCalledTimes(saves);
+    });
+});
 
 describe('clockMovedLine', () => {
     it('says nothing about plans on a server that has none', () => {

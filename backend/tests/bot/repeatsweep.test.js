@@ -58,7 +58,12 @@ vi.mock('../../src/bot/client.js', () => ({
                         fetch: async (id) => {
                             if (server.down) throw new Error('Service Unavailable');
                             if (!server.members.has(id)) throw Object.assign(new Error('Unknown Member'), { code: 10007 });
-                            return { id, roles: { cache: new Set(server.members.get(id) ? ['planners'] : []) } };
+                            const holds = server.members.get(id);
+                            return {
+                                id,
+                                roles: { cache: new Set(holds === true ? ['planners'] : []) },
+                                permissions: { has: () => holds === 'admin' }
+                            };
                         }
                     }
                 };
@@ -185,6 +190,14 @@ describe('who runs the next one', () => {
 
     it('takes only one of them to still hold the planner role', async () => {
         first().hostIds = ['sam', 'ali'];
+        await sweepRepeats();
+        expect(repeats()).toHaveLength(1);
+    });
+});
+
+describe('a repeat run by an admin with no planner role', () => {
+    it('carries on', async () => {
+        server.members.set('ali', 'admin');
         await sweepRepeats();
         expect(repeats()).toHaveLength(1);
     });
