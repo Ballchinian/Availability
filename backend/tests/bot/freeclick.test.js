@@ -50,6 +50,22 @@ describe('a list drawn before it went a week at a time', () => {
     });
 });
 
+describe("a plan only seeing who's interested", () => {
+    it('answers /free in its thread by saying there are no dates yet', async () => {
+        store.plan = { ...window(10, 20), status: 'interest', dateRange: null };
+        getGuildConfig.mockResolvedValueOnce({ setupComplete: true });
+        getPlanByThread.mockResolvedValueOnce(store.plan);
+        const run = { inGuild: () => true, guildId: 'g1', channelId: 't1', user: { id: 'cy' }, reply: vi.fn(async () => {}) };
+
+        await handleFree(run);
+
+        expect(run.reply).toHaveBeenCalledTimes(1);
+        const [payload] = run.reply.mock.calls[0];
+        expect(payload.content).toMatch(/no dates/i);
+        expect(payload.components ?? []).toEqual([]);
+    });
+});
+
 describe('a plan that has its day', () => {
     beforeEach(() => {
         store.plan = { ...window(10, 20), status: 'closed', chosenDate: day(12) };

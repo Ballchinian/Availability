@@ -8,7 +8,8 @@ export async function createPlan({
     description,
     createdBy,
     actorName,
-    dateRange,
+    dateRange = null,
+    interest = false,
     participantIds,
     allowedWeekdays = null,
     timeOfDay = 'any',
@@ -39,18 +40,18 @@ export async function createPlan({
         repeatBy: repeatWeeks ? repeatBy : null,
         repeatedFrom: repeatedFrom || null,
         repeatedInto: null,
-        participants: participantIds.map((userId) => freshParticipant(userId)),
+        participants: participantIds.map((userId) => ({ ...freshParticipant(userId), ...(interest && userId === createdBy && { in: true }) })),
         threadId: null,
         threadParentId: null,
         openerMessageId: null,
-        status: 'collecting',
+        status: interest ? 'interest' : 'collecting',
         chosenDate: null,
         allInNotifiedAt: null,
         mostInNotifiedAt: null,
         probeActive: false,
         probeAllYesNotifiedAt: null,
         createdAt: now,
-        history: [{ type: 'created', at: now, by: createdBy, byName: actorName || '' }]
+        history: [{ type: 'created', at: now, by: createdBy, byName: actorName || '', ...(interest && { interest }) }]
     };
     await col(collections.plans).insertOne(doc);
     return doc;

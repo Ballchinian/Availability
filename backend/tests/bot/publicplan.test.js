@@ -90,6 +90,7 @@ describe('saying anyone can join', () => {
     it.each([
         ['ticking days while a public plan finds its day', finding({ isPublic: true }), [true, false]],
         ['the button once a public plan has its day', daySet({ isPublic: true }), [false, true]],
+        ["ticking days on a private plan that began as seeing who's interested", finding({ isPublic: false, fromInterest: true }), [true, false]],
         ['nothing on a private plan finding its day', finding({ isPublic: false }), [false, false]],
         ['nothing on a private plan with its day', daySet(), [false, false]],
         ['nothing on a public plan called off while finding a day', finding({ isPublic: true, status: 'cancelled' }), [false, false]],

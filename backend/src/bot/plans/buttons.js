@@ -5,7 +5,7 @@ import { getAvailabilityInRange, blockDay, setDayFree } from '../../db/availabil
 import { getPlanningPrefs } from '../../db/users.js';
 import { realMembers } from '../../lib/members.js';
 import { formatDate } from '../../lib/dates.js';
-import { inOf } from '../../lib/coverage.js';
+import { inOf, joinsInThread } from '../../lib/coverage.js';
 import { PLAN_FULL } from '../../lib/limits.js';
 import { safeZone, planInstant, instantToWall, dayHasPassed } from '../../lib/zones.js';
 import { whenLine, roundOf, probeRow, effectiveVote, planCard } from './cards.js';
@@ -151,7 +151,7 @@ function voteStale(plan, userId, { joining = false } = {}) {
     if (!plan.probeActive || !plan.chosenDate) return 'That confirmation is closed now. Check the thread for the latest.';
     if (dayHasPassed(plan)) return `"${plan.name}" was on ${formatDate(plan.chosenDate)}, so that day has been and gone.`;
     const me = plan.participants.find((p) => p.userId === userId);
-    if (!me && plan.isPublic) return joining ? null : `You're not on "${plan.name}".`;
+    if (!me && joinsInThread(plan)) return joining ? null : `You're not on "${plan.name}".`;
     if (!me) return `You are not on "${plan.name}" anymore.`;
     if (me.invited === false) return `You are not on the invite list for this date. Check the thread for the latest.`;
     return null;

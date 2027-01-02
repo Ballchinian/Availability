@@ -4,10 +4,12 @@ import { getGuildConfig } from '../../db/guilds.js';
 import { getAvailabilityForUsersInRange, getLastUpdated } from '../../db/availability.js';
 import { getPlanningPrefs } from '../../db/users.js';
 import { fanOut } from '../../lib/fanout.js';
-import { memberOf } from '../../lib/members.js';
+import { hostIdsOf } from '../../lib/hosts.js';
+import { memberOf, namesFor } from '../../lib/members.js';
 import { shiftDate } from '../../lib/dates.js';
-import { askFor } from '../../lib/coverage.js';
+import { askFor, interestedIn } from '../../lib/coverage.js';
 import { planCard } from './cards.js';
+import { interestList } from './interestcards.js';
 
 //Discord answers 50007 when someone has DMs from the server off or has blocked the bot
 export async function deliver(plan, userId, payload) {
@@ -50,9 +52,18 @@ export async function resendCards(plan, ids, cfg, opts) {
         }), { keepLead: true });
 }
 
+async function interestLines(plan, ids) {
+    const runs = ids.filter((id) => hostIdsOf(plan).includes(id));
+    if (!runs.length) return {};
+    const guild = await client.guilds.fetch(plan.guildId);
+    const interested = interestList(plan, await namesFor(guild, interestedIn(plan)));
+    return Object.fromEntries(runs.map((id) => [id, { interested }]));
+}
+
 export async function askLines(plan, ids) {
-    if (plan.status !== 'collecting' || !ids.length) return {};
+    if (!['collecting', 'interest'].includes(plan.status) || !ids.length) return {};
     try {
+        if (plan.status === 'interest') return await interestLines(plan, ids);
         const { start, end } = plan.dateRange;
         const [prefs, rows, updated] = await Promise.all([
             getPlanningPrefs(ids),

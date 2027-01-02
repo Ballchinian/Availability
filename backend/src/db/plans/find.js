@@ -27,6 +27,7 @@ export function onPlan(userId) {
 function stillOn(fromDate) {
     return {
         $or: [
+            { status: 'interest' },
             { status: 'collecting', 'dateRange.end': { $gte: shiftDate(fromDate, -LAPSE_DAYS) } },
             { status: 'closed', chosenDate: { $gte: fromDate } }
         ]

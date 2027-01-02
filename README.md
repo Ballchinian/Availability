@@ -9,6 +9,7 @@ Availability helps a group of friends on Discord find a day they can all make. S
 ## Features
 
 - **Start a plan.** Give it a name, say who is coming and how far ahead to look, on the website or in Discord. If the day is already decided, it asks who can make it instead.
+- **See who's interested first.** When there is no date in mind, ask who likes the idea, then turn it into a plan with the people who said yes.
 - **Fill in your days.** Drag across a calendar to mark when you are free, and narrow any day down to certain hours. Your calendar is saved, so the next plan starts already filled in.
 - **Answer from Discord.** Buttons and a tick list let people reply without opening the site.
 - **Pick the day.** A plan's page lists the best days first, with who can't make each one. Press a day to set it.

@@ -3,8 +3,8 @@
     import type { UserGuild, UserPlan } from '../site/types.js';
 
     export function sortPlans(plans: UserPlan[]): UserPlan[] {
-        const rank = (p: UserPlan) => (stepFor(p).asks ? 0 : p.status === 'collecting' ? 1 : 2);
-        return [...plans].sort((a, b) => rank(a) - rank(b) || (a.chosenDate || a.start).localeCompare(b.chosenDate || b.start));
+        const rank = (p: UserPlan) => (stepFor(p).asks ? 0 : p.status === 'closed' ? 2 : 1);
+        return [...plans].sort((a, b) => rank(a) - rank(b) || (a.chosenDate || a.start || '').localeCompare(b.chosenDate || b.start || ''));
     }
 </script>
 

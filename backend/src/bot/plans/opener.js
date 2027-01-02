@@ -1,6 +1,7 @@
 import { ActionRowBuilder } from 'discord.js';
-import { answersOn, coverageOf, inOf, standing } from '../../lib/coverage.js';
+import { answersOn, coverageOf, inOf, joinsInThread, standing } from '../../lib/coverage.js';
 import { answersButton, banner, datesButton, effectiveVote, findingLine, noMoreLine, overviewRow, probeRow, whenLine } from './cards.js';
+import { interestList, interestPost } from './interestcards.js';
 
 const NO = "Can't make it";
 const WAITING = 'Still to answer';
@@ -18,6 +19,7 @@ function dayTitle(p) {
 }
 
 export function answerLists(plan, prefs, names) {
+    if (plan.status === 'interest') return [interestList(plan, names)].filter((list) => list.count);
     const collecting = plan.status === 'collecting';
     const titles = collecting ? ['Answered', WAITING, NO] : ['Coming', NO, WAITING];
     const people = collecting ? plan.participants : plan.participants.filter((p) => p.invited !== false);
@@ -29,9 +31,9 @@ export function answerLists(plan, prefs, names) {
         .filter((list) => list.count);
 }
 
-const literal = (name) => name.replace(/[\\*_~`|[<]/g, '\\$&');
+export const literal = (name) => name.replace(/[\\*_~`|[<]/g, '\\$&');
 
-function listLine({ title, count, names }, room = Infinity) {
+export function listLine({ title, count, names }, room = Infinity) {
     const write = (shown) => {
         const more = count - shown;
         const said = [names.slice(0, shown).map(literal).join(', '), more && `and ${more} more`].filter(Boolean);
@@ -62,7 +64,7 @@ function withLists(lead, lines, lists) {
     return lists.length ? `${top}\n\n${listLines(lists, POST_CHARS - top.length - 2)}` : top;
 }
 
-const joinLine = (plan, how) => (plan.isPublic ? `Anyone can join by ${how}.` : '');
+const joinLine = (plan, how) => (joinsInThread(plan) ? `Anyone can join by ${how}.` : '');
 
 export function opener(plan, lists = [], lead = '') {
     const quietly = { allowedMentions: { parse: [] } };
@@ -70,6 +72,11 @@ export function opener(plan, lists = [], lead = '') {
 
     if (plan.status === 'cancelled') {
         return { content: banner('CALLED OFF') + `${title} was called off.${noMoreLine(plan)}`, components: [], ...quietly };
+    }
+
+    if (plan.status === 'interest') {
+        const { line, row } = interestPost(plan);
+        return { content: withLists(lead, [title, line, plan.description], lists), components: [row], ...quietly };
     }
 
     if (plan.status === 'closed' && plan.chosenDate) {

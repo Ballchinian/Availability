@@ -10,7 +10,7 @@ export function answersOn(plan, prefs, p = null) {
     const planZone = safeZone(plan.timeZone);
     const theirZone = safeZone(prefs?.timeZone);
     const answers = {
-        window: { start: plan.dateRange.start, end: plan.dateRange.end, allowedWeekdays: plan.allowedWeekdays || null },
+        window: { start: plan.dateRange?.start, end: plan.dateRange?.end, allowedWeekdays: plan.allowedWeekdays || null },
         coveredUntil: prefs?.coveredUntil || null,
         answered: prefs?.answered || [],
         today: todayIn(plan.timeZone),
@@ -47,6 +47,11 @@ export function savedText(saved) {
 function planDatesPassed(plan) {
     return datesPassed({ ...plan.dateRange, allowedWeekdays: plan.allowedWeekdays }, todayIn(plan.timeZone));
 }
+
+export const interestedIn = (plan) => plan.participants.filter((p) => inOf(p) === true).map((p) => p.userId);
+
+//The private thread of a plan that began as an interest check still holds people who are not on it
+export const joinsInThread = (plan) => Boolean(plan.isPublic || plan.fromInterest);
 
 export function pickedOn(plan) {
     const picked = plan.participants.filter((p) => p.picked !== false);

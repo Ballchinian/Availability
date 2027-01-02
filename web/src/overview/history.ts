@@ -55,7 +55,9 @@ export function hasActor(event: PlanEvent): boolean {
 export function describeEvent(event: PlanEvent): string {
     switch (event.type) {
         case 'created':
-            return 'started the plan';
+            return event.interest ? "asked who's interested" : 'started the plan';
+        case 'made':
+            return 'made it a plan';
         case 'chosen':
             return `set the day to ${whenOf(event.date, event.time)}${event.probe ? ', and asked everyone to confirm' : ''}`;
         case 'moved':

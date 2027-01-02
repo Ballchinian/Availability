@@ -170,6 +170,16 @@ describe('my plans', () => {
         expect((await read()).plans).toHaveLength(1);
     });
 
+    it("sends one only seeing who's interested with no dates, and nothing to do about it", async () => {
+        const interest = plan('camping', { status: 'interest', dateRange: null, participants: [{ userId: 'bo', in: null }, { userId: 'sam', in: true }] });
+        live.push(interest);
+        const quiet = { planId: 'camping', status: 'interest', start: null, end: null, datesPassed: false, readyToPick: false };
+        expect((await read()).plans).toEqual([expect.objectContaining({ ...quiet, role: 'guest' })]);
+
+        sessionUser = { id: 'sam' };
+        expect((await read()).plans).toEqual([expect.objectContaining({ ...quiet, role: 'host' })]);
+    });
+
     it('sends the finished ones the same way, apart', async () => {
         over.push(plan('been', { status: 'closed', chosenDate: ahead(-3) }));
         const body = await read();

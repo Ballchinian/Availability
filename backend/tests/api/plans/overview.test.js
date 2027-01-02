@@ -149,7 +149,7 @@ describe('what a guest is shown on the overview', () => {
         });
         const body = await read();
         expect(byId(body).guest).toMatchObject({ vote: 'yes', voteReason: null, override: null });
-        expect(body.you).toEqual({ vote: 'no', invited: true });
+        expect(body.you).toMatchObject({ vote: 'no', invited: true });
     });
 
     describe('and the days', () => {

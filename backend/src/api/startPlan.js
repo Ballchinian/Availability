@@ -35,6 +35,7 @@ async function makePlan(ctx, userId, form, { guests, hosts }) {
         createdBy: userId,
         hostIds: hosts,
         actorName,
+        interest: form.interest,
         dateRange: form.set ? { start: form.date, end: form.date } : form.window,
         participantIds: guests,
         allowedWeekdays: form.set ? null : form.allowedWeekdays,

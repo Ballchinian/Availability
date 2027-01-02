@@ -11,7 +11,7 @@ import { safeZone } from '../../../lib/zones.js';
 import { newlyCovered, answersOn, askFor, daysToFill, inOf } from '../../../lib/coverage.js';
 import { takeAction } from '../../../db/ratelimits.js';
 import { DAILY_LIMIT, SAVE_LIMIT, NO_GUILD, PLAN_FULL } from '../../../lib/limits.js';
-import { finished, findMe } from './gates.js';
+import { dateless, finished, findMe } from './gates.js';
 
 function answerOf(plan, me, prefs, rows, lastUpdatedAt) {
     const collecting = plan.status === 'collecting';
@@ -48,6 +48,7 @@ export function answerRoutes(router) {
 
         const { me, joinAs } = await findMe(req);
         if (!me) return res.status(403).json({ error: 'You are not on the guest list for this plan.' });
+        if (dateless(plan)) return res.status(409).json({ error: dateless(plan) });
 
         const { start, end } = plan.dateRange;
         const [cfg, rows, summary, prefs] = await Promise.all([
@@ -92,6 +93,7 @@ export function answerRoutes(router) {
         const { me, joinAs } = await findMe(req);
         if (!me) return res.status(403).json({ error: 'You are not part of this plan.' });
         if (plan.status === 'cancelled') return res.status(409).json({ error: 'This plan was called off.' });
+        if (dateless(plan)) return res.status(409).json({ error: dateless(plan) });
         if (joinAs !== undefined && plan.chosenDate) return res.status(409).json({ error: `This plan is set for ${formatDate(plan.chosenDate)} now.` });
 
         const { error, days } = readDays(plan, req.body?.days);
@@ -139,6 +141,7 @@ export function answerRoutes(router) {
         const me = plan.participants.find((p) => p.userId === req.user.id);
         if (!me) return res.status(403).json({ error: 'You are not on the guest list for this plan.' });
         if (plan.status === 'cancelled') return res.status(409).json({ error: 'This plan was called off.' });
+        if (dateless(plan)) return res.status(409).json({ error: dateless(plan) });
         if (plan.chosenDate) return res.status(409).json({ error: `This plan is set for ${formatDate(plan.chosenDate)} now.` });
 
         const { in: value, reason } = req.body || {};

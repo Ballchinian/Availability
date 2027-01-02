@@ -6,6 +6,7 @@ import { answerRoutes } from './answers.js';
 import { overviewRoutes } from './overview.js';
 import { runningRoutes } from './running.js';
 import { editRoutes } from './edit.js';
+import { interestRoutes } from './interest.js';
 
 const router = Router();
 
@@ -35,5 +36,6 @@ answerRoutes(router);
 overviewRoutes(router);
 runningRoutes(router);
 editRoutes(router);
+interestRoutes(router);
 
 export default router;

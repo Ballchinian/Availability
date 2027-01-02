@@ -34,10 +34,12 @@ export async function findMe({ plan, user }) {
 }
 
 export function refuseFinished(req, res, next) {
-    const over = finished(req.plan);
+    const over = finished(req.plan) || dateless(req.plan);
     if (over) return res.status(409).json({ error: over });
     next();
 }
+
+export const dateless = (plan) => (plan.dateRange ? null : 'This has no dates yet.');
 
 export function finished(plan) {
     if (plan.status === 'cancelled') return 'This plan was called off.';

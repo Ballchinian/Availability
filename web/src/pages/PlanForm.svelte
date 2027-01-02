@@ -30,7 +30,10 @@
     let loadError = $state('');
 
     const draft = new PlanDraft();
-    const peopleLabel = $derived(!editing && draft.isPublic ? 'Who should I notify?' : "Who's coming?");
+    const peopleLabel = $derived.by(() => {
+        if (!editing && draft.isPublic) return 'Who should I notify?';
+        return draft.mode === 'interest' ? 'Who should I ask?' : "Who's coming?";
+    });
     const others = $derived(members.filter((m) => m.id !== auth.user?.id));
     let moreOpen = $state(false);
 
@@ -41,6 +44,8 @@
 
     let editData = $state<CompareScreen | null>(null);
     const editPlan = $derived(editData?.plan ?? null);
+    const making = $derived(editPlan?.status === 'interest');
+    const title = $derived(making ? 'Make it a plan' : editing ? 'Edit plan' : 'Start a plan');
     let review = $state<EditPreview | null>(null);
     let reviewing = $state(false);
     let saving = $state<'' | 'loud' | 'quiet'>('');
@@ -54,7 +59,7 @@
     );
     const todayIso = isoFromNow(0, 'day');
     const minStart = isoFromNow(1, 'day');
-    const rangeMin = $derived(editing ? (editPlan && !editPlan.chosenDate && editPlan.start < todayIso ? editPlan.start : todayIso) : minStart);
+    const rangeMin = $derived(editing && !making ? (editPlan && !editPlan.chosenDate && editPlan.start && editPlan.start < todayIso ? editPlan.start : todayIso) : minStart);
 
     let opened = $state('');
     let saved = false;
@@ -91,7 +96,9 @@
             if (loadError || data.role === null) return;
             members = await planMembers(planId, data.plan.guildId);
             editData = data;
-            draft.open(data, auth.user?.id);
+            if (data.plan.status === 'interest') draft.openInterest(data, auth.user?.id);
+            else draft.open(data, auth.user?.id);
+            if (making && query.has('day')) draft.mode = 'announce';
             opened = draft.key();
             moreOpen = draft.usesMore;
         } catch (err) {
@@ -144,11 +151,12 @@
 
         submitting = true;
         try {
-            const { planId } = await api<{ planId: string }>(`/guilds/${params.guildId}/plans`, {
+            const { planId } = await api<{ planId?: string }>(making ? `/plans/${params.planId}/make` : `/guilds/${params.guildId}/plans`, {
                 method: 'POST',
                 body: JSON.stringify(draft.body())
             });
-            push(`/plan/${planId}/overview`);
+            saved = true;
+            push(`/plan/${planId ?? params.planId}/overview`);
         } catch (err) {
             fail('', errorText(err));
         }
@@ -194,7 +202,7 @@
     <title>
         {editing
             ? editPlan
-                ? `${editPlan.name} · edit`
+                ? `${editPlan.name} · ${making ? 'make it a plan' : 'edit'}`
                 : 'Edit plan'
             : guildInfo?.guildName
               ? `Start a plan in ${guildInfo.guildName}`
@@ -213,7 +221,7 @@
 
     <MemberPicker label={peopleLabel} {members} bind:selectedIds={draft.guestIds} everyone {...invalidIf(fault === 'people', 'form-error')} />
 
-    <WhenField {draft} data={editData} {fault} errorId="form-error" />
+    <WhenField {draft} data={making ? null : editData} {fault} errorId="form-error" canAsk={!editing} />
 
     <Fold summary="More options" bind:open={moreOpen}>
         <div class="field ui-field">
@@ -251,7 +259,12 @@
 
     <Status class="status" id="form-error" msg={formError} error bind:this={errorLine} />
 
-    {#if editing}
+    {#if making}
+        <div class="ui-button-row">
+            <button class="ui-button" onclick={submit} disabled={submitting}>{submitting ? 'Making it...' : 'Make it a plan'}</button>
+            <a class="ui-button" data-variant="link" href="#/plan/{params.planId}/overview">Cancel</a>
+        </div>
+    {:else if editing}
         <div class="ui-button-row">
             <button class="ui-button" onclick={reviewChanges} disabled={reviewing} bind:this={reviewButton}>
                 {reviewing ? 'Working out what changes...' : 'Review changes'}
@@ -260,13 +273,13 @@
         </div>
     {:else}
         <button class="ui-button" onclick={submit} disabled={submitting}>
-            {submitting ? 'Starting it...' : 'Start the plan'}
+            {submitting ? 'Starting it...' : draft.mode === 'interest' ? "See who's interested" : 'Start the plan'}
         </button>
     {/if}
 {/snippet}
 
 <Screen width="slim">
-    <h1>{editing ? 'Edit plan' : 'Start a plan'}</h1>
+    <h1>{title}</h1>
 
     {#if loading}
         <p class="ui-quiet-text">{editing ? 'Loading the plan...' : 'Loading the server...'}</p>

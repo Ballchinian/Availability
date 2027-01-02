@@ -67,6 +67,32 @@ describe('reading a plan off the form', () => {
     });
 });
 
+describe("a form that only asks who's interested", () => {
+    const interest = (over = {}) => ({ name: 'Camping', interest: true, participantIds: ['bo'], ...over });
+
+    it('needs a name and someone to ask, and no dates', () => {
+        expect(read(interest()).form).toMatchObject({ name: 'Camping', participantIds: ['bo'], interest: true });
+        expect(read(interest({ name: '  ' })).error).toMatch(/\S/);
+        expect(read(interest({ participantIds: [] })).error).toMatch(/\S/);
+    });
+
+    it('ignores any dates sent along, whether they make sense or not, and drops a repeat', () => {
+        for (const dates of [{ start: 'soon', end: 'later', date: ahead(-3), time: '25:99' }, { start: ahead(1), end: ahead(14) }, { announce: true, date: ahead(7) }]) {
+            const { form, error } = read(interest({ ...dates, repeatWeeks: 2 }));
+            expect(error).toBeUndefined();
+            expect(form.interest).toBe(true);
+            expect([form.window, form.date, form.time, form.repeatWeeks].map((v) => v ?? null)).toEqual([null, null, null, null]);
+        }
+    });
+
+    it.each([['true'], [1], [{}]])('is not one for interest sent as %j', (sent) => {
+        expect(read(interest({ interest: sent })).error).toMatch(/\S/);
+        const { form } = read(collect({ interest: sent }));
+        expect(form.interest).not.toBe(true);
+        expect(form.window).toEqual({ start: ahead(1), end: ahead(14) });
+    });
+});
+
 describe('a new plan', () => {
     it('starts tomorrow at the earliest', () => {
         expect(read(collect({ start: TODAY })).error).toMatch(/tomorrow or later/);

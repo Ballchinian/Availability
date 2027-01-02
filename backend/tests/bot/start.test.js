@@ -176,8 +176,8 @@ describe('pressing Start a plan', () => {
 
             expect(new MessageFlagsBitField(payload.flags).has(MessageFlags.Ephemeral)).toBe(true);
             const buttons = buttonsIn(payload);
-            expect(buttons.map((b) => b.custom_id ?? b.url)).toEqual(['start|find|public', `${createUrl('g1')}?day`, createUrl('g1')]);
-            expect(buttons[2].label).toBe('Use the website');
+            expect(buttons.map((b) => b.custom_id ?? b.url)).toEqual(['start|find|public', `${createUrl('g1')}?day`, 'start|interest|public', createUrl('g1')]);
+            expect(buttons.slice(2).map((b) => b.label)).toEqual(["Just see who's interested", 'Use the website']);
         }
     );
 
@@ -210,9 +210,9 @@ describe('pressing Start a plan', () => {
 
 describe('changing who can see it', () => {
     it.each([
-        ['private', ['start|find|private', '?day&private', '?private']],
-        ['public', ['start|find|public', '?day', '']]
-    ])('to %s shows that picked in the same reply, and carries it on every button', async (choice, [find, ...queries]) => {
+        ['private', ['?day&private', '?private']],
+        ['public', ['?day', '']]
+    ])('to %s shows that picked in the same reply, and carries it on every button', async (choice, queries) => {
         const changed = await send(choose(choice));
         const edits = [...changed.update.mock.calls, ...changed.editReply.mock.calls];
 
@@ -221,7 +221,8 @@ describe('changing who can see it', () => {
         expect(changed.followUp).not.toHaveBeenCalled();
         const [payload] = edits[0];
         expect(pickedIn(payload)).toEqual([choice]);
-        expect(buttonsIn(payload).map((b) => b.custom_id ?? b.url)).toEqual([find, ...queries.map((q) => `${createUrl('g1')}${q}`)]);
+        expect(idsIn(payload)).toEqual([`start|find|${choice}`, `start|interest|${choice}`]);
+        expect(linksIn(payload)).toEqual(queries.map((q) => `${createUrl('g1')}${q}`));
     });
 });
 
@@ -368,7 +369,7 @@ describe('sending the form', () => {
         const payload = only((await send(submission({ id }))).editReply);
         expect(payload.content).toContain('Too many plans today.');
         expect(pickedIn(payload)).toEqual([choice]);
-        expect(idsIn(payload)).toEqual([`start|find|${choice}`]);
+        expect(idsIn(payload)).toEqual([`start|find|${choice}`, `start|interest|${choice}`]);
         expect(linksIn(payload).filter((url) => url.endsWith('/edit'))).toEqual([]);
     });
 
