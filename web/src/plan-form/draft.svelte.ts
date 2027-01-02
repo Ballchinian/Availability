@@ -38,7 +38,7 @@ export class PlanDraft {
     }
 
     get usesMore() {
-        return Boolean(this.description || !this.isPublic || this.hostIds.length || this.repeatWeeks || this.weekdays.length < 7 || this.when === null);
+        return Boolean(this.description || this.hostIds.length || this.repeatWeeks || this.weekdays.length < 7 || this.when === null);
     }
 
     ask(days: number) {

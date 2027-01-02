@@ -169,17 +169,11 @@ describe('who can see it', () => {
 });
 
 describe('whether a plan uses more than the short form shows', () => {
-    it('does not when a private plan is opened to edit, where that cannot change', () => {
-        const draft = asking(28);
-        const plan = { name: 'Bowling', description: '', start: draft.start, end: draft.end, status: 'collecting', allowedWeekdays: null, timeOfDay: 'any', isPublic: false };
-        draft.open({ plan, participants: [], hostIds: [] } as unknown as Parameters<PlanDraft['open']>[0]);
-        expect(draft.usesMore).toBe(false);
-    });
-
-    it('does not for a name, people, a date and a time', () => {
+    it('does not for a name, people, who can see it, a date and a time', () => {
         expect(asking(28).usesMore).toBe(false);
         const draft = dated(asking(28));
         draft.guestIds = ['ann', 'bo'];
+        draft.isPublic = false;
         expect(draft.usesMore).toBe(false);
     });
 
@@ -188,7 +182,6 @@ describe('whether a plan uses more than the short form shows', () => {
         ['a co-host', (d) => (d.hostIds = ['ann'])],
         ['only some weekdays', (d) => (d.dayOn = [true, false, true, true, true, true, true])],
         ['a repeat', (d) => (d.repeatWeeks = 2)],
-        ['being private', (d) => (d.isPublic = false)],
         ['a window of its own', (d) => (d.end = '2027-01-18')]
     ])('does for %s', (_what, change) => {
         const draft = asking(28);
