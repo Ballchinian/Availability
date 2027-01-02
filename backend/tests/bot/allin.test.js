@@ -71,6 +71,12 @@ describe('telling whoever runs a plan that everyone is in', () => {
         expect(db.markAllInNotified).not.toHaveBeenCalled();
     });
 
+    it('says nothing once every day it asked about has gone', async () => {
+        await notifyHostsIfAllIn(plan([{ userId: 'bo', in: true }], { dateRange: { start: ahead(-5), end: ahead(-1) } }));
+        expect(dms).toEqual([]);
+        expect(db.markAllInNotified).not.toHaveBeenCalled();
+    });
+
     it('goes to everyone who runs it', async () => {
         await notifyHostsIfAllIn(plan([{ userId: 'bo', in: true }], { hostIds: ['ali', 'sam'] }));
         expect(dms.map((d) => d.userId).sort()).toEqual(['ali', 'sam']);

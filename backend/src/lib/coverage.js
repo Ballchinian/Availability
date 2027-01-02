@@ -39,7 +39,12 @@ export function askFor(plan, p, prefs, rows, lastUpdatedAt = null) {
     return { state: coverage.state, line };
 }
 
+function planDatesPassed(plan) {
+    return datesPassed({ ...plan.dateRange, allowedWeekdays: plan.allowedWeekdays }, todayIn(plan.timeZone));
+}
+
 export function everyoneAnswered(plan, prefs) {
+    if (planDatesPassed(plan)) return false;
     const on = plan.participants.filter((p) => inOf(p) !== false);
     return on.length > 0 && on.every((p) => standing(p, coverageOf(answersOn(plan, prefs[p.userId], p))) === 'done');
 }
@@ -49,14 +54,13 @@ export function rowFor(plan, userId, prefs = {}) {
     const collecting = plan.status === 'collecting';
     const hosting = hostIdsOf(plan).includes(userId);
     const coverage = me && collecting ? coverageOf(answersOn(plan, prefs[userId], me)) : null;
-    const window = { start: plan.dateRange.start, end: plan.dateRange.end, allowedWeekdays: plan.allowedWeekdays || null };
     return {
         role: hosting ? 'host' : 'guest',
         onList: Boolean(me),
         standing: coverage ? standing(me, coverage) : null,
         daysLeft: coverage ? coverage.daysLeft : 0,
         movedBack: Boolean(collecting && me?.sentBack),
-        datesPassed: collecting && datesPassed(window, todayIn(plan.timeZone)),
+        datesPassed: collecting && planDatesPassed(plan),
         answer: me ? me.override || me.vote || (inOf(me) === false ? 'no' : null) : null,
         invited: Boolean(me) && me.invited !== false,
         readyToPick: hosting && collecting && everyoneAnswered(plan, prefs)
