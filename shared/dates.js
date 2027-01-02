@@ -54,6 +54,17 @@ export const PLAN_SPANS = [
     { label: 'Next 3 months', days: 90 }
 ];
 
+export const TIMES_OF_DAY = [
+    { label: 'Any time', value: 'any' },
+    { label: 'Daytime', value: 'daytime' },
+    { label: 'Evening', value: 'evening' }
+];
+
+export function describeTimeOfDay(timeOfDay, anyTime = '') {
+    if (timeOfDay === 'daytime') return 'in the daytime';
+    return timeOfDay === 'evening' ? 'in the evening' : anyTime;
+}
+
 export const REPEAT_WEEKS = [1, 2, 4];
 
 export function describeRepeat(weeks) {

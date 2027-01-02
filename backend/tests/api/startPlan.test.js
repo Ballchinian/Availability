@@ -65,6 +65,11 @@ describe('startPlan', () => {
         expect(db.createPlan).not.toHaveBeenCalled();
     });
 
+    it('makes the plan with the time of day asked for', async () => {
+        await startPlan(ctx, 'ali', form({ timeOfDay: 'evening' }));
+        expect(db.createPlan.mock.calls[0][0].timeOfDay).toBe('evening');
+    });
+
     it('sets the day as whoever starts the plan, so they count as coming', async () => {
         await startPlan(ctx, 'ali', form({ announce: true, date: ahead(7), time: '19:00' }));
         expect(db.setPlanChosen.mock.calls[0][4]).toEqual({ id: 'ali', name: 'Ali' });

@@ -67,6 +67,7 @@ export function answerRoutes(router) {
                 end: plan.dateRange.end,
                 status: plan.status,
                 allowedWeekdays: plan.allowedWeekdays || null,
+                timeOfDay: plan.timeOfDay || 'any',
                 chosenDate: plan.chosenDate || null,
                 chosenTime: plan.chosenTime || null,
                 chosenNote: plan.chosenNote || null,

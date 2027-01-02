@@ -194,6 +194,12 @@ describe('an edit to a plan finding its day', () => {
         expect(plan).toMatchObject({ allInNotifiedAt: null, mostInNotifiedAt: 'then' });
         expect(saved).not.toHaveProperty('mostInNotifiedAt');
     });
+
+    it('keeps and saves a new time of day', async () => {
+        const { plan, saved } = await save(collecting(), asking({ timeOfDay: 'evening' }));
+        expect(plan.timeOfDay).toBe('evening');
+        expect(saved.timeOfDay).toBe('evening');
+    });
 });
 
 describe('applyPlanEdit', () => {

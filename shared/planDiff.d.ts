@@ -1,4 +1,5 @@
 import type { Answerer, Coverage } from './coverage.js';
+import type { TimeOfDay } from './dates.js';
 
 export interface Diffable {
     name: string;
@@ -9,6 +10,7 @@ export interface Diffable {
     chosenTime?: string | null;
     dateRange: { start: string; end: string };
     allowedWeekdays?: number[] | null;
+    timeOfDay?: TimeOfDay;
     repeatWeeks?: number | null;
     participants?: (Answerer & { userId: string; invited?: boolean; override?: string | null })[];
     hostIds?: string[];
@@ -22,6 +24,7 @@ export type Change =
     | { type: 'time'; from: string | null; to: string | null }
     | { type: 'collect'; start: string; end: string; allowedWeekdays: number[] | null }
     | { type: 'window'; start: string; end: string; allowedWeekdays: number[] | null }
+    | { type: 'timeOfDay'; to: TimeOfDay }
     | { type: 'repeat'; from: number | null; to: number | null }
     | { type: 'added'; ids: string[] }
     | { type: 'removed'; ids: string[] }

@@ -89,6 +89,18 @@ describe('diffPlan', () => {
         expect(diffPlan(collect({ allowedWeekdays: [6, 0] }), collect({ allowedWeekdays: [0, 6] }))).toEqual([]);
     });
 
+    it('says a new time of day on a plan finding its day', () => {
+        expect(diffPlan(collect(), collect({ timeOfDay: 'evening' }))).toEqual([{ type: 'timeOfDay', to: 'evening' }]);
+        expect(diffPlan(collect({ timeOfDay: 'daytime' }), collect({ timeOfDay: 'any' }))).toEqual([{ type: 'timeOfDay', to: 'any' }]);
+        expect(diffPlan(set({ timeOfDay: 'any' }), collect({ timeOfDay: 'evening' }))).toContainEqual({ type: 'timeOfDay', to: 'evening' });
+    });
+
+    it('says nothing of the time of day when an older plan is saved as any, or once there is a day', () => {
+        expect(diffPlan(collect(), collect({ timeOfDay: 'any' }))).toEqual([]);
+        expect(diffPlan(set({ timeOfDay: 'evening' }), set({ timeOfDay: 'any' }))).toEqual([]);
+        expect(diffPlan(collect({ timeOfDay: 'evening' }), set()).map((c) => c.type)).toEqual(['set']);
+    });
+
     it('says a repeat starting and stopping', () => {
         expect(diffPlan(set(), set({ repeatWeeks: 2 }))).toEqual([{ type: 'repeat', from: null, to: 2 }]);
         expect(diffPlan(set({ repeatWeeks: 2 }), set())).toEqual([{ type: 'repeat', from: 2, to: null }]);
@@ -178,6 +190,12 @@ describe('whoHears', () => {
     it('sends a window moved quietly only to whoever was done and now owes days', () => {
         const after = collect({ dateRange: { start: '2026-10-01', end: '2026-10-21' } });
         expect(whoHears(collect(), after, { quiet: true, owed: owed({ bo: 'days', cy: 'days', di: 'answer' }) })).toEqual([{ userId: 'bo', why: 'days' }]);
+    });
+
+    it('sends a new time of day to everyone on it, and to nobody when quiet', () => {
+        const after = collect({ timeOfDay: 'evening' });
+        expect(ids(whoHears(collect(), after, { owed: owed(asked) }))).toEqual(['bo', 'cy', 'di']);
+        expect(whoHears(collect(), after, { quiet: true, owed: owed(asked) })).toEqual([]);
     });
 
     it('sends a day fixed quietly before anyone answered to nobody', () => {

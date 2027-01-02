@@ -1,6 +1,7 @@
 import type { CompareScreen, PlanTemplate } from '../site/types.js';
 import { isoFromNow } from '../calendar/calendar.js';
 import { PLAN_SPANS } from '../site/format.js';
+import type { TimeOfDay } from '../../../shared/dates.js';
 import { chosenDays } from './WeekdayPicker.svelte';
 
 export interface Fault {
@@ -15,6 +16,7 @@ export class PlanDraft {
     start = $state('');
     end = $state('');
     dayOn = $state<boolean[]>([true, true, true, true, true, true, true]);
+    timeOfDay = $state<TimeOfDay>('any');
     date = $state('');
     time = $state('');
     guestIds = $state<string[]>([]);
@@ -44,7 +46,7 @@ export class PlanDraft {
 
     key() {
         return JSON.stringify([
-            this.name, this.description, this.mode, this.start, this.end, this.dayOn, this.date, this.time,
+            this.name, this.description, this.mode, this.start, this.end, this.dayOn, this.timeOfDay, this.date, this.time,
             [...this.guestIds].sort(), [...this.hostIds].sort(), this.repeatWeeks
         ]);
     }
@@ -71,7 +73,13 @@ export class PlanDraft {
             repeatWeeks: this.mode === 'announce' || this.wasRepeating ? this.repeatWeeks : null
         };
         if (this.mode === 'announce') return { ...common, announce: true, date: this.date, time: this.time || null };
-        return { ...common, start: this.start, end: this.end, allowedWeekdays: this.weekdays.length === 7 ? null : this.weekdays };
+        return {
+            ...common,
+            start: this.start,
+            end: this.end,
+            allowedWeekdays: this.weekdays.length === 7 ? null : this.weekdays,
+            timeOfDay: this.timeOfDay
+        };
     }
 
     copy(from: PlanTemplate, memberIds: string[], me?: string) {
@@ -79,6 +87,7 @@ export class PlanDraft {
         this.name = from.name;
         this.description = from.description;
         this.#allow(from.allowedWeekdays);
+        this.timeOfDay = from.timeOfDay;
         this.guestIds = from.participantIds.filter((id) => here.has(id));
         this.hostIds = (from.hostIds ?? []).filter((id) => here.has(id) && id !== me);
     }
@@ -90,6 +99,7 @@ export class PlanDraft {
         this.start = plan.chosenDate ? '' : plan.start;
         this.end = plan.chosenDate ? '' : plan.end;
         this.#allow(plan.allowedWeekdays);
+        this.timeOfDay = plan.timeOfDay;
         this.date = plan.chosenDate || '';
         this.time = plan.chosenTime || '';
         this.guestIds = participants.map((p) => p.userId);

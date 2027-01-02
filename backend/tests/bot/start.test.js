@@ -79,15 +79,16 @@ function interaction(customId, over = {}) {
 
 const button = (customId) => interaction(customId, { isMessageComponent: () => true, isButton: () => true });
 
-function submission({ name = 'Board games', about = '', who = ['bo', 'sam'], when = '28' } = {}) {
+function submission({ name = 'Board games', about = '', who = ['bo', 'sam'], when = '28', timeOfDay = 'any' } = {}) {
     const text = { name, about };
+    const picked = { when, timeOfDay };
     return interaction('startform', {
         isModalSubmit: () => true,
         isFromMessage: () => true,
         fields: {
             getTextInputValue: (id) => text[id],
             getSelectedUsers: (id) => (id === 'who' ? new Collection(who.map((u) => [u, { id: u }])) : null),
-            getRadioGroup: (id) => (id === 'when' ? when : null)
+            getRadioGroup: (id) => picked[id] ?? null
         }
     });
 }
@@ -166,8 +167,9 @@ describe('pressing Start a plan', () => {
             const payload = only((await send(button('start|open'))).reply);
 
             expect(new MessageFlagsBitField(payload.flags).has(MessageFlags.Ephemeral)).toBe(true);
-            expect(idsIn(payload)).toEqual(['start|find']);
-            expect(linksIn(payload)).toEqual([`${createUrl('g1')}?day`]);
+            const buttons = buttonsIn(payload);
+            expect(buttons.map((b) => b.custom_id ?? b.url)).toEqual(['start|find', `${createUrl('g1')}?day`, createUrl('g1')]);
+            expect(buttons[2].label).toBe('Use the website');
         }
     );
 
@@ -230,9 +232,14 @@ describe('the form', () => {
         expect(options.filter((o) => o.default).map((o) => o.value)).toEqual(['28']);
     });
 
-    it('points to the form on the website for this server', async () => {
-        const lines = every((await open()).modal, (v) => typeof v.content === 'string').map((v) => v.content);
-        expect(lines.join('\n')).toContain(createUrl('g1'));
+    it('offers each time of day with any already picked', async () => {
+        const { options } = field((await open()).modal, 'timeOfDay');
+        expect(options.map((o) => o.value).sort()).toEqual(['any', 'daytime', 'evening']);
+        expect(options.filter((o) => o.default).map((o) => o.value)).toEqual(['any']);
+    });
+
+    it('leaves the link to the website to the question before it', async () => {
+        expect(JSON.stringify((await open()).modal)).not.toContain(createUrl('g1'));
     });
 });
 
@@ -265,6 +272,11 @@ describe('sending the form', () => {
         become(PLANNER, zone);
         await send(submission({ when }));
         expect(body()).toMatchObject({ start, end });
+    });
+
+    it('passes on the time of day that was picked', async () => {
+        await send(submission({ timeOfDay: 'evening' }));
+        expect(body().timeOfDay).toBe('evening');
     });
 
     it('tells Discord it arrived before doing anything slow', async () => {

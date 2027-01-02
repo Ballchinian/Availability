@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { PLAN_SPANS } from '../site/format.js';
+    import { PLAN_SPANS, TIMES_OF_DAY } from '../site/format.js';
     import type { CompareScreen } from '../site/types.js';
     import DayField from './DayField.svelte';
     import type { PlanDraft } from './draft.svelte.js';
@@ -19,4 +19,13 @@
 
 {#if draft.mode === 'announce'}
     <DayField bind:date={draft.date} bind:time={draft.time} {data} {fault} {errorId} />
+{:else}
+    <fieldset class="field ui-field">
+        <legend class="ui-field-label">What time of day?</legend>
+        <div class="ui-choices" data-variant="outline">
+            {#each TIMES_OF_DAY as { label, value } (value)}
+                <label class="ui-choice"><input type="radio" name="time-of-day" {value} bind:group={draft.timeOfDay} />{label}</label>
+            {/each}
+        </div>
+    </fieldset>
 {/if}

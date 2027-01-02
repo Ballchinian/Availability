@@ -14,6 +14,11 @@ describe('a plan as a template', () => {
         expect(body.description).toBe('');
     });
 
+    it('carries the time of day it looks for', async () => {
+        plans.set('ab12cd34ef', plan({ timeOfDay: 'evening' }));
+        expect((await (await get('/ab12cd34ef/template')).json()).timeOfDay).toBe('evening');
+    });
+
     it('takes the planner role', async () => {
         session.ctx = notPlanner;
         const res = await get('/ab12cd34ef/template');

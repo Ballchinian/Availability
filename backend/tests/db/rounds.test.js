@@ -6,12 +6,13 @@ vi.mock('../../src/db/mongo.js', async (real) => ({
     ...(await real()),
     col: () => ({
         findOne: async () => store.plan,
+        insertOne: async (doc) => store.writes.push({ doc }),
         updateOne: async (filter, update, options) => store.writes.push({ filter, update, options }),
         bulkWrite: async (ops) => store.bulk.push(...ops)
     })
 }));
 
-const { roundFor, setPlanChosen, markMostInNotified, markAllInNotified } = await import('../../src/db/plans/index.js');
+const { roundFor, setPlanChosen, createPlan, markMostInNotified, markAllInNotified } = await import('../../src/db/plans/index.js');
 
 const SAT = '2026-09-12';
 const SUN = '2026-09-13';
@@ -153,6 +154,11 @@ describe('the answer of whoever sets the day', () => {
 });
 
 describe('what a plan remembers', () => {
+    it('keeps the time of day it was made with', async () => {
+        await createPlan({ guildId: 'g1', name: 'Board games', participantIds: ['bo'], dateRange: { start: SAT, end: SUN }, timeOfDay: 'evening' });
+        expect(store.writes[0].doc.timeOfDay).toBe('evening');
+    });
+
     it.each([['most people have', markMostInNotified], ['everyone has', markAllInNotified]])('does not tell whoever runs it that most have answered after saying %s', async (_, mark) => {
         await mark('p1');
         expect(store.writes[0].filter).toEqual({ planId: 'p1' });

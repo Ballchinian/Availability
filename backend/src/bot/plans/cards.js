@@ -1,6 +1,6 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { overviewUrl } from '../util.js';
-import { formatDay, formatDate, formatTime } from '../../lib/dates.js';
+import { formatDay, formatDate, formatTime, describeTimeOfDay } from '../../lib/dates.js';
 import { inOf, savedText } from '../../lib/coverage.js';
 import { safeZone, planInstant, discordStamp } from '../../lib/zones.js';
 
@@ -35,7 +35,8 @@ export function whenLine(plan) {
 
 export function findingLine(plan) {
     const lead = plan.repeatedFrom ? 'Back round again, finding a day' : 'Finding a day';
-    return `${lead}, ${formatDay(plan.dateRange.start)} to ${formatDay(plan.dateRange.end)}`;
+    const days = `${formatDay(plan.dateRange.start)} to ${formatDay(plan.dateRange.end)}`;
+    return [lead, days, describeTimeOfDay(plan.timeOfDay)].filter(Boolean).join(', ');
 }
 
 export function noMoreLine(plan) {

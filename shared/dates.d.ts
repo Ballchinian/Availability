@@ -5,6 +5,8 @@ export function weekdayOf(date: string): number;
 export function weekdayAllowed(date: string, allowedWeekdays?: number[] | null): boolean;
 export function describeWeekdays(allowedWeekdays?: number[] | null, everyDay?: string): string;
 export const PLAN_SPANS: { label: string; days: number }[];
+export const TIMES_OF_DAY: { label: string; value: TimeOfDay }[];
+export function describeTimeOfDay(timeOfDay?: TimeOfDay, anyTime?: string): string;
 export const REPEAT_WEEKS: number[];
 export function describeRepeat(weeks?: number | null): string;
 export function isoDate(d: Date): string;
@@ -13,6 +15,8 @@ export function maxEnd(): string;
 export function shiftDate(date: string, days: number): string;
 export function daysBetween(from: string, to: string): number;
 export function nextInSeries(date: string, weeks: number, notBefore: string): string | null;
+
+export type TimeOfDay = 'any' | 'daytime' | 'evening';
 
 export interface RepeatSource {
     repeatWeeks: number;

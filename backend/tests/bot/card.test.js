@@ -75,6 +75,15 @@ describe('planCard while a plan is still collecting', () => {
         expect(planCard(collecting, p, { ask }).content.split('\n\n').at(-1)).toBe(line);
     });
 
+    it.each([
+        ['evening', 'Finding a day, Sat 1 Aug to Sun 30 Aug, in the evening'],
+        ['daytime', 'Finding a day, Sat 1 Aug to Sun 30 Aug, in the daytime'],
+        ['any', 'Finding a day, Sat 1 Aug to Sun 30 Aug']
+    ])('says the time of day it is looking for when there is one: %s', (timeOfDay, line) => {
+        const { content } = planCard({ ...collecting, timeOfDay }, nobody, {});
+        expect(content.split('\n').filter((l) => l.startsWith('Finding a day'))).toEqual([line]);
+    });
+
     it('answers with the same presses as cards already sent', () => {
         expect(ids(planCard(collecting, nobody, { ask: covered }))).toEqual(['join|yes|ab12cd34ef', 'join|no|ab12cd34ef']);
     });

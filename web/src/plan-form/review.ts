@@ -1,4 +1,4 @@
-import { formatDate, formatDay, formatTime, describeWeekdays, describeRepeat, listNames } from '../site/format.js';
+import { formatDate, formatDay, formatTime, describeWeekdays, describeTimeOfDay, describeRepeat, listNames } from '../site/format.js';
 import type { EditChange, EditPreview } from '../site/types.js';
 
 const whenOf = (date: string, time: string | null) => `${formatDate(date)}${time ? ` at ${formatTime(time)}` : ''}`;
@@ -35,6 +35,8 @@ export function reviewLine(change: EditChange, preview: Pick<EditPreview, 'settl
             return `Now finding a day, ${windowOf(change)}${counts(preview)}`;
         case 'window':
             return `Now asking about ${windowOf(change)}${counts(preview)}`;
+        case 'timeOfDay':
+            return `Now ${describeTimeOfDay(change.to, 'any time of day')}`;
         case 'repeat':
             return change.to ? `Comes round ${describeRepeat(change.to)}` : 'This is the last time it comes round';
         case 'added':

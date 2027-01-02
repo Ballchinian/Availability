@@ -23,9 +23,20 @@ describe('reading a plan off the form', () => {
                 repeatWeeks: null,
                 set: false,
                 window: { start: ahead(1), end: ahead(14) },
-                allowedWeekdays: [0, 6]
+                allowedWeekdays: [0, 6],
+                timeOfDay: 'any'
             }
         });
+    });
+
+    it('takes the time of day sent, and no answer as any', () => {
+        expect(read(collect({ timeOfDay: 'evening' })).form.timeOfDay).toBe('evening');
+        expect(read(collect({ timeOfDay: 'daytime' })).form.timeOfDay).toBe('daytime');
+        expect(read(collect({ timeOfDay: null })).form.timeOfDay).toBe('any');
+    });
+
+    it.each([['morning'], ['constructor'], [''], [['evening']]])('refuses a time of day it does not offer: %j', (timeOfDay) => {
+        expect(read(collect({ timeOfDay })).error).toMatch(/\S/);
     });
 
     it('hands back a plan with its day', () => {
