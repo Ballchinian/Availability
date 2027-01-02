@@ -215,7 +215,7 @@ describe('what the message says', () => {
         expect(ui.content).toContain('Week 2 of 13');
         await ui.closeListWith(['2026-06-15']);
         expect(ui.content).toContain('4 days ticked so far');
-        expect(ui.button('Set hours on the website').url).toBe('https://example.test/plan');
+        expect(ui.button('Use the calendar').url).toBe('https://example.test/plan');
     });
 
     it('has nowhere to go on a one-day plan', async () => {
@@ -324,6 +324,25 @@ describe('Done', () => {
         await ui.press('Done');
         expect(daysCounted()).toEqual(WEEK_1);
         expect(ui.content).toMatch(/\b84 days\b/);
+    });
+
+    it('replies in a server with the days ticked over the whole plan, and what is left', async () => {
+        setPlan('2026-06-08', '2026-06-28');
+        store.calendar = { '2026-06-07': [], '2026-06-08': EVENING, '2026-06-29': [] };
+        const ui = await openList({ guild: true });
+        await ui.press('Next');
+        await ui.closeListWith(['2026-06-15', '2026-06-16']);
+        await ui.press('Done');
+        expect(ui.content).toContain('3 days saved. You still have 7 days to fill in.');
+        expect(ui.content).not.toMatch(/you're in/i);
+    });
+
+    it('says they are in when nothing is ticked, and what is left', async () => {
+        setPlan('2026-06-08', '2026-06-21');
+        const ui = await openList({ guild: true });
+        await ui.press('Done');
+        expect(ui.content).toContain("You're in. You still have 7 days to fill in.");
+        expect(ui.content).not.toContain('saved');
     });
 
     it('says one day is left, then nothing once the last page is done', async () => {

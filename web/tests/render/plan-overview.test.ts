@@ -70,6 +70,7 @@ describe('a plan overview', () => {
             end: ahead(10),
             status: 'collecting',
             allowedWeekdays: null,
+            timeOfDay: 'any',
             guildName: 'The server',
             chosenDate: null,
             chosenTime: null,

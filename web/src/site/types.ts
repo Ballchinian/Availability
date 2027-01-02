@@ -1,5 +1,6 @@
 import type { FreePerson } from '../overview/overlap.js';
 import type { Standing } from '../../../shared/coverage.js';
+import type { TimeOfDay } from '../../../shared/dates.js';
 
 export interface Member {
     id: string;
@@ -45,6 +46,7 @@ export interface Plan {
     end: string;
     status: PlanStatus;
     allowedWeekdays: number[] | null;
+    timeOfDay: TimeOfDay;
     guildName: string;
     chosenDate: string | null;
     chosenTime: string | null;
@@ -87,6 +89,7 @@ export type EditChange =
     | { type: 'time'; from: string | null; to: string | null }
     | { type: 'collect'; start: string; end: string; allowedWeekdays: number[] | null }
     | { type: 'window'; start: string; end: string; allowedWeekdays: number[] | null }
+    | { type: 'timeOfDay'; to: TimeOfDay }
     | { type: 'repeat'; from: number | null; to: number | null }
     | { type: 'added'; names: string[] }
     | { type: 'removed'; names: string[] }
@@ -248,6 +251,7 @@ export interface PlanTemplate {
     name: string;
     description: string;
     allowedWeekdays: number[] | null;
+    timeOfDay: TimeOfDay;
     participantIds: string[];
     hostIds?: string[];
 }

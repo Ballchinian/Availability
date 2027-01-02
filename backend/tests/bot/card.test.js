@@ -63,6 +63,27 @@ describe('planCard while a plan is still collecting', () => {
         expect(card.content.split('\n\n').at(-1)).toBe(line);
     });
 
+    it.each([
+        ['days saved and none left to fill in', { in: true }, { state: 'covered', line: '', saved: 9 }, '9 days saved.'],
+        ['one day saved and more to fill in', { in: true }, { ...partial, saved: 1 }, `1 day saved. ${partial.line}`],
+        ['a yes from before the question', { confirmed: true }, { state: 'covered', line: '', saved: 2 }, '2 days saved.'],
+        ['no days saved and more to fill in', { in: true }, { ...partial, saved: 0 }, `You're in. ${partial.line}`],
+        ['answers that do not count yet', { in: true }, { state: 'none', line: 'Now fill in your dates.', saved: 3 }, "You're in. Now fill in your dates."],
+        ['days saved and no word on being in', {}, { ...covered, saved: 9 }, covered.line],
+        ['days saved and a no', { in: false }, { ...covered, saved: 9 }, "You said it's not for you."]
+    ])('counts the days saved only for someone in whose answers count, with %s', (_, p, ask, line) => {
+        expect(planCard(collecting, p, { ask }).content.split('\n\n').at(-1)).toBe(line);
+    });
+
+    it.each([
+        ['evening', 'Finding a day, Sat 1 Aug to Sun 30 Aug, in the evening'],
+        ['daytime', 'Finding a day, Sat 1 Aug to Sun 30 Aug, in the daytime'],
+        ['any', 'Finding a day, Sat 1 Aug to Sun 30 Aug']
+    ])('says the time of day it is looking for when there is one: %s', (timeOfDay, line) => {
+        const { content } = planCard({ ...collecting, timeOfDay }, nobody, {});
+        expect(content.split('\n').filter((l) => l.startsWith('Finding a day'))).toEqual([line]);
+    });
+
     it('answers with the same presses as cards already sent', () => {
         expect(ids(planCard(collecting, nobody, { ask: covered }))).toEqual(['join|yes|ab12cd34ef', 'join|no|ab12cd34ef']);
     });

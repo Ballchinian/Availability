@@ -38,13 +38,14 @@ async function makePlan(ctx, userId, form, { guests, hosts }) {
         dateRange: form.set ? { start: form.date, end: form.date } : form.window,
         participantIds: guests,
         allowedWeekdays: form.set ? null : form.allowedWeekdays,
+        timeOfDay: form.timeOfDay,
         timeZone: safeZone(ctx.cfg.timeZone),
         repeatWeeks: form.set ? form.repeatWeeks : null,
         repeatBy: { id: userId, name: actorName }
     });
 
     if (form.set) {
-        await setPlanChosen(planId, form.date, form.time, null);
+        await setPlanChosen(planId, form.date, form.time, null, { id: userId, name: actorName });
         announceAfter(planId, 'set-plan announce', (current) => announceSetPlan(current, ctx.cfg, actorName));
     } else {
         announceAfter(planId, 'announce', (current) => announcePlan(current, ctx.cfg, actorName));

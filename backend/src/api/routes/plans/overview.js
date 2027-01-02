@@ -100,6 +100,7 @@ export function overviewRoutes(router) {
             name: plan.name,
             description: plan.description || '',
             allowedWeekdays: plan.allowedWeekdays || null,
+            timeOfDay: plan.timeOfDay || 'any',
             participantIds: plan.participants.map((p) => p.userId),
             hostIds: await realMembers(ctx.guild, hostIdsOf(plan))
         });

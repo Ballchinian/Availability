@@ -11,7 +11,7 @@ import { buildEditMessages, tookOffText } from '../edits.js';
 import { threadName, datesButton, overviewRow, banner, noMoreLine, onIt, invitedOnly, planCard } from './cards.js';
 import { deliver, deliverEach, sendCards, resendCards, askLines, retireCard, rewriteCard, missedBy, postMentioning, memberName, syncPlanCards } from './send.js';
 import { addToThread, renameThread, updateOpener, repostOpener, refreshOpener, openThread, syncPlan } from './thread.js';
-import { notifyHostsIfAllIn, notifyHostsAllYes, notifyHostsVoteNo, notifyHostsOut, notifyHostsBackIn } from './hosts.js';
+import { notifyHostsAnswered, notifyHostsAllYes, notifyHostsVoteNo, notifyHostsOut, notifyHostsBackIn } from './hosts.js';
 
 export function answersMoved(userId, planIds) {
     for (const planId of planIds) {
@@ -19,7 +19,7 @@ export function answersMoved(userId, planIds) {
             if (plan.status !== 'collecting') return;
             refreshOpener(planId);
             await syncPlanCards(plan, null, { only: [userId] });
-            await notifyHostsIfAllIn(plan);
+            await notifyHostsAnswered(plan);
         });
     }
 }
@@ -196,7 +196,7 @@ export async function announceEdit(plan, cfg, { before, changes, actorName, quie
         .catch((err) => console.error('[plans] edit card sync failed:', err));
 
     if (thread) renameThread(thread, threadName(current));
-    await notifyHostsIfAllIn(current).catch(() => {});
+    await notifyHostsAnswered(current).catch(() => {});
     await notifyHostsAllYes(current).catch(() => {});
 }
 
@@ -246,7 +246,7 @@ async function dropOut(plan, userId, actorName) {
 export async function afterLeaving(updated) {
     refreshOpener(updated.planId);
 
-    await notifyHostsIfAllIn(updated).catch(() => {});
+    await notifyHostsAnswered(updated).catch(() => {});
     await notifyHostsAllYes(updated).catch(() => {});
 }
 
@@ -282,7 +282,7 @@ export async function announceJoin(plan, userId, was, reason = null, { card = tr
     }
     if (out) heard = await notifyHostsOut(plan, userId, reason).catch(() => heard);
     if (back) await notifyHostsBackIn(plan, userId).catch(() => {});
-    await notifyHostsIfAllIn(plan).catch(() => {});
+    await notifyHostsAnswered(plan).catch(() => {});
     return heard;
 }
 

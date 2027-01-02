@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
-const store = vi.hoisted(() => ({ plan: null, writes: [], bulk: [], matched: 1 }));
+const store = vi.hoisted(() => ({ plan: null, writes: [], bulk: [], log: [], matched: 1 }));
 
 vi.mock('../../src/db/mongo.js', async (real) => ({
     ...(await real()),
@@ -8,9 +8,13 @@ vi.mock('../../src/db/mongo.js', async (real) => ({
         findOne: async () => store.plan,
         updateOne: async (filter, update) => {
             store.writes.push({ filter, update });
+            store.log.push({ filter, update });
             return { matchedCount: store.matched, modifiedCount: store.matched };
         },
-        bulkWrite: async (ops) => store.bulk.push(...ops)
+        bulkWrite: async (ops) => {
+            store.bulk.push(...ops);
+            store.log.push(...ops.map((op) => op.updateOne));
+        }
     })
 }));
 
@@ -54,6 +58,7 @@ beforeEach(() => {
     store.plan = null;
     store.writes.length = 0;
     store.bulk.length = 0;
+    store.log.length = 0;
     store.matched = 1;
 });
 
@@ -122,6 +127,78 @@ describe('planEdit', () => {
     it('folds an older plan\'s note into what it is about', () => {
         const { plan } = planEdit(setPlan({ description: 'Camping', chosenNote: 'bring boots' }), form({ description: 'Camping bring boots' }));
         expect(plan).toMatchObject({ description: 'Camping bring boots', chosenNote: null });
+    });
+});
+
+//Replays the writes in order, so an answer written before its person is on the list is lost
+function savedVotes(before) {
+    const votes = new Map(before.participants.map((p) => [p.userId, p.vote]));
+    for (const { filter, update } of store.log) {
+        if (update.$set && 'participants.$[].vote' in update.$set) for (const id of votes.keys()) votes.set(id, update.$set['participants.$[].vote']);
+        for (const p of update.$push?.participants?.$each ?? []) votes.set(p.userId, p.vote);
+        const id = filter['participants.userId'];
+        if (votes.has(id) && update.$set && 'participants.$.vote' in update.$set) votes.set(id, update.$set['participants.$.vote']);
+    }
+    return Object.fromEntries(votes);
+}
+
+describe('the answer of whoever edits the day', () => {
+    const cy = { id: 'cy', name: 'Cy' };
+    const ali = { id: 'ali', name: 'Ali' };
+    const FURTHER = '2026-10-17';
+    const collecting = () => setPlan({ status: 'collecting', chosenDate: null, participants: people().map((p) => ({ ...p, vote: null })) });
+    const moved = () => planEdit(setPlan(), form({ date: FURTHER })).plan;
+    const notForCy = () => setPlan({ participants: people().map((p) => (p.userId === 'cy' ? { ...p, in: false, vote: null } : p)) });
+
+    it.each([
+        ['yes when it gives the plan a day', collecting, {}, cy, { bo: null, cy: 'yes', di: null }],
+        ['yes when it moves the day, even after a no to the last one', setPlan, { date: FURTHER }, cy, { bo: null, cy: 'yes', di: null }],
+        ['yes when it also puts them on the list', setPlan, { date: FURTHER, participantIds: ['bo', 'cy', 'di', 'ali'] }, ali, { bo: null, cy: null, di: null, ali: 'yes' }],
+        ['as it was when the day stays', setPlan, { name: 'Quiz night', time: '20:00' }, cy, { bo: 'yes', cy: 'no', di: null }],
+        ['their own no on a day moved back to', moved, {}, cy, { bo: 'yes', cy: 'no', di: null }],
+        ['left empty when they said it is not for them', notForCy, { date: FURTHER }, cy, { bo: null, cy: null, di: null }]
+    ])('is %s, in the plan handed back and in what is saved', async (_, start, over, by, votes) => {
+        const before = start();
+        store.plan = before;
+        const edit = planEdit(before, form(over), by);
+        expect(Object.fromEntries(edit.plan.participants.map((p) => [p.userId, p.vote]))).toEqual(votes);
+
+        await applyPlanEdit(before, edit, by);
+        expect(savedVotes(before)).toEqual(votes);
+    });
+});
+
+describe('an edit to a plan finding its day', () => {
+    const told = { lastRemindedAt: 'then', allInNotifiedAt: 'then', mostInNotifiedAt: 'then' };
+    const collecting = () => setPlan({ status: 'collecting', chosenDate: null, ...told });
+    const asking = (over = {}) => form({ set: false, window: { start: '2026-10-01', end: '2026-10-14' }, allowedWeekdays: [6], ...over });
+    const save = async (before, body) => {
+        store.plan = before;
+        const edit = planEdit(before, body);
+        await applyPlanEdit(before, edit);
+        return { plan: edit.plan, saved: store.writes[0].update.$set };
+    };
+
+    it.each([
+        ['its window moves', collecting, { window: { start: '2026-10-01', end: '2026-10-21' } }],
+        ['its weekdays change', collecting, { allowedWeekdays: [0, 6] }],
+        ['it goes back out for dates from a set day', () => setPlan(told), {}]
+    ])('lets whoever runs it hear again that most have answered once %s', async (_, start, over) => {
+        const { plan, saved } = await save(start(), asking(over));
+        expect(plan.mostInNotifiedAt).toBe(null);
+        expect(saved).toHaveProperty('mostInNotifiedAt', null);
+    });
+
+    it('lets them hear again that everyone is in, but not that most are, once someone is added', async () => {
+        const { plan, saved } = await save(collecting(), asking({ participantIds: ['bo', 'cy', 'di', 'fi'] }));
+        expect(plan).toMatchObject({ allInNotifiedAt: null, mostInNotifiedAt: 'then' });
+        expect(saved).not.toHaveProperty('mostInNotifiedAt');
+    });
+
+    it('keeps and saves a new time of day', async () => {
+        const { plan, saved } = await save(collecting(), asking({ timeOfDay: 'evening' }));
+        expect(plan.timeOfDay).toBe('evening');
+        expect(saved.timeOfDay).toBe('evening');
     });
 });
 

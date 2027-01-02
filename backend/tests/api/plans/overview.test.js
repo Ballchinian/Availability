@@ -42,6 +42,13 @@ describe('the overview', () => {
         expect((await (await get('/ab12cd34ef/compare')).json()).plan.repeatBy).toBe(null);
     });
 
+    it('says the time of day a plan looks for, and any for one from before it was asked', async () => {
+        const read = async () => (await (await get('/ab12cd34ef/compare')).json()).plan.timeOfDay;
+        expect(await read()).toBe('any');
+        plans.set('ab12cd34ef', { ...plans.get('ab12cd34ef'), timeOfDay: 'evening' });
+        expect(await read()).toBe('evening');
+    });
+
     it('hands the edit form the version it opened on, who made the plan and who runs it', async () => {
         plans.set('ab12cd34ef', { ...plans.get('ab12cd34ef'), rev: 4, hostIds: ['planner', 'gone'] });
         const body = await (await get('/ab12cd34ef/compare')).json();

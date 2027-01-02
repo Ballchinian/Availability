@@ -31,22 +31,32 @@ export function askFor(plan, p, prefs, rows, lastUpdatedAt = null) {
     });
     const updated = lastUpdatedAt ? instantToWall(safeZone(prefs?.timeZone), new Date(lastUpdatedAt)).date : null;
     const coverage = coverageOf(answers);
+    const days = askedDays(answers.window).filter((d) => d >= answers.today);
     const line = askLine(coverage, {
-        free: askedDays(answers.window).filter((d) => d >= answers.today && free[d]).length,
+        free: days.filter((d) => free[d]).length,
         updated,
         joined: inOf(p) === true
     });
-    return { state: coverage.state, line };
+    return { state: coverage.state, line, saved: rows.filter((r) => days.includes(r.date)).length };
+}
+
+export function savedText(saved) {
+    return saved ? `${saved} ${saved === 1 ? 'day' : 'days'} saved.` : "You're in.";
 }
 
 function planDatesPassed(plan) {
     return datesPassed({ ...plan.dateRange, allowedWeekdays: plan.allowedWeekdays }, todayIn(plan.timeZone));
 }
 
-export function everyoneAnswered(plan, prefs) {
-    if (planDatesPassed(plan)) return false;
+export function answeredSoFar(plan, prefs) {
     const on = plan.participants.filter((p) => inOf(p) !== false);
-    return on.length > 0 && on.every((p) => standing(p, coverageOf(answersOn(plan, prefs[p.userId], p))) === 'done');
+    const done = on.filter((p) => standing(p, coverageOf(answersOn(plan, prefs[p.userId], p))) === 'done');
+    return { answered: planDatesPassed(plan) ? 0 : done.length, total: on.length };
+}
+
+export function everyoneAnswered(plan, prefs) {
+    const { answered, total } = answeredSoFar(plan, prefs);
+    return answered > 0 && answered === total;
 }
 
 export function rowFor(plan, userId, prefs = {}) {

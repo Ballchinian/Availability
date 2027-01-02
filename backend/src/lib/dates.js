@@ -1,7 +1,7 @@
 import { describeWeekdays as describeDays, weekdayAllowed, isoDate, maxEnd, shiftDate } from '../../../shared/dates.js';
 
 export {
-    formatDay, formatDate, formatTime, weekdayOf, weekdayAllowed, REPEAT_WEEKS, describeRepeat, PLAN_SPANS,
+    formatDay, formatDate, formatTime, weekdayOf, weekdayAllowed, REPEAT_WEEKS, describeRepeat, PLAN_SPANS, TIMES_OF_DAY, describeTimeOfDay,
     isoDate, tomorrow, maxEnd, shiftDate, daysBetween, nextInSeries, nextPlanShape
 } from '../../../shared/dates.js';
 

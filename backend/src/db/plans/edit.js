@@ -6,7 +6,7 @@ import { freshParticipant, addParticipants } from './people.js';
 import { moved } from './rev.js';
 import { wipe, stashVotes, roundFor } from './day.js';
 
-function onDay(plan, form) {
+function onDay(plan, form, by) {
     const { start, end } = plan.dateRange;
     const pinned = plan.allowedWeekdays || null;
     const set = {
@@ -18,15 +18,17 @@ function onDay(plan, form) {
     };
     if (kindOf(plan) === 'set' && plan.chosenDate === form.date) return { set, wiped: false, restore: [] };
 
-    const { round, lastRound, pastVotes, restore } = roundFor(plan, form.date);
+    const { round, lastRound, pastVotes, restore } = roundFor(plan, form.date, by);
     Object.assign(set, { round, lastRound, pastVotes, probeActive: true, probeAllYesNotifiedAt: null, lastVoteRemindedAt: null });
     return { set, wiped: true, restore };
 }
 
 function onWindow(plan, form) {
     const { start, end } = form.window;
-    const set = { status: 'collecting', chosenDate: null, chosenTime: null, dateRange: { start, end }, allowedWeekdays: form.allowedWeekdays || null };
-    const chase = { lastRemindedAt: null, allInNotifiedAt: null };
+    const set = {
+        status: 'collecting', chosenDate: null, chosenTime: null, dateRange: { start, end }, allowedWeekdays: form.allowedWeekdays || null, timeOfDay: form.timeOfDay
+    };
+    const chase = { lastRemindedAt: null, allInNotifiedAt: null, mostInNotifiedAt: null };
     if (kindOf(plan) === 'set') {
         Object.assign(set, chase, { pastVotes: stashVotes(plan), probeActive: false, probeAllYesNotifiedAt: null, lastVoteRemindedAt: null });
         return { set, wiped: true, restore: [] };
@@ -40,17 +42,17 @@ function guestList(plan, ids, { wiped, restore }) {
     const keep = new Set(ids);
     const back = new Map(restore.map((v) => [v.userId, v]));
     const blank = { vote: null, voteReason: null, votedAt: null, override: null, sentBack: null, invited: true };
-    const kept = plan.participants
+    return plan.participants
         .filter((p) => keep.has(p.userId))
         .map((p) => (wiped ? { ...p, ...blank, ...back.get(p.userId) } : p));
-    const on = new Set(plan.participants.map((p) => p.userId));
-    const joining = ids.filter((id) => !on.has(id)).map((id) => freshParticipant(id));
-    return { participants: [...kept, ...joining], joined: joining.length > 0 };
 }
 
 export function planEdit(plan, form, by = null) {
-    const { set, wiped, restore } = form.set ? onDay(plan, form) : onWindow(plan, form);
-    const { participants, joined } = guestList(plan, form.participantIds, { wiped, restore });
+    const on = new Set(plan.participants.map((p) => p.userId));
+    const joining = form.participantIds.filter((id) => !on.has(id)).map((id) => freshParticipant(id));
+    const everyone = { ...plan, participants: [...plan.participants, ...joining] };
+    const { set, wiped, restore } = form.set ? onDay(everyone, form, by) : onWindow(plan, form);
+    const participants = guestList(everyone, form.participantIds, { wiped, restore });
     const repeatWeeks = form.repeatWeeks || null;
     const sameRepeat = repeatWeeks === (plan.repeatWeeks || null);
     const after = {
@@ -64,13 +66,13 @@ export function planEdit(plan, form, by = null) {
         ...set,
         participants
     };
-    if (joined) after.allInNotifiedAt = null;
+    if (joining.length) after.allInNotifiedAt = null;
     return { plan: after, wiped, restore };
 }
 
 const EDITABLE = [
-    'name', 'description', 'chosenNote', 'repeatWeeks', 'repeatBy', 'hostIds', 'status', 'chosenDate', 'chosenTime', 'dateRange', 'allowedWeekdays',
-    'round', 'lastRound', 'pastVotes', 'probeActive', 'probeAllYesNotifiedAt', 'lastVoteRemindedAt', 'lastRemindedAt', 'allInNotifiedAt'
+    'name', 'description', 'chosenNote', 'repeatWeeks', 'repeatBy', 'hostIds', 'status', 'chosenDate', 'chosenTime', 'dateRange', 'allowedWeekdays', 'timeOfDay',
+    'round', 'lastRound', 'pastVotes', 'probeActive', 'probeAllYesNotifiedAt', 'lastVoteRemindedAt', 'lastRemindedAt', 'allInNotifiedAt', 'mostInNotifiedAt'
 ];
 
 //Mongo cannot set into an array and pull from it in one update

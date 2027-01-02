@@ -16,7 +16,7 @@ vi.mock('../../src/bot/client.js', () => ({
 }));
 
 const store = vi.hoisted(() => ({ plan: null }));
-const quiet = vi.hoisted(() => ({ getPlan: vi.fn(async () => store.plan), markProbeAllYes: vi.fn(async () => {}), markAllInNotified: vi.fn(async () => {}), recordVote: vi.fn(async () => store.plan) }));
+const quiet = vi.hoisted(() => ({ getPlan: vi.fn(async () => store.plan), markProbeAllYes: vi.fn(async () => {}), markAllInNotified: vi.fn(async () => {}), markMostInNotified: vi.fn(async () => {}), recordVote: vi.fn(async () => store.plan) }));
 vi.mock('../../src/db/plans/index.js', async (real) => ({ ...(await real()), ...quiet }));
 vi.mock('../../src/db/users.js', async (real) => ({ ...(await real()), getPlanningPrefs: vi.fn(async () => ({})) }));
 vi.mock('../../src/db/guilds.js', () => ({ getGuildConfig: vi.fn(async () => ({ guildName: 'The server' })) }));

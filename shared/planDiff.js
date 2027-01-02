@@ -33,6 +33,9 @@ export function diffPlan(before, after) {
         changes.push({ type: 'window', ...window });
     }
 
+    const timeOfDay = after.timeOfDay || 'any';
+    if (kindOf(after) === 'collect' && (before.timeOfDay || 'any') !== timeOfDay) changes.push({ type: 'timeOfDay', to: timeOfDay });
+
     if ((before.repeatWeeks || null) !== (after.repeatWeeks || null)) {
         changes.push({ type: 'repeat', from: before.repeatWeeks || null, to: after.repeatWeeks || null });
     }
@@ -58,7 +61,7 @@ export function owedOn(p, plan, coverage) {
     return owes(p, coverage);
 }
 
-const TO_EVERYONE = new Set(['set', 'day', 'time', 'collect', 'window']);
+const TO_EVERYONE = new Set(['set', 'day', 'time', 'collect', 'window', 'timeOfDay']);
 
 const answerOf = (p) => p.override || p.vote || null;
 

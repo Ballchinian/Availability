@@ -1,10 +1,10 @@
-import { checkRange, maxEnd, cleanWeekdays, allowedDaysInRange, readTime, BAD_TIME, REPEAT_WEEKS } from '../lib/dates.js';
+import { checkRange, maxEnd, cleanWeekdays, allowedDaysInRange, readTime, BAD_TIME, REPEAT_WEEKS, TIMES_OF_DAY } from '../lib/dates.js';
 import { MAX_PARTICIPANTS } from '../lib/limits.js';
 
 const SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function readPlanForm(body, { today, plan = null }) {
-    const { name, description, start, end, participantIds, hostIds, announce, date, time, allowedWeekdays, repeatWeeks } = body || {};
+    const { name, description, start, end, participantIds, hostIds, announce, date, time, allowedWeekdays, timeOfDay, repeatWeeks } = body || {};
     const bad = (error) => ({ error });
 
     const cleanName = String(name || '').trim();
@@ -43,7 +43,9 @@ export function readPlanForm(body, { today, plan = null }) {
     if (weekdays && !allowedDaysInRange(start, end, weekdays).length) {
         return bad('None of the days you allowed fall inside that date range.');
     }
-    return { form: { ...form, set: false, window: { start, end }, allowedWeekdays: weekdays } };
+    const part = timeOfDay ?? 'any';
+    if (!TIMES_OF_DAY.some(({ value }) => value === part)) return bad('That is not a time of day I can ask about.');
+    return { form: { ...form, set: false, window: { start, end }, allowedWeekdays: weekdays, timeOfDay: part } };
 }
 
 function windowError(start, end, today, was) {

@@ -31,6 +31,8 @@ export function describeChange(change: EditChange): string {
             return `went back out for dates, ${windowOf(change)}`;
         case 'window':
             return `changed the dates to ${windowOf(change)}`;
+        case 'timeOfDay':
+            return `changed the time of day to ${change.to === 'any' ? 'any time' : change.to}`;
         case 'repeat':
             return change.to ? `set it to come round ${describeRepeat(change.to)}` : 'made this the last time it comes round';
         case 'added':

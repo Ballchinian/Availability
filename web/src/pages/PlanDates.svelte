@@ -11,7 +11,7 @@
     import { replace } from 'svelte-spa-router';
     import { api, errorText } from '../site/api.js';
     import { auth, loadMe } from '../site/auth.svelte.js';
-    import { formatDate } from '../site/format.js';
+    import { formatDate, describeTimeOfDay } from '../site/format.js';
     import { isWeekdayAllowed } from '../calendar/calendar.js';
     import { browserZone, clocksAgree } from '../calendar/zone.js';
     import { guardUnsaved, selectionKey } from '../site/unsaved.js';
@@ -176,7 +176,7 @@
         <Message>This plan was called off, so there is nothing to fill in. Your group will sort out a new one if they still want to meet.</Message>
     {:else}
         <p class="ui-quiet-text">
-            {data.plan.guildName ? `${data.plan.guildName} · ` : ''}{formatDate(data.plan.start)} to {formatDate(data.plan.end)}
+            {data.plan.guildName ? `${data.plan.guildName} · ` : ''}{formatDate(data.plan.start)} to {[formatDate(data.plan.end), describeTimeOfDay(data.plan.timeOfDay)].filter(Boolean).join(', ')}
         </p>
         {#if data.plan.description}
             <p>{data.plan.description}</p>

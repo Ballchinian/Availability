@@ -38,6 +38,14 @@ describe('reviewLine', () => {
         expect(reviewLine({ type: 'time', from: '19:00', to: null }, none)).toBe('No set time, was 7pm');
     });
 
+    it.each([
+        ['evening', 'Now in the evening'],
+        ['daytime', 'Now in the daytime'],
+        ['any', 'Now any time of day']
+    ] as const)('reads a time of day changed to %s', (to, line) => {
+        expect(reviewLine({ type: 'timeOfDay', to }, none)).toBe(line);
+    });
+
     it('names who comes on, who goes off, and who runs it', () => {
         expect(reviewLine({ type: 'added', names: ['Sam', 'Jo'] }, none)).toBe('Adding Sam and Jo');
         expect(reviewLine({ type: 'removed', names: ['Bo'] }, none)).toBe('Taking Bo off');

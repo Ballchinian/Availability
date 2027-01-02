@@ -1,11 +1,11 @@
 import {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, LabelBuilder, ModalBuilder, RadioGroupBuilder,
-    TextDisplayBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder
+    TextInputBuilder, TextInputStyle, UserSelectMenuBuilder
 } from 'discord.js';
 import { config } from '../config.js';
 import { guildContext } from '../api/context.js';
 import { startPlan } from '../api/startPlan.js';
-import { shiftDate, PLAN_SPANS } from '../lib/dates.js';
+import { shiftDate, PLAN_SPANS, TIMES_OF_DAY } from '../lib/dates.js';
 import { todayIn } from '../lib/zones.js';
 import { linkButton } from './plans/cards.js';
 import { replyAlone } from './private.js';
@@ -23,7 +23,11 @@ export function infoPost() {
 
 const question = (guildId) => ({
     content: 'Do you have a date yet?',
-    components: [row(press('start|find', 'No, find one', ButtonStyle.Primary), linkButton('Yes, we have a date', `${createUrl(guildId)}?day`))]
+    components: [row(
+        press('start|find', 'No, find one', ButtonStyle.Primary),
+        linkButton('Yes, we have a date', `${createUrl(guildId)}?day`),
+        linkButton('Use the website', createUrl(guildId))
+    )]
 });
 
 const refusal = (cfg) => ({
@@ -34,19 +38,21 @@ const refusal = (cfg) => ({
 
 export async function handleStart(interaction) {
     const { guildId, user } = interaction;
-    if (interaction.customId === 'start|find') return interaction.showModal(planBox(guildId, user.id));
+    if (interaction.customId === 'start|find') return interaction.showModal(planBox(user.id));
 
     const ctx = await guildContext(guildId, user.id);
     if (ctx.error) return replyAlone(interaction, { content: ctx.message });
     return replyAlone(interaction, ctx.isPlanner ? question(guildId) : refusal(ctx.cfg));
 }
 
-function planBox(guildId, userId) {
+function planBox(userId) {
     const ask = (label) => new LabelBuilder().setLabel(label);
     const text = (id, style, max) => new TextInputBuilder().setCustomId(id).setStyle(style).setMaxLength(max);
     //Discord takes at most 25 people in a list
     const people = new UserSelectMenuBuilder().setCustomId('who').setMinValues(1).setMaxValues(25).setDefaultUsers(userId);
+    const choose = (id, options) => new RadioGroupBuilder().setCustomId(id).setOptions(options);
     const spans = PLAN_SPANS.map(({ label, days }) => ({ label, value: String(days), default: days === 28 }));
+    const times = TIMES_OF_DAY.map((time) => ({ ...time, default: time.value === 'any' }));
 
     //Discord takes at most five parts in a form
     return new ModalBuilder()
@@ -55,10 +61,10 @@ function planBox(guildId, userId) {
         .addLabelComponents(
             ask('What are you planning?').setTextInputComponent(text('name', TextInputStyle.Short, 90)),
             ask("Who's coming?").setUserSelectMenuComponent(people),
-            ask('When?').setRadioGroupComponent(new RadioGroupBuilder().setCustomId('when').setOptions(spans)),
+            ask('When?').setRadioGroupComponent(choose('when', spans)),
+            ask('What time of day?').setRadioGroupComponent(choose('timeOfDay', times)),
             ask('Anything they should know?').setTextInputComponent(text('about', TextInputStyle.Paragraph, 280).setRequired(false))
-        )
-        .addTextDisplayComponents(new TextDisplayBuilder().setContent(`[Use the website](${createUrl(guildId)})`));
+        );
 }
 
 export async function handleStartForm(interaction) {
@@ -75,7 +81,8 @@ export async function handleStartForm(interaction) {
         description: fields.getTextInputValue('about'),
         participantIds: [...fields.getSelectedUsers('who').keys()],
         start: shiftDate(today, 1),
-        end: shiftDate(today, Number(fields.getRadioGroup('when')))
+        end: shiftDate(today, Number(fields.getRadioGroup('when'))),
+        timeOfDay: fields.getRadioGroup('timeOfDay')
     });
     if (error) return interaction.editReply({ ...question(guildId), content: error });
 

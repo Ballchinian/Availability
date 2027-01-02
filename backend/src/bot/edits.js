@@ -1,4 +1,4 @@
-import { formatDate, formatTime, describeWeekdays, describeRepeat } from '../lib/dates.js';
+import { formatDate, formatTime, describeWeekdays, describeTimeOfDay, describeRepeat } from '../lib/dates.js';
 import { listed } from '../../../shared/planDiff.js';
 
 const whenOf = (date, time) => `${formatDate(date)}${time ? ` at ${formatTime(time)}` : ''}`;
@@ -23,6 +23,8 @@ export function changeLine(change) {
             return `it doesn't have a day now, and asks about ${windowOf(change)}`;
         case 'window':
             return `it asks about ${windowOf(change)} now`;
+        case 'timeOfDay':
+            return `it's ${describeTimeOfDay(change.to, 'at any time of day')} now`;
         case 'repeat':
             return change.to ? `it comes round ${describeRepeat(change.to)}` : "this is the last time it comes round";
         default:

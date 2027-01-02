@@ -70,6 +70,39 @@ describe('going between a date and a window', () => {
     });
 });
 
+describe('the time of day it looks for', () => {
+    const opened = (draft: PlanDraft, plan: Record<string, unknown>) =>
+        draft.open({ plan: { name: 'Bowling', description: '', start: '2027-01-02', end: '2027-01-09', status: 'collecting', ...plan }, participants: [], hostIds: [] } as unknown as Parameters<PlanDraft['open']>[0]);
+
+    it('is any until one is picked, and goes only with a window', () => {
+        const draft = asking(28);
+        expect(draft.body()).toMatchObject({ timeOfDay: 'any' });
+        draft.timeOfDay = 'evening';
+        expect(draft.body()).toMatchObject({ timeOfDay: 'evening' });
+        expect(dated(draft).body()).not.toHaveProperty('timeOfDay');
+    });
+
+    it('comes from the plan being edited', () => {
+        const draft = new PlanDraft();
+        opened(draft, { timeOfDay: 'evening' });
+        expect(draft.timeOfDay).toBe('evening');
+    });
+
+    it('comes from the plan being copied', () => {
+        const draft = new PlanDraft();
+        const template = { name: 'Bowling', description: '', participantIds: [], hostIds: [], allowedWeekdays: null, repeatWeeks: null, timeOfDay: 'daytime' };
+        draft.copy(template as unknown as Parameters<PlanDraft['copy']>[0], []);
+        expect(draft.timeOfDay).toBe('daytime');
+    });
+
+    it('counts as a change to the draft', () => {
+        const draft = asking(28);
+        const before = draft.key();
+        draft.timeOfDay = 'evening';
+        expect(draft.key()).not.toEqual(before);
+    });
+});
+
 describe('whether a plan uses more than the short form shows', () => {
     it('does not for a name, people, a date and a time', () => {
         expect(asking(28).usesMore).toBe(false);

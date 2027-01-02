@@ -11,6 +11,7 @@ export function planView(plan, guildName, zone) {
         start: plan.dateRange.start,
         end: plan.dateRange.end,
         allowedWeekdays: plan.allowedWeekdays || null,
+        timeOfDay: plan.timeOfDay || 'any',
         timeZone: zone,
         status: plan.status,
         chosenDate: plan.chosenDate,
