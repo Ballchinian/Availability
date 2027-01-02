@@ -91,7 +91,7 @@
                 body: JSON.stringify({ days })
             });
             savedKey = selectionKey(selection);
-            if (data) Object.assign(data, { confirmed: true, in: saved.in ?? true, ask: saved.ask ?? '', toFill: saved.toFill ?? [] });
+            if (data) Object.assign(data, { canJoin: false, confirmed: true, in: saved.in ?? true, ask: saved.ask ?? '', toFill: saved.toFill ?? [] });
         } catch (err) {
             saveError = errorText(err);
             tick().then(() => saveLine?.focus());
@@ -219,7 +219,7 @@
             </div>
 
             <div class="ways">
-                {@render notForMe()}
+                {#if !data.canJoin}{@render notForMe()}{/if}
                 <a href="#/plan/{params.planId}/overview">See everyone's answers</a>
             </div>
             <Status class="status" msg={answerError} error />

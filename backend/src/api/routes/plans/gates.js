@@ -1,5 +1,5 @@
 import { guildContext } from '../../context.js';
-import { planRole } from '../../roles.js';
+import { planRole, canJoin } from '../../roles.js';
 import { formatDate } from '../../../lib/dates.js';
 import { dayHasPassed } from '../../../lib/zones.js';
 
@@ -19,9 +19,18 @@ export const byOf = (req) => ({ id: req.user.id, name: req.ctx.member.displayNam
 export async function requirePlanner(req, res, next) {
     const ctx = await guildContext(req.plan.guildId, req.user.id, { requirePlanner: true });
     if (ctx.error) return res.status(ctx.error).json({ error: ctx.message });
-    if (!planRole(req.plan, req.user.id)) return res.status(403).json({ error: 'You are not on this plan.' });
+    if (!planRole(req.plan, req.user.id) && !canJoin(req.plan, req.user.id, ctx)) return res.status(403).json({ error: 'You are not on this plan.' });
     req.ctx = ctx;
     next();
+}
+
+//Someone who could join a public plan is read as having said nothing yet
+export async function findMe({ plan, user }) {
+    const me = plan.participants.find((p) => p.userId === user.id);
+    if (me || !plan.isPublic) return { me };
+    const ctx = await guildContext(plan.guildId, user.id);
+    if (ctx.error || !canJoin(plan, user.id, ctx)) return {};
+    return { me: { userId: user.id }, joinAs: ctx.member.displayName };
 }
 
 export function refuseFinished(req, res, next) {

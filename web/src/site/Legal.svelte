@@ -7,7 +7,7 @@
     let { title, children }: { title: string; children: Snippet } = $props();
 
     const CONTACT_EMAIL = 'ethantnewiss@gmail.com';
-    const LAST_UPDATED = '31 December 2026';
+    const LAST_UPDATED = '2 January 2027';
 </script>
 
 <svelte:head><title>{title}</title></svelte:head>

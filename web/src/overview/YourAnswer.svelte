@@ -5,10 +5,11 @@
     import Status from '../site/Status.svelte';
     import { Panel } from './panel.svelte.js';
 
-    let { planId, vote = null, invited = true, repeats = false, onanswered, onleft }: {
+    let { planId, vote = null, invited = true, joining = false, repeats = false, onanswered, onleft }: {
         planId: string;
         vote?: Answer | null;
         invited?: boolean;
+        joining?: boolean;
         repeats?: boolean;
         onanswered: () => Promise<void>;
         onleft: (heard: LeftPlan) => void;
@@ -88,7 +89,7 @@
             {#if vote !== 'yes' && !declining}
                 <button class="ui-button" onclick={() => answer('yes')} disabled={panel.busy}>I'm coming</button>
             {/if}
-            {#if vote !== 'no'}
+            {#if vote !== 'no' && !joining}
                 {#if !declining}
                     <button class="ui-button" data-variant="danger" onclick={decline} disabled={panel.busy} bind:this={noButton}>Can't make it</button>
                 {:else}
@@ -118,15 +119,17 @@
     <p class="ui-quiet-text">You are not on the list for this day.</p>
 {/if}
 
-<div class="ui-button-row danger">
-    {#if !leaveArmed}
-        <button class="ui-button" data-variant="link" onclick={askToLeave} bind:this={leaveButton}>Leave this plan</button>
-    {:else}
-        <span class="small">
-            Leave this plan? You come off its guest list{repeats ? ', so it will not ask you when it comes round again' : ''}, and I'll DM whoever runs it.
-        </span>
-        <button class="ui-button" data-variant="danger" data-size="small" onclick={leave} disabled={leaving}>{leaving ? 'Leaving...' : 'Yes, leave it'}</button>
-        <button class="ui-button" data-variant="secondary" data-size="small" onclick={keep} bind:this={keepButton}>No</button>
-    {/if}
-</div>
-<Status class="status" msg={leaveError} error />
+{#if !joining}
+    <div class="ui-button-row danger">
+        {#if !leaveArmed}
+            <button class="ui-button" data-variant="link" onclick={askToLeave} bind:this={leaveButton}>Leave this plan</button>
+        {:else}
+            <span class="small">
+                Leave this plan? You come off its guest list{repeats ? ', so it will not ask you when it comes round again' : ''}, and I'll DM whoever runs it.
+            </span>
+            <button class="ui-button" data-variant="danger" data-size="small" onclick={leave} disabled={leaving}>{leaving ? 'Leaving...' : 'Yes, leave it'}</button>
+            <button class="ui-button" data-variant="secondary" data-size="small" onclick={keep} bind:this={keepButton}>No</button>
+        {/if}
+    </div>
+    <Status class="status" msg={leaveError} error />
+{/if}

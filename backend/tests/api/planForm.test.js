@@ -24,7 +24,8 @@ describe('reading a plan off the form', () => {
                 set: false,
                 window: { start: ahead(1), end: ahead(14) },
                 allowedWeekdays: [0, 6],
-                timeOfDay: 'any'
+                timeOfDay: 'any',
+                isPublic: false
             }
         });
     });
@@ -37,6 +38,11 @@ describe('reading a plan off the form', () => {
 
     it.each([['morning'], ['constructor'], [''], [['evening']]])('refuses a time of day it does not offer: %j', (timeOfDay) => {
         expect(read(collect({ timeOfDay })).error).toMatch(/\S/);
+    });
+
+    it.each([[true, true], ['true', false], [1, false], [null, false]])('reads isPublic sent as %j as %s', (isPublic, expected) => {
+        expect(read(collect({ isPublic })).form.isPublic).toBe(expected);
+        expect(read(announce({ isPublic })).form.isPublic).toBe(expected);
     });
 
     it('hands back a plan with its day', () => {

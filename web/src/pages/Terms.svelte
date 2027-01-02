@@ -5,7 +5,8 @@
 <Legal title="Availability Terms of Service">
     <p>
         Availability is a free, hobby-run tool: this website plus a Discord bot that helps a group find a
-        day they can all make. Someone starts a plan and the bot opens a private thread for it. The plan
+        day they can all make. Someone starts a plan and the bot opens a thread for it, which the whole server
+        can see or only the people picked. The plan
         either asks everyone which days they're free, with an overview of the days that suit the most
         people, or already has its day and asks who's coming. By using the website or adding the bot to a
         Discord server, you agree to these terms.

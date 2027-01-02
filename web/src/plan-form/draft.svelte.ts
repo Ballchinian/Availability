@@ -19,6 +19,7 @@ export class PlanDraft {
     timeOfDay = $state<TimeOfDay>('any');
     date = $state('');
     time = $state('');
+    isPublic = $state(true);
     guestIds = $state<string[]>([]);
     hostIds = $state<string[]>([]);
     repeatWeeks = $state<number | null>(null);
@@ -35,7 +36,7 @@ export class PlanDraft {
     }
 
     get usesMore() {
-        return Boolean(this.description || this.hostIds.length || this.repeatWeeks || this.weekdays.length < 7 || this.when === null);
+        return Boolean(this.description || !this.isPublic || this.hostIds.length || this.repeatWeeks || this.weekdays.length < 7 || this.when === null);
     }
 
     ask(days: number) {
@@ -47,7 +48,7 @@ export class PlanDraft {
     key() {
         return JSON.stringify([
             this.name, this.description, this.mode, this.start, this.end, this.dayOn, this.timeOfDay, this.date, this.time,
-            [...this.guestIds].sort(), [...this.hostIds].sort(), this.repeatWeeks
+            [...this.guestIds].sort(), [...this.hostIds].sort(), this.repeatWeeks, this.isPublic
         ]);
     }
 
@@ -70,6 +71,7 @@ export class PlanDraft {
             description: this.description.trim(),
             participantIds: this.guestIds,
             hostIds: this.hostIds,
+            isPublic: this.isPublic,
             repeatWeeks: this.mode === 'announce' || this.wasRepeating ? this.repeatWeeks : null
         };
         if (this.mode === 'announce') return { ...common, announce: true, date: this.date, time: this.time || null };
@@ -88,6 +90,7 @@ export class PlanDraft {
         this.description = from.description;
         this.#allow(from.allowedWeekdays);
         this.timeOfDay = from.timeOfDay;
+        this.isPublic = from.isPublic;
         this.guestIds = from.participantIds.filter((id) => here.has(id));
         this.hostIds = (from.hostIds ?? []).filter((id) => here.has(id) && id !== me);
     }

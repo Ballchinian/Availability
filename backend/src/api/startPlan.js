@@ -39,6 +39,7 @@ async function makePlan(ctx, userId, form, { guests, hosts }) {
         participantIds: guests,
         allowedWeekdays: form.set ? null : form.allowedWeekdays,
         timeOfDay: form.timeOfDay,
+        isPublic: form.isPublic,
         timeZone: safeZone(ctx.cfg.timeZone),
         repeatWeeks: form.set ? form.repeatWeeks : null,
         repeatBy: { id: userId, name: actorName }

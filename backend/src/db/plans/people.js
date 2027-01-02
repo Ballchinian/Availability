@@ -49,7 +49,7 @@ export async function removeParticipant(planId, userId, by = null) {
     return getPlan(planId);
 }
 
-export async function addParticipants(planId, userIds, by = null) {
+export async function addParticipants(planId, userIds, by = null, { picked = true } = {}) {
     const ids = [...new Set(userIds)];
     for (let tries = 0; tries < 3; tries++) {
         const plan = await getPlan(planId);
@@ -61,8 +61,8 @@ export async function addParticipants(planId, userIds, by = null) {
         const res = await col(collections.plans).updateOne(
             { planId, 'participants.userId': { $nin: fresh } },
             moved({
-                $push: { participants: { $each: fresh.map((id) => freshParticipant(id)) } },
-                $set: { allInNotifiedAt: null }
+                $push: { participants: { $each: fresh.map((id) => (picked ? freshParticipant(id) : { ...freshParticipant(id), picked })) } },
+                ...(picked ? { $set: { allInNotifiedAt: null } } : {})
             }, by)
         );
         if (res.modifiedCount) return getPlan(planId);

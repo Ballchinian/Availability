@@ -26,7 +26,7 @@
         <strong>Servers you share with the bot:</strong> which servers (that have the bot) you're in, so
         we know when your calendar is still needed by anyone.
         <br />
-        <strong>Plans:</strong> a plan's name, optional description, date range, who runs it, who's invited, who has
+        <strong>Plans:</strong> a plan's name, optional description, date range, who can see it, who runs it, who's invited, who joined by themselves, who has
         filled in their dates, whether each person is in or said it's not for them, with any short reason
         they gave, and the day, time and any note it's set for. Once a day is set, also each
         person's yes or no, any short reason given for a no, a planner's call on the board, and who is on
@@ -40,8 +40,8 @@
         tried, so the overview can show whoever runs the plan that the thread is the only way to reach you.
         <br />
         <strong>Server settings:</strong> for each server, which channel is the plans channel, which role
-        can plan, the time zone its plans run on, who ran /setup, and the intro message the
-        bot pinned.
+        can plan, the time zone its plans run on, who ran /setup, and the message the
+        bot posted there to start plans from.
         <br />
         <strong>Limits:</strong> the times in the last day you started or changed a plan in each server,
         which stops the bot being used to spam. Logins and plan links are also limited by IP address, which
@@ -61,7 +61,7 @@
         its overview shows them the days and hours you marked free within that plan's dates, on the days
         your answer covers. It also shows whether you're in, how many days you have left to answer, when
         you last updated your calendar, your yes or no on a set day, any reason you gave, and whether
-        your DMs were closed. Having the planner role doesn't let anyone into a plan they aren't on.
+        your DMs were closed. Having the planner role doesn't let anyone into a private plan they aren't on.
     </p>
     <p>
         Someone else can take a plan on, which makes them one of the people who run it. A planner can
@@ -75,6 +75,12 @@
         see the days and hours each person who's in marked free, the same as whoever runs it. A plan made
         before guests could see that stays as it was: guests on it see how many people are free each day,
         and nobody's name.
+    </p>
+    <p>
+        Whoever starts a plan chooses whether it's public or private. A private one is only for the people on it. Anyone
+        who can see the plans channel in that server can open a public one: its thread, and its overview, where
+        they see who's on it, whether each person has answered, and who's coming once a day is set. They see
+        how many people are free each day, but not who, until they join it by answering.
     </p>
 
     <h2>What we don't do</h2>

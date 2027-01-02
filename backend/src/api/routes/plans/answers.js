@@ -4,14 +4,14 @@ import { getCollectingPlansForUser, confirmParticipant, setIn, recordVote } from
 import { getGuildConfig } from '../../../db/guilds.js';
 import { getAvailabilityInRange, replaceAvailabilityInRange, getAvailabilitySummary } from '../../../db/availability.js';
 import { setCoveredUntil, getPlanningPrefs, addAnswered } from '../../../db/users.js';
-import { leavePlan, notifyHostsDropped, announceJoin, announceVote, answersMoved } from '../../../bot/plans/index.js';
+import { joinPlan, leavePlan, notifyHostsDropped, announceJoin, announceVote, answersMoved } from '../../../bot/plans/index.js';
 import { formatDate, shiftDate, weekdayAllowed, allowedDaysInRange } from '../../../lib/dates.js';
 import { validHours } from '../../../lib/hours.js';
 import { safeZone } from '../../../lib/zones.js';
 import { newlyCovered, answersOn, askFor, daysToFill, inOf } from '../../../lib/coverage.js';
 import { takeAction } from '../../../db/ratelimits.js';
-import { DAILY_LIMIT, SAVE_LIMIT, NO_GUILD } from '../../../lib/limits.js';
-import { finished } from './gates.js';
+import { DAILY_LIMIT, SAVE_LIMIT, NO_GUILD, PLAN_FULL } from '../../../lib/limits.js';
+import { finished, findMe } from './gates.js';
 
 function answerOf(plan, me, prefs, rows, lastUpdatedAt) {
     const collecting = plan.status === 'collecting';
@@ -46,7 +46,7 @@ export function answerRoutes(router) {
     router.get('/:planId', async (req, res) => {
         const { plan } = req;
 
-        const me = plan.participants.find((p) => p.userId === req.user.id);
+        const { me, joinAs } = await findMe(req);
         if (!me) return res.status(403).json({ error: 'You are not on the guest list for this plan.' });
 
         const { start, end } = plan.dateRange;
@@ -74,7 +74,8 @@ export function answerRoutes(router) {
                 timeZone: safeZone(cfg?.timeZone),
                 guildName: cfg?.guildName || ''
             },
-            role: planRole(plan, req.user.id),
+            role: planRole(plan, req.user.id) || 'guest',
+            canJoin: joinAs !== undefined,
             confirmed: Boolean(me.confirmed),
             confirmedCount: plan.participants.filter((p) => p.confirmed).length,
             totalParticipants: plan.participants.length,
@@ -88,9 +89,10 @@ export function answerRoutes(router) {
     router.post('/:planId/availability', async (req, res) => {
         const { plan } = req;
 
-        const me = plan.participants.find((p) => p.userId === req.user.id);
+        const { me, joinAs } = await findMe(req);
         if (!me) return res.status(403).json({ error: 'You are not part of this plan.' });
         if (plan.status === 'cancelled') return res.status(409).json({ error: 'This plan was called off.' });
+        if (joinAs !== undefined && plan.chosenDate) return res.status(409).json({ error: `This plan is set for ${formatDate(plan.chosenDate)} now.` });
 
         const { error, days } = readDays(plan, req.body?.days);
         if (error) return res.status(400).json({ error });
@@ -102,6 +104,8 @@ export function answerRoutes(router) {
         if (!rl.allowed) {
             return res.status(429).json({ error: `You have saved ${SAVE_LIMIT} times today. Try again in ${rl.retryAfterHours} hours.` });
         }
+
+        if (joinAs !== undefined && !(await joinPlan(plan, req.user.id, joinAs))) return res.status(409).json({ error: PLAN_FULL });
 
         const [plans, before] = await Promise.all([getCollectingPlansForUser(req.user.id), getPlanningPrefs([req.user.id])]);
 
@@ -162,7 +166,7 @@ export function answerRoutes(router) {
     router.post('/:planId/vote', async (req, res) => {
         const { plan } = req;
 
-        const me = plan.participants.find((p) => p.userId === req.user.id);
+        const { me, joinAs } = await findMe(req);
         if (!me) return res.status(403).json({ error: 'You are not on the guest list for this plan.' });
         const over = finished(plan);
         if (over) return res.status(409).json({ error: over });
@@ -171,11 +175,14 @@ export function answerRoutes(router) {
 
         const { vote, reason } = req.body || {};
         if (vote !== 'yes' && vote !== 'no') return res.status(400).json({ error: 'Something was off with that answer.' });
+        if (joinAs !== undefined && vote === 'no') return res.status(409).json({ error: "You're not on this plan." });
 
         const rl = await takeAction(req.user.id, plan.guildId, 'vote', DAILY_LIMIT);
         if (!rl.allowed) {
             return res.status(429).json({ error: `You have answered ${DAILY_LIMIT} times today. Try again in ${rl.retryAfterHours} hours.` });
         }
+
+        if (joinAs !== undefined && !(await joinPlan(plan, req.user.id, joinAs))) return res.status(409).json({ error: PLAN_FULL });
 
         const was = me.vote || null;
         const why = vote === 'no' ? String(reason || '').trim().slice(0, 200) || null : null;

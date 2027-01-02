@@ -172,6 +172,13 @@ describe('what an edit can do', () => {
         expect(await errorOf(res)).toBe('Nothing has changed yet.');
     });
 
+    it.each([[true, false], [false, true], [undefined, true]])('leaves a plan with isPublic %s as it was when the form says %s', async (isPublic, asked) => {
+        plans.set('p1', stored({ isPublic }));
+        expect((await edit(form({ isPublic: asked }))).status).toBe(400);
+        expect((await edit(form({ isPublic: asked, name: 'Quiz night' }))).status).toBe(200);
+        expect(Boolean(plans.get('p1').isPublic)).toBe(Boolean(isPublic));
+    });
+
     it('does not turn a repeat on for someone without the planner role, and lets them stop one', async () => {
         sessionUser = { id: 'sam' };
         ctx = asHost('sam', { isPlanner: false });

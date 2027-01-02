@@ -18,6 +18,16 @@ Discord alerts people to a new message and says nothing about an edited one. So 
 
 DMs go out before the thread post, and the post names only the people whose DM failed. A card that can't be edited is never replaced with a new one, because that would alert them.
 
+## Public and private plans
+
+A private plan has a private thread, and being in the thread is what puts someone on the plan. A public plan has a public thread that people can read and chat in without being on the plan. They join by pressing Done on their days, or "I'm coming" once there is a day, and get no DM until there is news. Leaving the thread takes someone off either kind.
+
+Whoever runs a public plan is told when everyone has answered, counting only the people picked for it. Discord can't turn one kind of thread into the other, so the choice is made once.
+
+## Keeping the start message in sight
+
+Discord adds a line to the channel for each public thread, which would push the "Start a plan" message up. So each time one starts, the message is sent again at the bottom without alerting anyone, and the old one is deleted.
+
 ## Keeping the pinned post in sight
 
 People are added to a new thread before the post goes up, because Discord writes a line for each of them and would bury it. When the day is set, moved or dropped, the post is sent again at the bottom of the thread and the old one is deleted.

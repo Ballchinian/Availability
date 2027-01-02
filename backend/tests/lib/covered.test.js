@@ -121,6 +121,16 @@ describe('where someone stands on a plan', () => {
         expect(rowFor(run(crowd), 'bo', { bo: all, cy: all }).readyToPick).toBe(false);
     });
 
+    it('is never ready to pick on a public plan where only people who run it were picked', () => {
+        const joined = { userId: 'cy', in: true, picked: false };
+        const open = (...picked) => run([...picked, joined], { isPublic: true });
+        const answers = { ali: all, bo: all, cy: all };
+
+        expect(rowFor(open({ userId: 'ali', in: true }), 'ali', answers).readyToPick).toBe(false);
+        expect(rowFor(open(), 'ali', answers).readyToPick).toBe(false);
+        expect(rowFor(open({ userId: 'ali', in: true }, { userId: 'bo', in: true }), 'ali', answers).readyToPick).toBe(true);
+    });
+
     it('has nobody to hear from on a plan everyone said no to', () => {
         expect(everyoneAnswered(run([{ userId: 'bo', in: false }]), {})).toBe(false);
     });

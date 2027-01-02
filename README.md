@@ -15,7 +15,8 @@ Availability helps a group of friends on Discord find a day they can all make. S
 - **See all your plans.** One page lists everything you are part of, with a button for whatever each plan needs from you next.
 - **Change a plan.** Before you save, you see every message the change will send and who gets it.
 - **Repeat a plan.** It can come round again every week, every two weeks or every four.
-- **Add or remove people in Discord.** Each plan has its own private thread. Joining the thread puts you on the plan, and leaving it takes you off.
+- **Add or remove people in Discord.** Each plan has its own thread. In a private one, joining the thread puts you on the plan. Leaving the thread always takes you off.
+- **Make a plan public or private.** Anyone in the server can see a public plan and join by answering, and only the people picked are notified. A private plan stays hidden from everyone else.
 
 ## Findings
 

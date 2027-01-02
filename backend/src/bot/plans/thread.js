@@ -19,7 +19,7 @@ function threadPeople(plan) {
     return [...new Set([...plan.participants.map((p) => p.userId), ...hostIdsOf(plan)])];
 }
 
-export async function addHostToThread(plan, userId) {
+export async function addToPlanThread(plan, userId) {
     const thread = plan.threadId ? await client.channels.fetch(plan.threadId).catch(() => null) : null;
     if (!thread) return;
     await reviveThread(thread);
@@ -109,7 +109,7 @@ export function refreshOpener(planId) {
 export async function openThread(plan, cfg) {
     const guild = await client.guilds.fetch(plan.guildId);
     const channel = await guild.channels.fetch(cfg.plansChannelId);
-    const thread = await createThread(channel, threadName(plan), ChannelType.PrivateThread);
+    const thread = await createThread(channel, threadName(plan), plan.isPublic ? ChannelType.PublicThread : ChannelType.PrivateThread);
     await setPlanThread(plan.planId, thread.id, channel.id);
 
     //Discord writes a line for each person added, which would push an earlier post off the screen

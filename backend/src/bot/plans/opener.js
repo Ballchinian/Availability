@@ -62,6 +62,8 @@ function withLists(lead, lines, lists) {
     return lists.length ? `${top}\n\n${listLines(lists, POST_CHARS - top.length - 2)}` : top;
 }
 
+const joinLine = (plan, how) => (plan.isPublic ? `Anyone can join by ${how}.` : '');
+
 export function opener(plan, lists = [], lead = '') {
     const quietly = { allowedMentions: { parse: [] } };
     const title = `**${plan.name}**`;
@@ -71,16 +73,16 @@ export function opener(plan, lists = [], lead = '') {
     }
 
     if (plan.status === 'closed' && plan.chosenDate) {
-        const closed = plan.probeActive ? '' : 'Confirmations are closed.';
+        const last = plan.probeActive ? joinLine(plan, "pressing I'm coming") : 'Confirmations are closed.';
         return {
-            content: withLists(lead, [title, whenLine(plan), plan.description, plan.chosenNote, closed], lists),
+            content: withLists(lead, [title, whenLine(plan), plan.description, plan.chosenNote, last], lists),
             components: [plan.probeActive ? probeRow(plan) : overviewRow(plan)],
             ...quietly
         };
     }
 
     return {
-        content: withLists(lead, [title, findingLine(plan), plan.description], lists),
+        content: withLists(lead, [title, findingLine(plan), plan.description, joinLine(plan, 'ticking their days')], lists),
         components: [new ActionRowBuilder().addComponents(datesButton(plan), answersButton(plan))],
         ...quietly
     };

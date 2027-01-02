@@ -5,6 +5,7 @@ export const PLAN_ANNOUNCE_LIMIT = 30;
 
 //Each id not already cached costs a REST call to Discord
 export const MAX_PARTICIPANTS = 200;
+export const PLAN_FULL = `This plan is full. It can hold ${MAX_PARTICIPANTS} people.`;
 
 export const SAVE_LIMIT = 200;
 
