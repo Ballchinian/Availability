@@ -7,7 +7,7 @@ import { answersMoved, setDayReply, cardFor, datesButton, answersButton } from '
 import { replyAlone } from './private.js';
 import { planUrl } from './util.js';
 import { allowedDaysInRange, formatDay, formatDate, shiftDate, weekdayOf } from '../lib/dates.js';
-import { answersOn, coverageOf, daysToFill } from '../lib/coverage.js';
+import { answersOn, coverageOf, daysToFill, savedText } from '../lib/coverage.js';
 import { todayIn } from '../lib/zones.js';
 
 //Discord takes at most 25 options in a select
@@ -161,11 +161,11 @@ async function finish(interaction, plan, page) {
     const me = updated.participants.find((p) => p.userId === userId);
 
     if (interaction.inGuild()) {
-        const prefs = await getPlanningPrefs([userId]);
+        const [prefs, ticked] = await Promise.all([getPlanningPrefs([userId]), hoursBetween(userId, dayPages(updated).flat())]);
         const { daysLeft } = coverageOf(answersOn(updated, prefs[userId], me));
         const left = daysLeft ? ` You still have ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} to fill in.` : '';
         const next = [daysLeft && datesButton(updated), answersButton(updated)].filter(Boolean);
-        await interaction.update({ content: `Saved, you're in.${left}`, components: [new ActionRowBuilder().addComponents(next)] });
+        await interaction.update({ content: `${savedText(ticked.size)}${left}`, components: [new ActionRowBuilder().addComponents(next)] });
     } else {
         await interaction.update(await cardFor(updated, me));
     }

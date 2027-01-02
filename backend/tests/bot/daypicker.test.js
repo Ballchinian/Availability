@@ -326,6 +326,25 @@ describe('Done', () => {
         expect(ui.content).toMatch(/\b84 days\b/);
     });
 
+    it('replies in a server with the days ticked over the whole plan, and what is left', async () => {
+        setPlan('2026-06-08', '2026-06-28');
+        store.calendar = { '2026-06-07': [], '2026-06-08': EVENING, '2026-06-29': [] };
+        const ui = await openList({ guild: true });
+        await ui.press('Next');
+        await ui.closeListWith(['2026-06-15', '2026-06-16']);
+        await ui.press('Done');
+        expect(ui.content).toContain('3 days saved. You still have 7 days to fill in.');
+        expect(ui.content).not.toMatch(/you're in/i);
+    });
+
+    it('says they are in when nothing is ticked, and what is left', async () => {
+        setPlan('2026-06-08', '2026-06-21');
+        const ui = await openList({ guild: true });
+        await ui.press('Done');
+        expect(ui.content).toContain("You're in. You still have 7 days to fill in.");
+        expect(ui.content).not.toContain('saved');
+    });
+
     it('says one day is left, then nothing once the last page is done', async () => {
         setPlan('2026-06-08', '2026-06-15');
         const ui = await openList({ guild: true });

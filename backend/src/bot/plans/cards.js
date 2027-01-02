@@ -1,7 +1,7 @@
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { overviewUrl } from '../util.js';
 import { formatDay, formatDate, formatTime } from '../../lib/dates.js';
-import { inOf } from '../../lib/coverage.js';
+import { inOf, savedText } from '../../lib/coverage.js';
 import { safeZone, planInstant, discordStamp } from '../../lib/zones.js';
 
 //Discord caps a thread name at 100 characters
@@ -93,9 +93,9 @@ function invitationLead(plan, { where, who }) {
     return `${who} invited you to **${plan.name}**${where}.`;
 }
 
-function invitationAsk(joined, { state, line } = {}) {
+function invitationAsk(joined, { state, line, saved } = {}) {
     if (joined === false) return "You said it's not for you.";
-    if (joined) return ["You're in.", line].filter(Boolean).join(' ');
+    if (joined) return [savedText(state === 'none' ? 0 : saved), line].filter(Boolean).join(' ');
     if (state === 'covered') return line || 'Are you in?';
     return state === 'partial' ? line : 'Which days are you free?';
 }

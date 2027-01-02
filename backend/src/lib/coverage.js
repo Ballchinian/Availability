@@ -31,12 +31,17 @@ export function askFor(plan, p, prefs, rows, lastUpdatedAt = null) {
     });
     const updated = lastUpdatedAt ? instantToWall(safeZone(prefs?.timeZone), new Date(lastUpdatedAt)).date : null;
     const coverage = coverageOf(answers);
+    const days = askedDays(answers.window).filter((d) => d >= answers.today);
     const line = askLine(coverage, {
-        free: askedDays(answers.window).filter((d) => d >= answers.today && free[d]).length,
+        free: days.filter((d) => free[d]).length,
         updated,
         joined: inOf(p) === true
     });
-    return { state: coverage.state, line };
+    return { state: coverage.state, line, saved: rows.filter((r) => days.includes(r.date)).length };
+}
+
+export function savedText(saved) {
+    return saved ? `${saved} ${saved === 1 ? 'day' : 'days'} saved.` : "You're in.";
 }
 
 function planDatesPassed(plan) {
