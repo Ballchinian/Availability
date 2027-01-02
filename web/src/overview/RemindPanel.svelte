@@ -15,5 +15,5 @@
     }
 </script>
 
-<button class="ghost" onclick={remind} disabled={panel.busy}>{panel.busy ? 'Reminding...' : 'Remind'}</button>
+<button class="ui-button" data-variant="secondary" data-size="small" onclick={remind} disabled={panel.busy}>{panel.busy ? 'Reminding...' : 'Remind'}</button>
 <Status class="status small" msg={panel.msg} error={panel.failed} />

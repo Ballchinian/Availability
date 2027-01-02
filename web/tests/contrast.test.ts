@@ -7,7 +7,7 @@ import { HOUR_COUNT } from '../src/calendar/hours.js';
 const TEXT = 4.5;
 const EDGE = 3;
 
-const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
+const root = css.slice(css.indexOf(':root,'), css.indexOf('\n}', css.indexOf(':root,')));
 const tokens = Object.fromEntries([...root.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 
 function paint(text: string, under: Rgb = [0, 0, 0]): Rgb {
@@ -26,25 +26,24 @@ function paint(text: string, under: Rgb = [0, 0, 0]): Rgb {
     throw new Error(`no colour in ${text}`);
 }
 
-const page = paint('var(--bg)');
-const panel = paint('var(--panel)');
+const page = paint('var(--color-background)');
+const panel = paint('var(--color-field)');
 
 describe('the palette', () => {
     it.each([
-        ['--text', TEXT],
-        ['--heading', TEXT],
-        ['--muted', TEXT],
+        ['--color-text', TEXT],
+        ['--text-quiet', TEXT],
         ['--link', TEXT],
         ['--control-border', EDGE],
-        ['--accent', EDGE]
+        ['--color-action', EDGE]
     ])('%s holds on the page and on a panel', (token, least) => {
         const colour = paint(`var(${token})`);
         expect(contrast(colour, page)).toBeGreaterThanOrEqual(least);
         expect(contrast(colour, panel)).toBeGreaterThanOrEqual(least);
     });
 
-    it('keeps white readable on a primary button', () => {
-        expect(contrast([255, 255, 255], paint('var(--accent)'))).toBeGreaterThanOrEqual(TEXT);
+    it.each(['action', 'secondary', 'field'])('keeps the text on %s readable', (fill) => {
+        expect(contrast(paint(`var(--color-on-${fill})`), paint(`var(--color-${fill})`))).toBeGreaterThanOrEqual(TEXT);
     });
 });
 
@@ -54,11 +53,7 @@ describe('rules drawing their own colours', () => {
         ['.day.out', 'color', page, TEXT],
         ['.cday.dim', 'color', page, TEXT],
         ['.cday.dim', 'border', page, EDGE],
-        ['.day.far', 'border-color', page, EDGE],
-        ['.danger-btn', 'border-color', panel, EDGE],
-        ['.danger-btn', 'color', panel, TEXT],
-        ['.error', 'color', panel, TEXT],
-        ['.good', 'color', panel, TEXT]
+        ['.day.far', 'border-color', page, EDGE]
     ])('%s %s', (selector, property, under, least) => {
         expect(contrast(paint(value(selector, property), under), under)).toBeGreaterThanOrEqual(least);
     });
@@ -81,14 +76,8 @@ describe('controls', () => {
     it.each([
         '.day',
         '.hour',
-        '.ghost',
-        '.picker .chip',
         '.bchip',
-        '.best',
-        '.wday',
-        '.picker .box',
-        '.field textarea',
-        ".horizon-row input[type='date']"
+        '.best'
     ])('%s is edged in --control-border', (selector) => {
         expect(value(selector, 'border')).toContain('var(--control-border)');
     });

@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import Screen from '../ui/Screen.svelte';
 
     //Discord's developer portal links to these at #/terms and #/privacy
 
@@ -11,14 +12,14 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<section class="screen legal">
+<Screen width="legal">
     <h1>{title}</h1>
-    <p class="muted last-updated">Last updated: {LAST_UPDATED}</p>
+    <p class="ui-quiet-text last-updated">Last updated: {LAST_UPDATED}</p>
 
     {@render children()}
 
-    <p class="muted foot">
+    <p class="ui-quiet-text foot">
         Questions? Contact <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>. See also the
         <a href="#/terms">Terms of Service</a> and <a href="#/privacy">Privacy Policy</a>.
     </p>
-</section>
+</Screen>

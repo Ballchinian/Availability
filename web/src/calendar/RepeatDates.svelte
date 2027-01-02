@@ -31,11 +31,11 @@
     <div class="rcal">
         <div class="rcal-head">
             {#if months.length > 1}
-                <button class="ghost arrow" onclick={() => (at = index - 1)} disabled={index === 0} aria-label="Earlier month">&lsaquo;</button>
+                <button class="ui-button" data-variant="outline" data-size="extra-small" onclick={() => (at = index - 1)} disabled={index === 0} aria-label="Earlier month">&lsaquo;</button>
             {/if}
             <p class="month">{shown.label} {shown.year}</p>
             {#if months.length > 1}
-                <button class="ghost arrow" onclick={() => (at = index + 1)} disabled={index >= months.length - 1} aria-label="Later month">&rsaquo;</button>
+                <button class="ui-button" data-variant="outline" data-size="extra-small" onclick={() => (at = index + 1)} disabled={index >= months.length - 1} aria-label="Later month">&rsaquo;</button>
             {/if}
         </div>
 
@@ -65,6 +65,6 @@
             {/if}
         </div>
 
-        <p class="offscreen">{spoken}</p>
+        <p class="ui-hidden-text">{spoken}</p>
     </div>
 {/if}

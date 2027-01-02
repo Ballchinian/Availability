@@ -25,6 +25,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@ethannewiss/ui": "^1.2.0",
     "svelte-spa-router": "^5.1.1"
   },
   "engines": {

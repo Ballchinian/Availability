@@ -51,7 +51,7 @@
 <svelte:window onpointermove={press.move} onpointerup={press.up} onpointercancel={press.cancel} />
 
 <dialog
-    class="time-card"
+    class="ui-dialog time-card"
     bind:this={dialog}
     aria-label={`Times free on ${formatLong(date)}`}
     onclose={() => onclose?.(none)}
@@ -64,11 +64,11 @@
 >
     <div class="time-body">
         <header>
-            <span>Times free on {formatDate(date)}</span>
-            <button class="link-btn" onclick={() => dialog.close()}>Done</button>
+            <h2 class="ui-dialog-title">Times free on {formatDate(date)}</h2>
+            <button class="ui-button" data-variant="link" onclick={() => dialog.close()}>Done</button>
         </header>
 
-        <p class="muted small" aria-live="polite">{summary}</p>
+        <p class="ui-quiet-text" aria-live="polite">{summary}</p>
 
         <div class="hours" class:painting={press.phase === 'painting'} {@attach press.stopScroll}>
             {#each DAY_HOURS as h (h)}
@@ -83,6 +83,6 @@
             {/each}
         </div>
 
-        <button class="link-btn" onclick={() => light(DAY_HOURS)}>Reset to all day</button>
+        <button class="ui-button" data-variant="link" onclick={() => light(DAY_HOURS)}>Reset to all day</button>
     </div>
 </dialog>

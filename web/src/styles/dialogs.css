@@ -1,59 +1,44 @@
-.person-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    color: var(--text);
+/*Padding on the card itself would make a click on its edge read as one on the backdrop*/
+.person-card,
+.time-card {
+    max-width: calc(100% - 2 * var(--ui-space-2));
     padding: 0;
-    width: 296px;
-    max-width: 92vw;
+}
+
+.person-card {
+    width: 322px;
 }
 
 .person-card.wide {
-    width: 576px;
+    width: 620px;
 }
 
-.person-card::backdrop {
-    background: rgba(0, 0, 0, 0.55);
+.time-card {
+    width: 26rem;
 }
 
-.person-body {
-    padding: 18px;
+.person-body,
+.time-body {
+    display: grid;
+    gap: var(--ui-space-2);
+    padding: var(--pad);
 }
 
-.person-card header {
+.person-body header,
+.time-body header {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 6px;
 }
 
-.person-card h2 {
+.person-body h2,
+.time-body h2 {
     margin: 0;
-    font-size: 18px;
     overflow-wrap: anywhere;
 }
 
-.person-card p {
-    margin: 0;
-}
-
-.person-card .close {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 28px;
-    min-height: 28px;
-    padding: 0;
-    background: none;
-    border: 1px solid var(--control-border);
-    border-radius: 6px;
-    color: var(--text);
-    cursor: pointer;
-}
-
-.person-card .close svg {
+.close svg {
     width: 12px;
     height: 12px;
     fill: none;
@@ -62,47 +47,20 @@
     stroke-linecap: round;
 }
 
-.time-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    color: var(--text);
-    padding: 0;
-    width: 320px;
-    max-width: 92vw;
-}
-
-.time-card::backdrop {
-    background: rgba(0, 0, 0, 0.55);
-}
-
-/*Padding on the card itself would make a click on its edge read as one on the backdrop*/
-.time-body {
-    padding: 18px;
-}
-
-.time-card header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 6px;
-    font-size: 14px;
-}
-
 .hours {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
     gap: 6px;
-    margin: 12px 0;
 }
 
 .hour {
-    padding: 7px 0;
+    min-height: var(--ui-control-height);
+    padding: 0;
     border: 1px solid var(--control-border);
-    border-radius: 6px;
-    background: var(--bg);
-    color: var(--text);
-    font-size: 12px;
+    border-radius: var(--ui-radius-small);
+    background: var(--color-background);
+    color: var(--color-text);
+    font-size: var(--ui-text-small);
     cursor: cell;
     touch-action: pan-y pinch-zoom;
     -webkit-user-select: none;
@@ -111,8 +69,8 @@
 }
 
 .hour.on {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--color-action);
+    border-color: var(--color-action);
     color: #fff;
 }
 
@@ -123,4 +81,10 @@
 
 .hours.painting .hour {
     cursor: crosshair;
+}
+
+@media (max-width: 600px) {
+    .hours {
+        gap: 4px;
+    }
 }

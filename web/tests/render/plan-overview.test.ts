@@ -377,8 +377,8 @@ describe('your own answer for a set day', () => {
     it('asks, with both answers to give', () => {
         const body = draw();
         expect(body).toContain('Can you make it?');
-        expect(body).toMatch(/<button class="primary">I'm coming<\/button>/);
-        expect(body).toMatch(/<button class="ghost danger-btn">Can't make it<\/button>/);
+        expect(body).toMatch(/<button[^>]*>I'm coming<\/button>/);
+        expect(body).toMatch(/<button[^>]*>Can't make it<\/button>/);
     });
 
     it('says where they stand once they have answered, and offers the other answer', () => {

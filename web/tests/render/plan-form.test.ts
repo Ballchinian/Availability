@@ -102,9 +102,9 @@ describe('the review before an edit is saved', () => {
 });
 
 describe('the weekday picker', () => {
-    it('says whether each day is on, since the colour is all that shows it', () => {
+    it('ticks the days that are on, and says each name in full', () => {
         const body = render(WeekdayPicker, { props: { dayOn: [true, false, true, true, true, true, true] } }).body;
-        expect(body).toContain('aria-pressed="false">Mo</button>');
-        expect(body).toContain('aria-pressed="true">Tu</button>');
+        const ticked = [...body.matchAll(/<input[^>]*type="checkbox"[^>]*>/g)].filter(([box]) => / checked/.test(box)).map(([box]) => box.match(/aria-label="(\w+)"/)?.[1]);
+        expect(ticked).toEqual(['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']);
     });
 });

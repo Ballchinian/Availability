@@ -78,19 +78,19 @@
 </script>
 
 {#if invited}
-    <div class="prompt">
+    <div class="ask">
         <p tabindex="-1" bind:this={line}>
             {vote === 'yes' ? "You're down as coming." : vote === 'no' ? "You're down as not coming." : 'Can you make it?'}
             {#if heard?.told.length}I DMed {heard.told.join(', ')} to say so.{/if}
             {#if heard?.missed.length}I could not DM {heard.missed.join(', ')}, so let them know yourself.{/if}
         </p>
-        <div class="answer">
+        <div class="ui-button-row">
             {#if vote !== 'yes' && !declining}
-                <button class="primary" onclick={() => answer('yes')} disabled={panel.busy}>I'm coming</button>
+                <button class="ui-button" onclick={() => answer('yes')} disabled={panel.busy}>I'm coming</button>
             {/if}
             {#if vote !== 'no'}
                 {#if !declining}
-                    <button class="ghost danger-btn" onclick={decline} disabled={panel.busy} bind:this={noButton}>Can't make it</button>
+                    <button class="ui-button" data-variant="danger" onclick={decline} disabled={panel.busy} bind:this={noButton}>Can't make it</button>
                 {:else}
                     <form
                         class="confirm"
@@ -99,14 +99,14 @@
                             answer('no');
                         }}
                     >
-                        <div class="field">
-                            <label for="{uid}-reason">Why not? (optional)</label>
-                            <input id="{uid}-reason" type="text" maxlength="200" bind:value={reason} aria-describedby="{uid}-who" />
+                        <div class="field ui-field">
+                            <label class="ui-field-label" for="{uid}-reason">Why not? (optional)</label>
+                            <input class="ui-field-control" id="{uid}-reason" type="text" maxlength="200" bind:value={reason} aria-describedby="{uid}-who" />
                         </div>
-                        <p class="muted small" id="{uid}-who">Only whoever runs the plan sees this.</p>
-                        <div class="answer">
-                            <button class="ghost danger-btn" disabled={panel.busy}>{panel.busy ? 'Saving...' : "Can't make it"}</button>
-                            <button type="button" class="ghost" onclick={back}>Back</button>
+                        <p class="ui-quiet-text" id="{uid}-who">Only whoever runs the plan sees this.</p>
+                        <div class="ui-button-row">
+                            <button class="ui-button" data-variant="danger" data-size="small" disabled={panel.busy}>{panel.busy ? 'Saving...' : "Can't make it"}</button>
+                            <button type="button" class="ui-button" data-variant="secondary" data-size="small" onclick={back}>Back</button>
                         </div>
                     </form>
                 {/if}
@@ -115,18 +115,18 @@
     </div>
     <Status class="status" msg={panel.msg} error={panel.failed} />
 {:else}
-    <p class="muted small">You are not on the list for this day.</p>
+    <p class="ui-quiet-text">You are not on the list for this day.</p>
 {/if}
 
-<div class="danger">
+<div class="ui-button-row danger">
     {#if !leaveArmed}
-        <button class="link-btn" onclick={askToLeave} bind:this={leaveButton}>Leave this plan</button>
+        <button class="ui-button" data-variant="link" onclick={askToLeave} bind:this={leaveButton}>Leave this plan</button>
     {:else}
         <span class="small">
             Leave this plan? You come off its guest list{repeats ? ', so it will not ask you when it comes round again' : ''}, and I'll DM whoever runs it.
         </span>
-        <button class="ghost danger-btn" onclick={leave} disabled={leaving}>{leaving ? 'Leaving...' : 'Yes, leave it'}</button>
-        <button class="ghost" onclick={keep} bind:this={keepButton}>No</button>
+        <button class="ui-button" data-variant="danger" data-size="small" onclick={leave} disabled={leaving}>{leaving ? 'Leaving...' : 'Yes, leave it'}</button>
+        <button class="ui-button" data-variant="secondary" data-size="small" onclick={keep} bind:this={keepButton}>No</button>
     {/if}
 </div>
 <Status class="status" msg={leaveError} error />

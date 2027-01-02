@@ -19,8 +19,8 @@
     }
 </script>
 
-<p class="muted small repair">
+<p class="ui-quiet-text repair">
     Something missing in Discord?
-    <button class="link-btn" onclick={repair} disabled={panel.busy}>{panel.busy ? 'Putting it back...' : 'Put it back'}</button>
+    <button class="ui-button" data-variant="link" onclick={repair} disabled={panel.busy}>{panel.busy ? 'Putting it back...' : 'Put it back'}</button>
 </p>
 <Status class="status small" msg={panel.msg} error={panel.failed} />

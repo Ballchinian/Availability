@@ -55,14 +55,14 @@
     {#if review.messages.length}
         <h3>What goes out</h3>
         {#if post || card}
-            <p class="muted small">{where}</p>
+            <p class="ui-quiet-text">{where}</p>
             {@render said(post?.text ?? card?.text ?? '')}
         {/if}
         {#each others as m (m.kind)}
             {#if m.kind === 'invite'}
-                <p class="muted small">{someNames(namesOf(m.to))} {namesOf(m.to).length === 1 ? 'gets' : 'get'} the invitation.</p>
+                <p class="ui-quiet-text">{someNames(namesOf(m.to))} {namesOf(m.to).length === 1 ? 'gets' : 'get'} the invitation.</p>
             {:else}
-                <p class="muted small">To {someNames(namesOf(m.to))}:</p>
+                <p class="ui-quiet-text">To {someNames(namesOf(m.to))}:</p>
                 {@render said(m.text)}
             {/if}
         {/each}
@@ -70,14 +70,14 @@
 
     <Status class="status" msg={error} error />
 
-    <div class="btn-row">
-        <button class="primary" onclick={() => onsave(false)} disabled={Boolean(busy)}>
+    <div class="ui-button-row">
+        <button class="ui-button" onclick={() => onsave(false)} disabled={Boolean(busy)}>
             {busy === 'loud' ? 'Saving...' : saveLabel(review.changes)}
         </button>
-        <button class="ghost" onclick={() => onsave(true)} disabled={Boolean(busy)} aria-describedby="{uid}-quiet">
+        <button class="ui-button" data-variant="secondary" data-size="small" onclick={() => onsave(true)} disabled={Boolean(busy)} aria-describedby="{uid}-quiet">
             {busy === 'quiet' ? 'Saving...' : 'Save quietly'}
         </button>
-        <button class="link-btn" onclick={onback} disabled={Boolean(busy)}>Back to editing</button>
+        <button class="ui-button" data-variant="link" onclick={onback} disabled={Boolean(busy)}>Back to editing</button>
     </div>
-    <p class="muted small" id="{uid}-quiet">{quietLine(review)}</p>
+    <p class="ui-quiet-text" id="{uid}-quiet">{quietLine(review)}</p>
 </section>

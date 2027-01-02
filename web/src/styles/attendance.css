@@ -18,18 +18,18 @@
 }
 
 .bcol {
-    background: var(--bg);
+    background: var(--color-background);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--ui-radius);
     padding: 10px;
 }
 
 .bcol h3,
 .uninvited h3 {
     margin: 0 0 8px;
-    font-size: 13px;
+    font-size: var(--ui-text-small);
     font-weight: 600;
-    color: var(--muted);
+    color: var(--text-quiet);
 }
 
 .bcol ul {
@@ -45,22 +45,23 @@
     display: block;
     width: 100%;
     text-align: left;
-    background: var(--panel);
+    background: var(--color-field);
     border: 1px solid var(--control-border);
-    border-radius: 10px;
-    color: var(--text);
+    border-radius: var(--ui-radius-medium);
+    min-height: var(--ui-control-height);
+    color: var(--color-text);
     padding: 6px 9px;
-    font-size: 14px;
+    font-size: 1rem;
     cursor: pointer;
 }
 
 .bchip:hover {
-    border-color: var(--accent);
+    border-color: var(--color-action);
 }
 
 .bchip.picked {
-    border-color: var(--accent);
-    background: var(--accent-soft);
+    border-color: var(--color-action);
+    background: var(--action-soft);
 }
 
 .bchip .muted,
@@ -71,13 +72,7 @@
 .bstatic {
     display: block;
     padding: 6px 9px;
-    font-size: 14px;
-}
-
-.bempty {
-    color: var(--muted);
-    font-size: 12px;
-    padding: 4px 2px;
+    font-size: 1rem;
 }
 
 .move-row {
@@ -85,12 +80,6 @@
     flex-wrap: wrap;
     gap: 6px;
     margin-top: 6px;
-}
-
-.move-row .ghost {
-    padding: 4px 9px;
-    min-height: 24px;
-    font-size: 12px;
 }
 
 .move-row .aside {
@@ -107,38 +96,17 @@
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: var(--ui-space-1) var(--ui-space-3);
 }
 
 .uninvited li {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: 4px 6px 4px 12px;
-    font-size: 13px;
-    color: var(--muted);
 }
 
-.uninvited li.plain {
-    padding-right: 12px;
-}
-
-.uninvited .ghost {
-    padding: 3px 9px;
-    min-height: 24px;
-    font-size: 12px;
-}
-
-.lbl {
-    display: block;
-    margin: 10px 0 2px;
-    font-size: 13px;
-    color: var(--muted);
-}
-
-.votes + .ghost {
-    margin-top: 12px;
+.bempty {
+    color: var(--text-quiet);
+    font-size: var(--ui-text-small);
+    padding: 4px 2px;
 }

@@ -4,13 +4,12 @@
     align-items: center;
     gap: 6px;
     padding: 6px;
-    background: var(--bg);
-    border: 1px solid var(--control-border);
-    border-radius: var(--radius);
+    border: 1px solid color-mix(in srgb, currentcolor var(--ui-quiet), transparent);
+    border-radius: var(--ui-radius);
 }
 
 .picker .box:has(input:focus-visible) {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--color-action);
     outline-offset: 2px;
 }
 
@@ -19,6 +18,8 @@
     width: auto;
     min-height: 34px;
     padding: 0 8px;
+    color: inherit;
+    font: inherit;
     background: none;
     border: 0;
     outline: none;
@@ -30,12 +31,11 @@
     gap: 6px;
     min-height: 34px;
     padding: 4px 12px;
-    background: var(--accent-soft);
-    border: 1px solid var(--control-border);
-    border-radius: 10px;
-    color: var(--text);
+    background: var(--action-soft);
+    border: 1px solid var(--color-action);
+    border-radius: var(--ui-radius-small);
+    color: var(--color-text);
     font: inherit;
-    font-size: 15px;
     cursor: pointer;
 }
 
@@ -51,13 +51,13 @@
 
 .picker .opts {
     list-style: none;
-    margin: 6px 0 0;
+    margin: 0;
     padding: 6px;
     max-height: 260px;
     overflow-y: auto;
-    background: var(--bg);
+    background: var(--color-background);
     border: 1px solid var(--control-border);
-    border-radius: var(--radius);
+    border-radius: var(--ui-radius);
 }
 
 .picker .opts li.muted {
@@ -74,14 +74,14 @@
     background: none;
     border: 0;
     border-radius: 10px;
-    color: var(--text);
+    color: var(--color-text);
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 
 .picker .opt:hover {
-    background: var(--accent-soft);
+    background: var(--action-soft);
 }
 
 .picker .opt:focus-visible {
@@ -97,7 +97,5 @@
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    margin-top: 6px;
-    color: var(--muted);
-    font-size: 14px;
+    color: var(--text-quiet);
 }

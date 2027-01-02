@@ -17,8 +17,8 @@
     }
 </script>
 
-<div class="wdays">
+<div class="ui-choices" data-variant="outline">
     {#each ORDER as i (i)}
-        <button type="button" class="wday" class:on={dayOn[i]} aria-label={WEEKDAY_NAMES[i]} aria-pressed={dayOn[i]} onclick={() => toggle(i)}>{WEEKDAYS[i]}</button>
+        <label class="ui-choice"><input type="checkbox" checked={dayOn[i]} aria-label={WEEKDAY_NAMES[i]} onchange={() => toggle(i)} />{WEEKDAYS[i]}</label>
     {/each}
 </div>

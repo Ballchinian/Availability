@@ -17,6 +17,9 @@
     import WhenField from '../plan-form/WhenField.svelte';
     import { PlanDraft } from '../plan-form/draft.svelte.js';
     import Status, { invalidIf } from '../site/Status.svelte';
+    import Screen from '../ui/Screen.svelte';
+    import Message from '../ui/Message.svelte';
+    import Fold from '../ui/Fold.svelte';
 
     let { params = {} }: { params?: Record<string, string> } = $props();
     const editing = $derived(Boolean(params.planId));
@@ -198,28 +201,26 @@
 </svelte:head>
 
 {#snippet form(guildName: string)}
-    <p class="muted">{guildName}</p>
-    {#if likeName}<p class="prompt">Set up like <strong>{likeName}</strong>.</p>{/if}
+    <p class="ui-quiet-text">{guildName}</p>
+    {#if likeName}<Message>Set up like <strong>{likeName}</strong>.</Message>{/if}
 
-    <div class="field">
-        <label for="planName">What are you planning?</label>
-        <input id="planName" type="text" bind:value={draft.name} placeholder="Camping weekend" maxlength="90" {...invalidIf(fault === 'name', 'form-error')} />
+    <div class="field ui-field">
+        <label class="ui-field-label" for="planName">What are you planning?</label>
+        <input class="ui-field-control" id="planName" type="text" bind:value={draft.name} placeholder="Camping weekend" maxlength="90" {...invalidIf(fault === 'name', 'form-error')} />
     </div>
 
     <MemberPicker label="Who's coming?" {members} bind:selectedIds={draft.guestIds} everyone {...invalidIf(fault === 'people', 'form-error')} />
 
     <WhenField {draft} data={editData} {fault} errorId="form-error" />
 
-    <details class="more" bind:open={moreOpen}>
-        <summary>More options</summary>
-
-        <div class="field">
-            <label for="planDescription">Anything they should know?</label>
-            <textarea id="planDescription" bind:value={draft.description} maxlength="280" rows="2"></textarea>
+    <Fold summary="More options" bind:open={moreOpen}>
+        <div class="field ui-field">
+            <label class="ui-field-label" for="planDescription">Anything they should know?</label>
+            <textarea class="ui-field-control ui-text-area" id="planDescription" bind:value={draft.description} maxlength="280" rows="2"></textarea>
         </div>
         {#if draft.mode === 'collect'}
-            <fieldset class="field" {...invalidIf(fault === 'days', 'form-error')}>
-                <legend class="group-label">Only these days</legend>
+            <fieldset class="field ui-field" {...invalidIf(fault === 'days', 'form-error')}>
+                <legend class="ui-field-label">Only these days</legend>
                 <WeekdayPicker bind:dayOn={draft.dayOn} />
             </fieldset>
             <RangeField bind:start={draft.start} bind:end={draft.end} min={rangeMin} {fault} errorId="form-error" />
@@ -235,34 +236,34 @@
             />
         {/if}
         <MemberPicker label="Who else runs it?" members={others} bind:selectedIds={draft.hostIds} locked={lockedHosts} lockedName="made the plan" />
-    </details>
+    </Fold>
 
     <Status class="status" id="form-error" msg={formError} error bind:this={errorLine} />
 
     {#if editing}
-        <div class="btn-row">
-            <button class="primary" onclick={reviewChanges} disabled={reviewing} bind:this={reviewButton}>
+        <div class="ui-button-row">
+            <button class="ui-button" onclick={reviewChanges} disabled={reviewing} bind:this={reviewButton}>
                 {reviewing ? 'Working out what changes...' : 'Review changes'}
             </button>
-            <a class="link-btn" href="#/plan/{params.planId}/overview">Cancel</a>
+            <a class="ui-button" data-variant="link" href="#/plan/{params.planId}/overview">Cancel</a>
         </div>
     {:else}
-        <button class="primary" onclick={submit} disabled={submitting}>
+        <button class="ui-button" onclick={submit} disabled={submitting}>
             {submitting ? 'Starting it...' : 'Start the plan'}
         </button>
     {/if}
 {/snippet}
 
-<section class="screen slim">
+<Screen width="slim">
     <h1>{editing ? 'Edit plan' : 'Start a plan'}</h1>
 
     {#if loading}
-        <p class="muted">{editing ? 'Loading the plan...' : 'Loading the server...'}</p>
+        <p class="ui-quiet-text">{editing ? 'Loading the plan...' : 'Loading the server...'}</p>
     {:else if !auth.user}
-        <p class="muted">{editing ? 'Log in above to change this plan.' : 'Log in above to start a plan.'}</p>
+        <p class="ui-quiet-text">{editing ? 'Log in above to change this plan.' : 'Log in above to start a plan.'}</p>
     {:else if editing}
         {#if loadError || !editPlan}
-            <p class="status error">{loadError || 'Could not load this plan.'}</p>
+            <p class="ui-form-error">{loadError || 'Could not load this plan.'}</p>
             <p class="ways"><a href="#/plan/{params.planId}/overview">Back to the plan</a></p>
         {:else if review}
             <EditReview {review} busy={saving} error={saveError} onsave={save} onback={backToEditing} />
@@ -270,14 +271,14 @@
             {@render form(editPlan.guildName)}
         {/if}
     {:else if !params.guildId}
-        <p class="muted">I need to know which server this plan is for. <a href="#/">Start one from My plans</a>.</p>
+        <p class="ui-quiet-text">I need to know which server this plan is for. <a href="#/">Start one from My plans</a>.</p>
     {:else if loadError}
         <p class="status">Could not load this server: {loadError}</p>
     {:else if !guildInfo?.isMember}
-        <p class="muted">You are not in that server.</p>
+        <p class="ui-quiet-text">You are not in that server.</p>
     {:else if !guildInfo?.isPlanner}
-        <p class="muted">Ask an admin of {guildInfo.guildName} for the planner role to start a plan.</p>
+        <p class="ui-quiet-text">Ask an admin of {guildInfo.guildName} for the planner role to start a plan.</p>
     {:else}
         {@render form(guildInfo.guildName)}
     {/if}
-</section>
+</Screen>

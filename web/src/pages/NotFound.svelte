@@ -1,9 +1,11 @@
-<script lang="ts"></script>
+<script lang="ts">
+    import Screen from '../ui/Screen.svelte';
+</script>
 
 <svelte:head><title>Nothing here</title></svelte:head>
 
-<section class="screen">
+<Screen>
     <h1>Nothing here</h1>
-    <p class="muted">That link does not point at a plan I know about.</p>
-    <a href="#/">Back to the start</a>
-</section>
+    <p class="ui-quiet-text">That link does not point at a plan I know about.</p>
+    <p><a href="#/">Back to the start</a></p>
+</Screen>

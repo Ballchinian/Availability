@@ -83,7 +83,7 @@ describe("someone's days", () => {
         it('keep the card to one month when the plan asks about one', () => {
             expect(body).not.toContain('person-card wide');
             const long = render(PersonDialog, { props: { person: bo, freeByDate, asked: { ...asked, end: '2026-09-02' }, today, onclose: () => {} } }).body;
-            expect(long).toContain('class="person-card wide"');
+            expect(long).toContain('person-card wide"');
         });
     });
 });

@@ -1,15 +1,19 @@
+@layer tokens, base, ui, components, features;
+
+@import '@ethannewiss/ui/styles.css';
+
 /*Order matters: between equally specific rules the later file wins*/
-@import './styles/base.css';
-@import './styles/shell.css';
-@import './styles/plan-cards.css';
-@import './styles/plan-form.css';
-@import './styles/member-picker.css';
-@import './styles/prompts.css';
-@import './styles/day-grid.css';
-@import './styles/dialogs.css';
-@import './styles/compare.css';
-@import './styles/attendance.css';
-@import './styles/repeat.css';
-@import './styles/review.css';
-@import './styles/plan-actions.css';
-@import './styles/history.css';
+@import './styles/colours.css' layer(tokens);
+@import './styles/base.css' layer(base);
+@import './styles/shell.css' layer(features);
+@import './styles/plan-cards.css' layer(features);
+@import './styles/plan-form.css' layer(features);
+@import './styles/member-picker.css' layer(features);
+@import './styles/day-grid.css' layer(features);
+@import './styles/dialogs.css' layer(features);
+@import './styles/compare.css' layer(features);
+@import './styles/attendance.css' layer(features);
+@import './styles/repeat.css' layer(features);
+@import './styles/review.css' layer(features);
+@import './styles/plan-actions.css' layer(features);
+@import './styles/history.css' layer(features);

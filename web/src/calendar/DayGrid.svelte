@@ -166,12 +166,12 @@
 <svelte:window onpointermove={press.move} onpointerup={press.up} onpointercancel={press.cancel} onkeydown={press.keydown} />
 
 {#if !readOnly}
-    <p class="offscreen" id="{uid}-keys">Arrow keys move between days. Shift+Enter marks the stretch back to the last day you pressed.</p>
+    <p class="ui-hidden-text" id="{uid}-keys">Arrow keys move between days. Shift+Enter marks the stretch back to the last day you pressed.</p>
 
     {#if !brush.allDay}
-        <p class="brush">New days get {formatHours(brush.hours)} <button class="ghost" aria-label="All day for new days" onclick={allDay}>All day</button></p>
+        <p class="brush">New days get {formatHours(brush.hours)} <button class="ui-button" data-variant="outline" data-size="extra-small" aria-label="All day for new days" onclick={allDay}>All day</button></p>
     {/if}
-    <Status class="offscreen" msg={brushSaid} />
+    <Status class="ui-hidden-text" msg={brushSaid} />
 {/if}
 
 <div

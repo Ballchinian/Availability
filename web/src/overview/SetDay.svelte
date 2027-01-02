@@ -18,9 +18,9 @@
     }
 </script>
 
-<div class="field set-day">
-    <label for="{uid}-time">Time (optional)</label>
-    <input id="{uid}-time" type="time" bind:value={time} />
-    <button class="primary" onclick={setDay} disabled={panel.busy}>{panel.busy ? 'Setting it...' : `Set it to ${formatDay(date)}`}</button>
+<div class="field ui-field set-day">
+    <label class="ui-field-label" for="{uid}-time">Time (optional)</label>
+    <input class="ui-field-control" id="{uid}-time" type="time" bind:value={time} />
+    <button class="ui-button" onclick={setDay} disabled={panel.busy}>{panel.busy ? 'Setting it...' : `Set it to ${formatDay(date)}`}</button>
     <Status class="status" msg={panel.msg} error={panel.failed} />
 </div>

@@ -2,6 +2,7 @@
     import { onMount } from 'svelte';
     import { api, ApiError } from './api.js';
     import { loginHref } from './auth.svelte.js';
+    import Message from '../ui/Message.svelte';
 
     let { planId, action, name = $bindable('') }: { planId: string; action: string; name?: string } = $props();
 
@@ -19,11 +20,11 @@
 </script>
 
 {#if loading}
-    <p class="muted">Loading this plan...</p>
+    <p class="ui-quiet-text">Loading this plan...</p>
 {:else if missing}
-    <p class="status error">That plan does not exist.</p>
+    <p class="ui-form-error">That plan does not exist.</p>
 {:else}
-    <p class="prompt">A plan on Discord to find a day that works for everyone.</p>
-    <p><a class="discord-btn big" href={loginHref()}>Log in with Discord to {action}</a></p>
-    <p class="muted small">Logging in shares your Discord ID, name and avatar with me, and nothing else.</p>
+    <Message>A plan on Discord to find a day that works for everyone.</Message>
+    <p><a class="ui-button" href={loginHref()}>Log in with Discord to {action}</a></p>
+    <p class="ui-quiet-text">Logging in shares your Discord ID, name and avatar with me, and nothing else.</p>
 {/if}

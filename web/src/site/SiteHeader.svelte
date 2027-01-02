@@ -21,11 +21,11 @@
 </script>
 
 <header class="site-head">
-    <a class="skip" href="#content" onclick={skip}>Skip to content</a>
+    <a class="ui-skip-link" href="#content" onclick={skip}>Skip to content</a>
     <span class="brand">Availability</span>
     <nav class="tabs">
         {#each tabs as tab (tab.path)}
-            <a href="#{tab.path}" aria-current={router.location === tab.path ? 'page' : undefined}>{tab.label}</a>
+            <a href="#{tab.path}" class="ui-button" data-size="small" data-variant={router.location === tab.path ? 'secondary' : 'quiet'} aria-current={router.location === tab.path ? 'page' : undefined}>{tab.label}</a>
         {/each}
     </nav>
     <UserBadge />

@@ -16,11 +16,11 @@
 
 {#if differs}
     {#if at}
-        <p class="muted small">
+        <p class="ui-quiet-text">
             That is {formatTime(time)} on <strong>{describeZone(zone, at)}</strong>. For you, on {describeZone(mine, at)}, it is
             <strong>{wallTime(mine, at)}</strong>.
         </p>
     {:else}
-        <p class="muted small">{what} are on <strong>{describeZone(zone)}</strong>, and you are on {describeZone(mine)}.</p>
+        <p class="ui-quiet-text">{what} are on <strong>{describeZone(zone)}</strong>, and you are on {describeZone(mine)}.</p>
     {/if}
 {/if}

@@ -11,6 +11,8 @@
     import DayGrid from '../calendar/DayGrid.svelte';
     import PlanList from '../calendar/PlanList.svelte';
     import Status, { invalidIf } from '../site/Status.svelte';
+    import Screen from '../ui/Screen.svelte';
+    import Message from '../ui/Message.svelte';
 
     let loading = $state(true);
     let loadError = $state('');
@@ -125,53 +127,53 @@
     {/if}
 {/snippet}
 
-<section class="screen">
+<Screen>
     <h1>My calendar</h1>
 
     {#if loading}
-        <p class="muted">Loading your calendar...</p>
+        <p class="ui-quiet-text">Loading your calendar...</p>
     {:else if !auth.user}
-        <p class="muted">Log in above to fill in your calendar.</p>
+        <p class="ui-quiet-text">Log in above to fill in your calendar.</p>
     {:else if loadError}
-        <p class="status error">{loadError}</p>
+        <p class="ui-form-error">{loadError}</p>
     {:else}
-        <p class="muted">Mark when you are free ahead of time. It carries into any plan you are part of.</p>
+        <p class="ui-quiet-text">Mark when you are free ahead of time. It carries into any plan you are part of.</p>
 
         {#if stale}
-            <p class="prompt">It has been over a month since you last updated this, so it is worth a fresh look.</p>
+            <Message>It has been over a month since you last updated this, so it is worth a fresh look.</Message>
         {/if}
 
         <div class="field range">
-            <div>
-                <label for="start">From</label>
-                <input id="start" type="date" bind:value={displayStart} min={minStart} max={maxDate} />
+            <div class="ui-field">
+                <label class="ui-field-label" for="start">From</label>
+                <input class="ui-field-control" id="start" type="date" bind:value={displayStart} min={minStart} max={maxDate} />
             </div>
-            <div>
-                <label for="end">To</label>
-                <input id="end" type="date" bind:value={displayEnd} min={displayStart} max={maxDate} {...invalidIf(endAtFault, 'save-line')} />
+            <div class="ui-field">
+                <label class="ui-field-label" for="end">To</label>
+                <input class="ui-field-control" id="end" type="date" bind:value={displayEnd} min={displayStart} max={maxDate} {...invalidIf(endAtFault, 'save-line')} />
             </div>
         </div>
 
-        <p class="muted small">Press and drag to mark several days.</p>
+        <p class="ui-quiet-text">Press and drag to mark several days.</p>
         {#if timeZone}
-            <p class="muted small">Times are {describeZone(timeZone)}.</p>
+            <p class="ui-quiet-text">Times are {describeZone(timeZone)}.</p>
         {/if}
 
         <DayGrid start={displayStart} end={displayEnd} highlightFrom={newFrom} coveredUntil={coveredShown || null} bind:selection />
 
         <div class="horizon">
             <div class="horizon-row">
-                <label class="lbl" for="covered">Take my calendar as my answer up to</label>
-                <input id="covered" type="date" bind:value={() => coveredShown, setCovered} min={minStart} max={maxDate} />
-                {#if coveredShown}<button class="link-btn" onclick={clearCovered}>clear</button>{/if}
+                <label class="ui-field-label" for="covered">Take my calendar as my answer up to</label>
+                <input class="ui-field-control" id="covered" type="date" bind:value={() => coveredShown, setCovered} min={minStart} max={maxDate} />
+                {#if coveredShown}<button class="ui-button" data-variant="link" onclick={clearCovered}>clear</button>{/if}
             </div>
-            <p class="muted small">These will be counted as your answers on any plan this window covers.</p>
+            <p class="ui-quiet-text">These will be counted as your answers on any plan this window covers.</p>
         </div>
 
         <div class="actionbar" {@attach measureBar}>
             <div class="bar-row">
                 <p class="status">{freeCount} of {totalDays} day{totalDays === 1 ? '' : 's'} marked free.</p>
-                <button class="primary" onclick={save} disabled={saving}>
+                <button class="ui-button" onclick={save} disabled={saving}>
                     {saving ? 'Saving...' : 'Save availability'}
                 </button>
             </div>
@@ -185,4 +187,4 @@
             />
         </div>
     {/if}
-</section>
+</Screen>

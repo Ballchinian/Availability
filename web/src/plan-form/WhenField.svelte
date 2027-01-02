@@ -7,13 +7,13 @@
     let { draft, data, fault, errorId }: { draft: PlanDraft; data: CompareScreen | null; fault: string; errorId: string } = $props();
 </script>
 
-<fieldset class="field">
-    <legend class="group-label">When?</legend>
-    <div class="choices">
+<fieldset class="field ui-field">
+    <legend class="ui-field-label">When?</legend>
+    <div class="ui-choices" data-variant="outline">
         {#each PLAN_SPANS as { label, days } (days)}
-            <label class="ghost"><input class="offscreen" type="radio" name="when" checked={draft.when === days} onchange={() => draft.ask(days)} />{label}</label>
+            <label class="ui-choice"><input type="radio" name="when" checked={draft.when === days} onchange={() => draft.ask(days)} />{label}</label>
         {/each}
-        <label class="ghost"><input class="offscreen" type="radio" name="when" checked={draft.when === 'day'} onchange={() => (draft.mode = 'announce')} />We have a date</label>
+        <label class="ui-choice"><input type="radio" name="when" checked={draft.when === 'day'} onchange={() => (draft.mode = 'announce')} />We have a date</label>
     </div>
 </fieldset>
 

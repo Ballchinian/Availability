@@ -12,8 +12,7 @@
     padding: 8px 12px;
     border-left: 3px solid var(--control-border);
     border-radius: 0 8px 8px 0;
-    background: var(--bg);
-    font-size: 14px;
+    background: var(--color-background);
 }
 
 .review .said p,
@@ -27,9 +26,4 @@
 
 .review .said > p:first-child:not(:last-child) {
     margin-bottom: 8px;
-}
-
-.review h3 + .muted,
-.review .said + .muted {
-    margin: 0;
 }

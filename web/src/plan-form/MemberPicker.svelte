@@ -55,8 +55,8 @@
     }
 </script>
 
-<div class="field picker" bind:this={root} onfocusout={(e) => { if (!root?.contains(e.relatedTarget as Node | null)) open = false; }}>
-    <label for="{uid}-search">{label}</label>
+<div class="field ui-field picker" bind:this={root} onfocusout={(e) => { if (!root?.contains(e.relatedTarget as Node | null)) open = false; }}>
+    <label class="ui-field-label" for="{uid}-search">{label}</label>
     <div class="box">
         {#each shown as m (m.id)}
             {#if locked.includes(m.id)}
@@ -66,7 +66,7 @@
             {/if}
         {/each}
         {#if chosen.length > shown.length}
-            <button type="button" class="link-btn" onclick={() => (showAll = true)}>and {chosen.length - shown.length} more</button>
+            <button type="button" class="ui-button" data-variant="link" onclick={() => (showAll = true)}>and {chosen.length - shown.length} more</button>
         {/if}
         <input
             {...rest}
@@ -99,7 +99,7 @@
     <div class="count">
         <span role="status">{chosen.length} of {members.length} picked</span>
         {#if everyone}
-            <button type="button" class="link-btn" onclick={toggleEveryone}>
+            <button type="button" class="ui-button" data-variant="link" onclick={toggleEveryone}>
                 {allIn ? 'Remove everyone' : 'Add everyone'}
             </button>
         {/if}

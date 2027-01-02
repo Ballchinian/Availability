@@ -44,7 +44,7 @@ describe('a plan card', () => {
     const set: Partial<UserPlan> = { status: 'closed', start: day, end: day, chosenDate: day, standing: null };
     const draw = (plan: UserPlan, over = false) => bare(render(PlanCards, { props: { plans: [plan], over } }).body);
     const button = (body: string) => {
-        const found = [...body.matchAll(/<a class="ghost action" href="([^"]+)">([^<]+)<\/a>/g)];
+        const found = [...body.matchAll(/<a class="ui-button"[^>]* href="([^"]+)">([^<]+)<\/a>/g)];
         expect(found).toHaveLength(1);
         return [found[0][2], found[0][1]];
     };
@@ -89,7 +89,7 @@ describe('a plan card', () => {
     });
 
     describe('tags', () => {
-        const tag = (text: string) => `<span class="tag">${text}</span>`;
+        const tag = (text: string) => `<span class="ui-badge" data-variant="quiet">${text}</span>`;
 
         it('name who else runs a plan, to someone who runs it', () => {
             expect(draw(card({ role: 'host', hosts: ['Sam', 'Jo'] }))).toContain(tag('You run this with Sam and Jo'));
@@ -97,8 +97,8 @@ describe('a plan card', () => {
         });
 
         it('are not there for a guest, or for someone who runs it alone', () => {
-            expect(draw(card())).not.toContain('class="tag');
-            expect(draw(card({ role: 'host', hosts: [] }))).not.toContain('class="tag');
+            expect(draw(card())).not.toContain('ui-badge');
+            expect(draw(card({ role: 'host', hosts: [] }))).not.toContain('ui-badge');
         });
 
         it('say how often a plan comes round, and when next once it has its day', () => {

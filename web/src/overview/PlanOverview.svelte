@@ -39,6 +39,8 @@
     import RepairPanel from './RepairPanel.svelte';
     import TakeOn from './TakeOn.svelte';
     import YourAnswer from './YourAnswer.svelte';
+    import Message from '../ui/Message.svelte';
+    import Fold from '../ui/Fold.svelte';
 
     let { planId, data, onrefresh, onleft = () => {} }: {
         planId: string;
@@ -72,21 +74,20 @@
 </script>
 
 {#if plan.chosenDate && !over}
-    <div class="prompt good" bind:this={stateLine}>
-        <p>{planState(plan, today)}</p>
+    <Message tone="good" heading={planState(plan, today)} bind:element={stateLine}>
         {#if plan.chosenTime}<ClockNote zone={plan.timeZone} date={plan.chosenDate} time={plan.chosenTime} />{/if}
         {#if plan.chosenNote}<p>{plan.chosenNote}</p>{/if}
-    </div>
+    </Message>
 {:else}
-    <p class="muted" bind:this={stateLine}>
+    <p class="ui-quiet-text" bind:this={stateLine}>
         {finding ? `${data.participants.length - waiting.length} of ${data.participants.length} have answered` : planState(plan, today)}
     </p>
-    {#if plan.chosenNote}<p class="muted small">{plan.chosenNote}</p>{/if}
+    {#if plan.chosenNote}<p class="ui-quiet-text">{plan.chosenNote}</p>{/if}
 {/if}
 {#if plan.description}<p>{plan.description}</p>{/if}
 
 {#if data.hosts?.length === 0}
-    <p class="muted small">Nobody who runs this is still in the server.</p>
+    <p class="ui-quiet-text">Nobody who runs this is still in the server.</p>
 {/if}
 {#if data.canTakeOn && !over}
     <TakeOn {planId} ontaken={changed} />
@@ -129,15 +130,13 @@
     </section>
 {/if}
 
-<details class="more">
-    <summary>More</summary>
-
-    {#if data.hosts?.length}<p class="muted">Run by {listNames(data.hosts)}{plan.guildName ? ` in ${plan.guildName}` : ''}.</p>{/if}
+<Fold summary="More">
+    {#if data.hosts?.length}<p class="ui-quiet-text">Run by {listNames(data.hosts)}{plan.guildName ? ` in ${plan.guildName}` : ''}.</p>{/if}
     {#if plan.repeatedFrom}
-        <p class="muted">This came round from <a href="#/plan/{plan.repeatedFrom}/overview">the one before it</a>.</p>
+        <p class="ui-quiet-text">This came round from <a href="#/plan/{plan.repeatedFrom}/overview">the one before it</a>.</p>
     {/if}
     {#if plan.repeatedInto}
-        <p class="muted">This one has come round again. <a href="#/plan/{plan.repeatedInto}/overview">Open the one after it</a>.</p>
+        <p class="ui-quiet-text">This one has come round again. <a href="#/plan/{plan.repeatedInto}/overview">Open the one after it</a>.</p>
     {/if}
     <p class="ways">
         {#if host && !over}<a href="#/plan/{planId}/edit">Edit plan</a>{/if}
@@ -148,7 +147,7 @@
     {#if plan.repeatWeeks && !over}
         <section class="group">
             <h2>Comes round again</h2>
-            <p class="muted small">{repeatLine(plan, series)}</p>
+            <p class="ui-quiet-text">{repeatLine(plan, series)}</p>
             {#if plan.chosenDate && series.length}<RepeatDates first={plan.chosenDate} shapes={series} />{/if}
         </section>
     {/if}
@@ -161,7 +160,7 @@
                 <RepairPanel {planId} />
                 <CancelPanel {planId} repeats={Boolean(plan.repeatWeeks)} oncancelled={changed} />
             {/if}
-            <p class="muted small">Deleting its thread in Discord deletes the plan too.</p>
+            <p class="ui-quiet-text">Deleting its thread in Discord deletes the plan too.</p>
         </section>
     {/if}
-</details>
+</Fold>
