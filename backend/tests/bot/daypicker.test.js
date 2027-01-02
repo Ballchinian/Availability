@@ -215,7 +215,7 @@ describe('what the message says', () => {
         expect(ui.content).toContain('Week 2 of 13');
         await ui.closeListWith(['2026-06-15']);
         expect(ui.content).toContain('4 days ticked so far');
-        expect(ui.button('Set hours on the website').url).toBe('https://example.test/plan');
+        expect(ui.button('Use the calendar').url).toBe('https://example.test/plan');
     });
 
     it('has nowhere to go on a one-day plan', async () => {

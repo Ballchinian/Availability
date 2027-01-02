@@ -61,7 +61,7 @@ function pageComponents(plan, pages, at, hoursOn) {
         allTicked ? press('clear', 'Clear all') : press('all', 'Tick all'),
         press('done', 'Done', ButtonStyle.Success)
     ].filter(Boolean);
-    const website = new ButtonBuilder().setLabel('Set hours on the website').setStyle(ButtonStyle.Link).setURL(planUrl(plan.planId));
+    const website = new ButtonBuilder().setLabel('Use the calendar').setStyle(ButtonStyle.Link).setURL(planUrl(plan.planId));
 
     return [[list], buttons, [website]].map((row) => new ActionRowBuilder().addComponents(row));
 }
