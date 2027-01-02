@@ -6,7 +6,7 @@ import {
     MessageFlags
 } from 'discord.js';
 import { getGuildConfig, saveGuildConfig } from '../db/guilds.js';
-import { plannerRoleFor, freeRoleName, buttonLabel, placeIntro, pinMessage, whoCanPlan, announceToServer } from './util.js';
+import { plannerRoleFor, freeRoleName, buttonLabel, placeIntro, whoCanPlan, announceToServer } from './util.js';
 import { infoPost } from './start.js';
 import { readZoneOption, setupZoneLine, describeZone } from './timezone.js';
 import { safeZone } from '../lib/zones.js';
@@ -98,25 +98,11 @@ async function givePlannerRole(guild, userId, roleId) {
     if (member && !member.roles.cache.has(roleId)) await member.roles.add(roleId).catch(() => {});
 }
 
-async function pinIntro(intro) {
-    if (intro.pinned) return true;
-    try {
-        await pinMessage(intro);
-        return true;
-    } catch (err) {
-        console.warn('[setup] could not pin intro:', err.message);
-        return false;
-    }
-}
-
-function setupDone({ channel, madeChannel, pinned, plannerRoleId, zoneLine }) {
+function setupDone({ channel, madeChannel, plannerRoleId, zoneLine }) {
     const opening = madeChannel
-        ? `All set. I made the ${channel} channel, read only so it stays clean, with a button to start a plan pinned at the top.`
-        : `All set. ${channel} was already there, so I left it and its plan threads alone and brought the pinned intro up to date.`;
-    const pinNote = pinned
-        ? ''
-        : '\n\nI could not pin the intro. Give me the Manage Messages permission and rerun `/setup` if you want it pinned.';
-    return `${opening} ${whoCanPlan(plannerRoleId)}${zoneLine}${pinNote}`;
+        ? `All set. I made the ${channel} channel, read only so it stays clean, with a button to start a plan.`
+        : `All set. ${channel} was already there, so I left it and its plan threads alone and brought the message that starts a plan up to date.`;
+    return `${opening} ${whoCanPlan(plannerRoleId)}${zoneLine}`;
 }
 
 async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
@@ -128,7 +114,6 @@ async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
         if (!keptRole) await givePlannerRole(guild, interaction.user.id, plannerRoleId);
 
         const { channel, intro, madeChannel } = await placeIntro(guild, prev, infoPost());
-        const pinned = await pinIntro(intro);
 
         const next = {
             guildName: guild.name,
@@ -150,7 +135,7 @@ async function finalize(interaction, plannerRoleId, zone, keptRole = false) {
 
         const zoneLine = setupZoneLine(timeZone, Boolean(zone) || Boolean(prev?.timeZone));
         return interaction.editReply({
-            content: setupDone({ channel, madeChannel, pinned, plannerRoleId, zoneLine }),
+            content: setupDone({ channel, madeChannel, plannerRoleId, zoneLine }),
             allowedMentions: { parse: [] }
         });
     } catch (err) {
@@ -184,7 +169,7 @@ export function setupChanges(prev, next) {
 
 export function rerunNotice(byUserId, changes) {
     const opening = `<@${byUserId}> ran \`/setup\` again.`;
-    if (!changes.length) return `${opening} Nothing changed, the pinned message above is just current again.`;
+    if (!changes.length) return `${opening} Nothing changed, the message above is just current again.`;
     return [`${opening} What changed:`, ...changes.map((c) => `- ${c}`)].join('\n');
 }
 
