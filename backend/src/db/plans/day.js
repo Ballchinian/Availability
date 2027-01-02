@@ -1,4 +1,5 @@
 import { col, collections } from '../mongo.js';
+import { inOf } from '../../lib/coverage.js';
 import { getPlan } from './find.js';
 import { moved } from './rev.js';
 
@@ -34,16 +35,28 @@ export function stashVotes(plan) {
     return [...past.filter((d) => d.date !== plan.chosenDate), { date: plan.chosenDate, round: plan.round || 0, votes }].slice(-PAST_VOTES);
 }
 
-export function roundFor(plan, date) {
+function settersYes(plan, by, answers) {
+    const me = plan?.participants.find((p) => p.userId === by?.id);
+    if (!me || inOf(me) === false || answers.some((v) => v.userId === by.id)) return [];
+    return [{ userId: by.id, vote: 'yes', voteReason: null, votedAt: new Date(), override: null }];
+}
+
+export function roundFor(plan, date, by = null) {
     const past = stashVotes(plan);
     const back = past.find((d) => d.date === date) || null;
     const lastRound = plan?.lastRound ?? plan?.round ?? 0;
     const round = back ? back.round : lastRound + 1;
-    return { round, lastRound: Math.max(lastRound, round), pastVotes: past.filter((d) => d !== back), restore: back?.votes || [] };
+    const votes = back?.votes || [];
+    return {
+        round,
+        lastRound: Math.max(lastRound, round),
+        pastVotes: past.filter((d) => d !== back),
+        restore: [...votes, ...settersYes(plan, by, votes)]
+    };
 }
 
 export async function setPlanChosen(planId, date, time = null, note = null, by = null) {
-    const { restore, ...turn } = roundFor(await getPlan(planId), date);
+    const { restore, ...turn } = roundFor(await getPlan(planId), date, by);
     await col(collections.plans).updateOne(
         { planId },
         moved({ $set: { chosenDate: date, chosenTime: time, chosenNote: note, status: 'closed', ...freshProbe, ...turn } }, by)

@@ -44,7 +44,7 @@ async function makePlan(ctx, userId, form, { guests, hosts }) {
     });
 
     if (form.set) {
-        await setPlanChosen(planId, form.date, form.time, null);
+        await setPlanChosen(planId, form.date, form.time, null, { id: userId, name: actorName });
         announceAfter(planId, 'set-plan announce', (current) => announceSetPlan(current, ctx.cfg, actorName));
     } else {
         announceAfter(planId, 'announce', (current) => announcePlan(current, ctx.cfg, actorName));

@@ -110,3 +110,44 @@ describe('moving the day', () => {
         expect(store.bulk).toEqual([]);
     });
 });
+
+describe('the answer of whoever sets the day', () => {
+    const set = (by) => setPlanChosen('p1', SAT, '19:00', null, by);
+    const written = () => store.bulk.map(({ updateOne: { filter, update } }) => [filter['participants.userId'], update.$set['participants.$.vote']]);
+    const before = (votes) => onDay(SUN, { round: 2, lastRound: 2, pastVotes: [{ date: SAT, round: 1, votes }] });
+    const past = (userId, vote, override = null) => ({ userId, vote, voteReason: null, votedAt: 'then', override });
+
+    it('is yes on a first day, and nobody else gets one', async () => {
+        store.plan = onDay(null, { status: 'collecting', round: undefined });
+        await set({ id: 'di', name: 'Di' });
+        expect(written()).toEqual([['di', 'yes']]);
+    });
+
+    it.each([
+        ['someone not on the guest list', { id: 'zed', name: 'Zed' }],
+        ['someone who said the plan is not for them', { id: 'out', name: 'Out' }],
+        ['a repeat setting its own day', null]
+    ])('is not written for %s', async (_, by) => {
+        const plan = onDay(SUN);
+        store.plan = { ...plan, participants: [...plan.participants, { userId: 'out', in: false, vote: null, override: null }] };
+        await set(by);
+        expect(store.writes[0].update.$set.chosenDate).toBe(SAT);
+        expect(store.bulk).toEqual([]);
+    });
+
+    it('is yes beside the answers put back for others on a day moved back to', async () => {
+        store.plan = before([past('bo', 'no')]);
+        await set({ id: 'ali', name: 'Ali' });
+        expect(written().sort()).toEqual([['ali', 'yes'], ['bo', 'no']]);
+    });
+
+    it.each([
+        ['a no of their own', past('ali', 'no')],
+        ['a call made for them', past('ali', null, 'no')]
+    ])('stays as it was on a day moved back to with %s', async (_, kept) => {
+        store.plan = before([kept]);
+        await set({ id: 'ali', name: 'Ali' });
+        expect(written()).toEqual([['ali', kept.vote]]);
+        expect(store.bulk[0].updateOne.update.$set['participants.$.override']).toBe(kept.override);
+    });
+});

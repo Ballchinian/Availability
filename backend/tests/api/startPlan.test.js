@@ -65,6 +65,11 @@ describe('startPlan', () => {
         expect(db.createPlan).not.toHaveBeenCalled();
     });
 
+    it('sets the day as whoever starts the plan, so they count as coming', async () => {
+        await startPlan(ctx, 'ali', form({ announce: true, date: ahead(7), time: '19:00' }));
+        expect(db.setPlanChosen.mock.calls[0][4]).toEqual({ id: 'ali', name: 'Ali' });
+    });
+
     it("refuses a guest list of only bots, without using up one of the day's plans", async () => {
         expect(await startPlan(ctx, 'ali', form({ participantIds: ['robo', 'beep'] }))).toMatchObject(refusal(400));
         expect(db.createPlan).not.toHaveBeenCalled();
