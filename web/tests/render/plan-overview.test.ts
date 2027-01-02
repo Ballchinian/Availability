@@ -236,6 +236,26 @@ describe('a plan overview', () => {
         expect(draw(screen({ youAreIn: false, you: null }))).not.toContain('Fill in your own dates');
     });
 
+    describe('for someone who can join', () => {
+        const joining = { ...guest, canJoin: true, youAreIn: false, you: null };
+        const offers = (body: string) => ({
+            dates: /<a [^>]*href="#\/plan\/ab12cd34ef"[^>]*>\s*Fill in your dates/.test(body),
+            coming: /<button[^>]*>\s*I'm coming\s*<\/button>/.test(body)
+        });
+
+        it.each<[string, Partial<ComparePlan>, { dates: boolean; coming: boolean }]>([
+            ['a link to fill in their dates while it finds a day', {}, { dates: true, coming: false }],
+            ["I'm coming once it has its day", set, { dates: false, coming: true }],
+            ['nothing once the day has been', { ...set, chosenDate: ahead(-2) }, { dates: false, coming: false }],
+            ['nothing once it is called off', { status: 'cancelled' }, { dates: false, coming: false }]
+        ])('offers %s, and no way to say no or leave', (_what, plan, expected) => {
+            const body = draw(screen({ ...joining, participants: voters }, plan));
+            expect(offers(body)).toEqual(expected);
+            expect(body).not.toMatch(/<button[^>]*>\s*Can't make it/);
+            expect(body).not.toContain('Leave this plan');
+        });
+    });
+
     describe('under More', () => {
         const repeating = { repeatWeeks: 2, repeatBy: 'Ali' };
         const shared = [

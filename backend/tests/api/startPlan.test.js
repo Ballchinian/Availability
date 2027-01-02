@@ -70,6 +70,12 @@ describe('startPlan', () => {
         expect(db.createPlan.mock.calls[0][0].timeOfDay).toBe('evening');
     });
 
+    it.each([['asking about dates', {}], ['with its day', { announce: true, date: ahead(7) }]])('makes a plan %s public only when asked to', async (_, over) => {
+        await startPlan(ctx, 'ali', form({ ...over, isPublic: true }));
+        await startPlan(ctx, 'ali', form(over));
+        expect(db.createPlan.mock.calls.map(([fields]) => fields.isPublic)).toEqual([true, false]);
+    });
+
     it('sets the day as whoever starts the plan, so they count as coming', async () => {
         await startPlan(ctx, 'ali', form({ announce: true, date: ahead(7), time: '19:00' }));
         expect(db.setPlanChosen.mock.calls[0][4]).toEqual({ id: 'ali', name: 'Ali' });

@@ -63,6 +63,8 @@ function interaction(customId, over = {}) {
         isModalSubmit: () => false,
         isMessageComponent: () => false,
         isButton: () => false,
+        isStringSelectMenu: () => false,
+        isAnySelectMenu: () => false,
         isRepliable: () => true,
         reply: vi.fn(async () => {}),
         update: vi.fn(async () => {}),
@@ -79,10 +81,13 @@ function interaction(customId, over = {}) {
 
 const button = (customId) => interaction(customId, { isMessageComponent: () => true, isButton: () => true });
 
-function submission({ name = 'Board games', about = '', who = ['bo', 'sam'], when = '28', timeOfDay = 'any' } = {}) {
+const choose = (value) =>
+    interaction('start|see', { values: [value], isMessageComponent: () => true, isStringSelectMenu: () => true, isAnySelectMenu: () => true });
+
+function submission({ id = 'startform|public', name = 'Board games', about = '', who = ['bo', 'sam'], when = '28', timeOfDay = 'any' } = {}) {
     const text = { name, about };
     const picked = { when, timeOfDay };
-    return interaction('startform', {
+    return interaction(id, {
         isModalSubmit: () => true,
         isFromMessage: () => true,
         fields: {
@@ -116,7 +121,10 @@ function every(value, wanted) {
     return wanted(value) ? [value, ...inside] : inside;
 }
 
-const buttonsIn = (payload) => every(asSent(payload), (v) => 'custom_id' in v || 'url' in v);
+const controlsIn = (payload) => every(asSent(payload), (v) => 'custom_id' in v || 'url' in v);
+const buttonsIn = (payload) => controlsIn(payload).filter((v) => !v.options);
+const seeOptions = (payload) => controlsIn(payload).find((v) => v.custom_id === 'start|see').options;
+const pickedIn = (payload) => seeOptions(payload).filter((o) => o.default).map((o) => o.value);
 const idsIn = (payload) => buttonsIn(payload).flatMap((b) => b.custom_id ?? []);
 const linksIn = (payload) => buttonsIn(payload).flatMap((b) => b.url ?? []);
 const only = (fn) => {
@@ -127,7 +135,7 @@ const only = (fn) => {
 function expectRefusal(payload) {
     expect(payload.content).toContain(`<@&${ROLE}>`);
     expect(payload.content).toMatch(/admin/i);
-    expect(buttonsIn(payload)).toEqual([]);
+    expect(controlsIn(payload)).toEqual([]);
     expect(payload.allowedMentions).toMatchObject({ parse: [] });
     expect(payload.allowedMentions.roles ?? []).toEqual([]);
 }
@@ -168,10 +176,19 @@ describe('pressing Start a plan', () => {
 
             expect(new MessageFlagsBitField(payload.flags).has(MessageFlags.Ephemeral)).toBe(true);
             const buttons = buttonsIn(payload);
-            expect(buttons.map((b) => b.custom_id ?? b.url)).toEqual(['start|find', `${createUrl('g1')}?day`, createUrl('g1')]);
+            expect(buttons.map((b) => b.custom_id ?? b.url)).toEqual(['start|find|public', `${createUrl('g1')}?day`, createUrl('g1')]);
             expect(buttons[2].label).toBe('Use the website');
         }
     );
+
+    it('asks who can see the plan, with everyone already picked', async () => {
+        const payload = only((await send(button('start|open'))).reply);
+        expect(seeOptions(payload).map((o) => [o.value, o.label])).toEqual([
+            ['public', 'Everyone here can see it'],
+            ['private', 'Only people I pick can see it']
+        ]);
+        expect(pickedIn(payload)).toEqual(['public']);
+    });
 
     it('privately tells anyone else which role they need, pinging nobody', async () => {
         become(NEITHER);
@@ -191,9 +208,26 @@ describe('pressing Start a plan', () => {
     });
 });
 
+describe('changing who can see it', () => {
+    it.each([
+        ['private', ['start|find|private', '?day&private', '?private']],
+        ['public', ['start|find|public', '?day', '']]
+    ])('to %s shows that picked in the same reply, and carries it on every button', async (choice, [find, ...queries]) => {
+        const changed = await send(choose(choice));
+        const edits = [...changed.update.mock.calls, ...changed.editReply.mock.calls];
+
+        expect(edits).toHaveLength(1);
+        expect(changed.reply).not.toHaveBeenCalled();
+        expect(changed.followUp).not.toHaveBeenCalled();
+        const [payload] = edits[0];
+        expect(pickedIn(payload)).toEqual([choice]);
+        expect(buttonsIn(payload).map((b) => b.custom_id ?? b.url)).toEqual([find, ...queries.map((q) => `${createUrl('g1')}${q}`)]);
+    });
+});
+
 describe('the form', () => {
-    const open = async () => {
-        const pressed = await send(button('start|find'));
+    const open = async (id = 'start|find|public') => {
+        const pressed = await send(button(id));
         return { pressed, modal: asSent(only(pressed.showModal)) };
     };
     const field = (modal, id) => every(modal, (v) => v.custom_id === id)[0];
@@ -203,9 +237,18 @@ describe('the form', () => {
         for (const other of ['reply', 'update', 'deferUpdate']) expect(pressed[other]).not.toHaveBeenCalled();
     });
 
-    it('is one Discord accepts and comes back as startform', async () => {
+    it.each([
+        ['start|find|public', 'startform|public', 'Who should I notify?'],
+        ['start|find|private', 'startform|private', "Who's coming?"],
+        ['start|find', 'startform|private', "Who's coming?"]
+    ])('opened from %s comes back as %s and asks %s', async (pressed, id, question) => {
+        const { modal } = await open(pressed);
+        expect(modal.custom_id).toBe(id);
+        expect(every(modal, (v) => v.component?.custom_id === 'who')[0].label).toBe(question);
+    });
+
+    it('is one Discord accepts', async () => {
         const { modal } = await open();
-        expect(modal.custom_id).toBe('startform');
         expect(modal.components.length).toBeLessThanOrEqual(5);
         expect(modal.title.length).toBeLessThanOrEqual(45);
         const labels = every(modal, (v) => typeof v.label === 'string').map((v) => v.label);
@@ -219,8 +262,8 @@ describe('the form', () => {
         expect(field(modal, 'about')).toMatchObject({ required: false, max_length: 280 });
     });
 
-    it('starts with whoever pressed picked, and takes 1 to 25 people', async () => {
-        const who = field((await open()).modal, 'who');
+    it.each(['public', 'private'])('starts with whoever pressed picked, and takes 1 to 25 people, when %s', async (choice) => {
+        const who = field((await open(`start|find|${choice}`)).modal, 'who');
         expect(who.default_values).toEqual([{ id: 'bo', type: 'user' }]);
         expect(who.min_values ?? 1).toBe(1);
         expect(who.max_values).toBe(25);
@@ -257,6 +300,15 @@ describe('sending the form', () => {
         expect(body()).toMatchObject({ name: 'Cinema', description: 'The late one', participantIds: ['bo', 'sam', 'jo'] });
     });
 
+    it.each([
+        ['startform|public', true],
+        ['startform|private', false],
+        ['startform', false]
+    ])('from %s starts a plan everyone can see: %s', async (id, isPublic) => {
+        await send(submission({ id }));
+        expect(body().isPublic).toBe(isPublic);
+    });
+
     it('does not put someone back on the list who took themself off it', async () => {
         await send(submission({ who: ['sam'] }));
         expect(body().participantIds).toEqual(['sam']);
@@ -288,8 +340,18 @@ describe('sending the form', () => {
     it('swaps the question for a link to change the plan', async () => {
         const payload = only((await send(submission())).editReply);
         expect(linksIn(payload)).toContain(`${planUrl('abcdef')}/edit`);
-        expect(idsIn(payload)).toEqual([]);
+        expect(controlsIn(payload).filter((c) => c.custom_id)).toEqual([]);
         expect(payload.content).not.toMatch(/\b0\b/);
+    });
+
+    it.each([
+        ['says to pick a day on a public plan with nobody else picked', 'startform|public', ['bo'], true],
+        ['leaves that out once someone else is picked too', 'startform|public', ['bo', 'sam'], false],
+        ['leaves that out when the one person picked is someone else', 'startform|public', ['sam'], false],
+        ['leaves that out on a private plan', 'startform|private', ['bo'], false]
+    ])('%s', async (_, id, who, says) => {
+        const { content } = only((await send(submission({ id, who }))).editReply);
+        expect(content.includes("Pick a day whenever you're ready.")).toBe(says);
     });
 
     it('says how many of the people picked were left out', async () => {
@@ -297,11 +359,16 @@ describe('sending the form', () => {
         expect(only((await send(submission())).editReply).content).toMatch(/\b13\b/);
     });
 
-    it('shows why a plan was turned down and lets them try again', async () => {
+    it.each([
+        ['startform|public', 'public'],
+        ['startform|private', 'private'],
+        ['startform', 'private']
+    ])('shows why a plan from %s was turned down and lets them try again with %s still picked', async (id, choice) => {
         startPlan.mockResolvedValue({ status: 429, error: 'Too many plans today.' });
-        const payload = only((await send(submission())).editReply);
+        const payload = only((await send(submission({ id }))).editReply);
         expect(payload.content).toContain('Too many plans today.');
-        expect(idsIn(payload)).toEqual(['start|find']);
+        expect(pickedIn(payload)).toEqual([choice]);
+        expect(idsIn(payload)).toEqual([`start|find|${choice}`]);
         expect(linksIn(payload).filter((url) => url.endsWith('/edit'))).toEqual([]);
     });
 

@@ -103,7 +103,39 @@ describe('the time of day it looks for', () => {
     });
 });
 
+describe('who can see it', () => {
+    it('is everyone until told otherwise, and goes with a window and with a date', () => {
+        for (const draft of [asking(28), dated(asking(28))]) {
+            expect(draft.body()).toMatchObject({ isPublic: true });
+            draft.isPublic = false;
+            expect(draft.body()).toMatchObject({ isPublic: false });
+        }
+    });
+
+    it('counts as a change to the draft', () => {
+        const draft = asking(28);
+        const before = draft.key();
+        draft.isPublic = false;
+        expect(draft.key()).not.toEqual(before);
+    });
+
+    it.each([true, false])('comes from the plan being copied: %s', (isPublic) => {
+        const draft = new PlanDraft();
+        draft.isPublic = !isPublic;
+        const template = { name: 'Bowling', description: '', participantIds: [], hostIds: [], allowedWeekdays: null, repeatWeeks: null, timeOfDay: 'any', isPublic };
+        draft.copy(template as unknown as Parameters<PlanDraft['copy']>[0], []);
+        expect(draft.isPublic).toBe(isPublic);
+    });
+});
+
 describe('whether a plan uses more than the short form shows', () => {
+    it('does not when a private plan is opened to edit, where that cannot change', () => {
+        const draft = asking(28);
+        const plan = { name: 'Bowling', description: '', start: draft.start, end: draft.end, status: 'collecting', allowedWeekdays: null, timeOfDay: 'any', isPublic: false };
+        draft.open({ plan, participants: [], hostIds: [] } as unknown as Parameters<PlanDraft['open']>[0]);
+        expect(draft.usesMore).toBe(false);
+    });
+
     it('does not for a name, people, a date and a time', () => {
         expect(asking(28).usesMore).toBe(false);
         const draft = dated(asking(28));
@@ -116,6 +148,7 @@ describe('whether a plan uses more than the short form shows', () => {
         ['a co-host', (d) => (d.hostIds = ['ann'])],
         ['only some weekdays', (d) => (d.dayOn = [true, false, true, true, true, true, true])],
         ['a repeat', (d) => (d.repeatWeeks = 2)],
+        ['being private', (d) => (d.isPublic = false)],
         ['a window of its own', (d) => (d.end = '2027-01-18')]
     ])('does for %s', (_what, change) => {
         const draft = asking(28);

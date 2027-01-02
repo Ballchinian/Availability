@@ -66,6 +66,7 @@ async function makeNext(plan, nextId, { cfg, hosts, shape }) {
             dateRange: shape.dateRange,
             participantIds: plan.participants.map((p) => p.userId),
             allowedWeekdays: plan.allowedWeekdays || null,
+            isPublic: Boolean(plan.isPublic),
             timeZone: safeZone(cfg.timeZone),
             repeatWeeks: plan.repeatWeeks,
             repeatBy: plan.repeatBy || null,

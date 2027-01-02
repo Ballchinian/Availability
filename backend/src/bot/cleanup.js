@@ -106,6 +106,7 @@ async function dropLeavers(plan, ids, guild) {
 }
 
 async function inviteJoiners(plan, ids, guild) {
+    if (plan.isPublic) return;
     const known = new Set([...plan.participants.map((p) => p.userId), ...hostIdsOf(plan)]);
     const joiners = await realMembers(guild, ids.filter((id) => !known.has(id)));
     if (!joiners.length) return;

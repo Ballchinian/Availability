@@ -1,11 +1,11 @@
 import { guildContext } from '../../context.js';
-import { planRole, canTakeOn } from '../../roles.js';
+import { planRole, canJoin, canTakeOn } from '../../roles.js';
 import { forGuest, historyForGuest, nameless, unansweredCounts } from '../../guestview.js';
 import { announceAfter } from '../../announce.js';
 import { addPlanEvent, addHost } from '../../../db/plans/index.js';
 import { getAvailabilityForUsersInRange, getLastUpdated } from '../../../db/availability.js';
 import { getPlanningPrefs } from '../../../db/users.js';
-import { addHostToThread } from '../../../bot/plans/index.js';
+import { addToPlanThread } from '../../../bot/plans/index.js';
 import { planView, personView } from '../../planview.js';
 import { shiftDate } from '../../../lib/dates.js';
 import { safeZone } from '../../../lib/zones.js';
@@ -51,14 +51,15 @@ export function overviewRoutes(router) {
 
         const { hostIds, hosts } = await hostsHere(plan, ctx.guild);
         const takeOn = canTakeOn(plan, req.user.id, ctx, hosts);
+        const open = canJoin(plan, req.user.id, ctx);
 
-        if (!role) {
+        if (!role && !open) {
             if (!takeOn) return res.status(403).json({ error: 'You are not on this plan.' });
             return res.json({ plan: { planId: plan.planId, name: plan.name, guildName: ctx.cfg.guildName }, role: null, canTakeOn: true, hosts });
         }
 
         const host = role === 'host';
-        const seesDays = host || plan.guestsSeeDays === true;
+        const seesDays = host || (!open && plan.guestsSeeDays === true);
 
         const zone = safeZone(ctx.cfg.timeZone);
         const joinedIds = plan.participants.filter((p) => inOf(p) === true).map((p) => p.userId);
@@ -78,7 +79,8 @@ export function overviewRoutes(router) {
 
         res.json({
             plan: planView(plan, ctx.cfg.guildName, zone),
-            role,
+            role: role || 'guest',
+            canJoin: open,
             hosts,
             ...(host ? { hostIds } : {}),
             canTakeOn: takeOn,
@@ -101,6 +103,7 @@ export function overviewRoutes(router) {
             description: plan.description || '',
             allowedWeekdays: plan.allowedWeekdays || null,
             timeOfDay: plan.timeOfDay || 'any',
+            isPublic: Boolean(plan.isPublic),
             participantIds: plan.participants.map((p) => p.userId),
             hostIds: await realMembers(ctx.guild, hostIdsOf(plan))
         });
@@ -132,7 +135,7 @@ export function overviewRoutes(router) {
 
         await addHost(plan.planId, req.user.id, listed.filter((id) => !here.includes(id)), { id: req.user.id, name: ctx.member.displayName });
         await addPlanEvent(plan.planId, { type: 'tookon', by: req.user.id, byName: ctx.member.displayName });
-        announceAfter(plan.planId, 'take on', (current) => addHostToThread(current, req.user.id));
+        announceAfter(plan.planId, 'take on', (current) => addToPlanThread(current, req.user.id));
 
         res.json({ ok: true });
     });

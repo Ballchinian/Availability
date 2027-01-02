@@ -195,6 +195,14 @@ describe('who runs the next one', () => {
     });
 });
 
+describe('who can see the next one', () => {
+    it.each([[true, true], [false, false], [undefined, false]])('follows a plan with isPublic %s', async (isPublic, next) => {
+        fake.plans.get('first').isPublic = isPublic;
+        await sweepRepeats();
+        expect(Boolean(repeats()[0].isPublic)).toBe(next);
+    });
+});
+
 describe('a repeat run by an admin with no planner role', () => {
     it('carries on', async () => {
         server.members.set('ali', 'admin');

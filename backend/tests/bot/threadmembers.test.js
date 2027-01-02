@@ -129,6 +129,21 @@ describe('someone added to a plan thread', () => {
     });
 });
 
+describe('the thread of a public plan', () => {
+    beforeEach(() => (store.plan.isPublic = true));
+
+    it('puts nobody on the plan and sends nobody anything when someone joins or is added', async () => {
+        await join('cy');
+        expect(onPlan()).toEqual(['bo']);
+        expect(bot.announceAddition).not.toHaveBeenCalled();
+    });
+
+    it('still takes someone off the plan when they leave', async () => {
+        await leave('bo');
+        expect(onPlan()).toEqual([]);
+    });
+});
+
 describe('a thread with no live plan', () => {
     it.each([
         ['no plan', () => null],

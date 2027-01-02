@@ -107,17 +107,18 @@
             {#if host}<RemindPanel {planId} />{/if}
         </section>
     {/if}
-    {#if data.youAreIn}
-        <p class="ways"><a href="#/plan/{planId}">Fill in your own dates</a></p>
+    {#if data.youAreIn || data.canJoin}
+        <p class="ways"><a href="#/plan/{planId}">{data.canJoin ? 'Fill in your dates' : 'Fill in your own dates'}</a></p>
     {/if}
 {/if}
 
 {#if plan.chosenDate}
-    {#if data.you && !over}
+    {#if (data.you || data.canJoin) && !over}
         <YourAnswer
             {planId}
-            vote={data.you.vote}
-            invited={data.you.invited}
+            vote={data.you?.vote}
+            invited={data.you?.invited}
+            joining={data.canJoin}
             repeats={Boolean(plan.repeatWeeks)}
             onanswered={onrefresh}
             {onleft}

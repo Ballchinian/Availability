@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { session, plans, planner, guest, stranger, serverOf, asPlanner, asMember, plan, get, post, runQueued } from './server.js';
 import * as db from '../../../src/db/plans/index.js';
-import { addHostToThread } from '../../../src/bot/plans/index.js';
+import { addToPlanThread } from '../../../src/bot/plans/index.js';
 import { listMembers } from '../../../src/lib/members.js';
 
 describe('the member list for a plan', () => {
@@ -48,7 +48,7 @@ describe('taking a plan on', () => {
     it('puts them in the plan thread', async () => {
         await post('/ab12cd34ef/takeon');
         await runQueued();
-        expect(addHostToThread).toHaveBeenCalledWith(expect.objectContaining({ planId: 'ab12cd34ef' }), 'stranger');
+        expect(addToPlanThread).toHaveBeenCalledWith(expect.objectContaining({ planId: 'ab12cd34ef' }), 'stranger');
     });
 
     it('refuses a planner while someone who runs it is still in the server', async () => {

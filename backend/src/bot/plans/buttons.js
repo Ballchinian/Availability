@@ -6,11 +6,13 @@ import { getPlanningPrefs } from '../../db/users.js';
 import { realMembers } from '../../lib/members.js';
 import { formatDate } from '../../lib/dates.js';
 import { inOf } from '../../lib/coverage.js';
+import { PLAN_FULL } from '../../lib/limits.js';
 import { safeZone, planInstant, instantToWall, dayHasPassed } from '../../lib/zones.js';
 import { whenLine, roundOf, probeRow, effectiveVote, planCard } from './cards.js';
 import { cardFor, retireCard, memberName, syncPlanCards } from './send.js';
 import { refreshOpener } from './thread.js';
 import { announceJoin } from './announce.js';
+import { joinPlan } from './join.js';
 import { notifyHostsAllYes, notifyHostsVoteNo } from './hosts.js';
 
 export async function handleJoin(interaction) {
@@ -104,7 +106,7 @@ export async function handleVote(interaction) {
     const round = roundOf(interaction.customId);
     const plan = await getPlan(planId);
 
-    const stale = voteStale(plan, interaction.user.id);
+    const stale = voteStale(plan, interaction.user.id, { joining: interaction.inGuild() && choice === 'yes' });
     if (stale) return respondStale(interaction, stale);
     const moved = roundMoved(plan, round);
     if (await answeredOldCard(interaction, plan, moved)) return;
@@ -114,7 +116,9 @@ export async function handleVote(interaction) {
         return interaction.showModal(reasonModal(`votemodal|${planId}|r${round}`, "Can't make it", 'Why not? (optional)'));
     }
 
-    const wasYes = plan.participants.find((p) => p.userId === interaction.user.id)?.vote === 'yes';
+    const me = plan.participants.find((p) => p.userId === interaction.user.id);
+    const wasYes = me?.vote === 'yes';
+    if (!me && !(await joinPlan(plan, interaction.user.id, interaction.member?.displayName))) return respondStale(interaction, PLAN_FULL);
 
     const updated = await recordVote(planId, interaction.user.id, 'yes');
     const offer = !interaction.inGuild() && !wasYes ? await blockOffer(updated, interaction.user.id).catch(() => null) : null;
@@ -141,21 +145,23 @@ export async function handleVoteModal(interaction) {
     if (!wasNo) await notifyHostsVoteNo(updated, interaction.user.id, reason).catch(() => {});
 }
 
-function voteStale(plan, userId) {
+function voteStale(plan, userId, { joining = false } = {}) {
     if (!plan) return 'That plan is no longer around.';
     if (plan.status === 'cancelled') return `"${plan.name}" was cancelled.`;
     if (!plan.probeActive || !plan.chosenDate) return 'That confirmation is closed now. Check the thread for the latest.';
     if (dayHasPassed(plan)) return `"${plan.name}" was on ${formatDate(plan.chosenDate)}, so that day has been and gone.`;
     const me = plan.participants.find((p) => p.userId === userId);
+    if (!me && plan.isPublic) return joining ? null : `You're not on "${plan.name}".`;
     if (!me) return `You are not on "${plan.name}" anymore.`;
     if (me.invited === false) return `You are not on the invite list for this date. Check the thread for the latest.`;
     return null;
 }
 
 export function setDayReply(plan, userId) {
-    const stale = voteStale(plan, userId);
+    const stale = voteStale(plan, userId, { joining: true });
     if (stale) return { content: stale, components: [] };
-    const vote = effectiveVote(plan.participants.find((p) => p.userId === userId));
+    const me = plan.participants.find((p) => p.userId === userId);
+    const vote = me ? effectiveVote(me) : null;
     const line = vote === 'yes' ? "You're down as coming." : vote === 'no' ? "You're down as not coming." : 'Can you make it?';
     return { content: `**${plan.name}** is set for ${whenLine(plan)}.\n${line}`, components: [probeRow(plan)] };
 }

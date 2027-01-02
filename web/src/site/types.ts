@@ -57,6 +57,7 @@ export interface Plan {
 export interface PlanScreen {
     plan: Plan;
     role?: 'host' | 'guest';
+    canJoin?: boolean;
     confirmed: boolean;
     confirmedCount: number;
     totalParticipants: number;
@@ -127,6 +128,7 @@ export type PlanEvent =
 export interface CompareScreen {
     plan: ComparePlan;
     role?: 'host' | 'guest';
+    canJoin?: boolean;
     hosts?: string[];
     hostIds?: string[];
     canTakeOn?: boolean;
@@ -252,6 +254,7 @@ export interface PlanTemplate {
     description: string;
     allowedWeekdays: number[] | null;
     timeOfDay: TimeOfDay;
+    isPublic: boolean;
     participantIds: string[];
     hostIds?: string[];
 }

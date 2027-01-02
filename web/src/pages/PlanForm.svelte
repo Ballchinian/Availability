@@ -30,6 +30,7 @@
     let loadError = $state('');
 
     const draft = new PlanDraft();
+    const peopleLabel = $derived(!editing && draft.isPublic ? 'Who should I notify?' : "Who's coming?");
     const others = $derived(members.filter((m) => m.id !== auth.user?.id));
     let moreOpen = $state(false);
 
@@ -110,6 +111,7 @@
         }
         draft.ask(28);
         if (query.has('day')) draft.mode = 'announce';
+        draft.isPublic = !query.has('private');
         draft.guestIds = members.filter((m) => m.id === auth.user?.id).map((m) => m.id);
         if (likeId && guildInfo?.isPlanner) await prefillFrom(likeId);
         moreOpen = draft.usesMore;
@@ -209,7 +211,7 @@
         <input class="ui-field-control" id="planName" type="text" bind:value={draft.name} placeholder="Camping weekend" maxlength="90" {...invalidIf(fault === 'name', 'form-error')} />
     </div>
 
-    <MemberPicker label="Who's coming?" {members} bind:selectedIds={draft.guestIds} everyone {...invalidIf(fault === 'people', 'form-error')} />
+    <MemberPicker label={peopleLabel} {members} bind:selectedIds={draft.guestIds} everyone {...invalidIf(fault === 'people', 'form-error')} />
 
     <WhenField {draft} data={editData} {fault} errorId="form-error" />
 
@@ -218,6 +220,15 @@
             <label class="ui-field-label" for="planDescription">Anything they should know?</label>
             <textarea class="ui-field-control ui-text-area" id="planDescription" bind:value={draft.description} maxlength="280" rows="2"></textarea>
         </div>
+        {#if !editing}
+            <fieldset class="field ui-field">
+                <legend class="ui-field-label">Who can see it?</legend>
+                <div class="ui-choices" data-variant="outline">
+                    <label class="ui-choice"><input type="radio" name="who-sees" value={true} bind:group={draft.isPublic} />Everyone in the server</label>
+                    <label class="ui-choice"><input type="radio" name="who-sees" value={false} bind:group={draft.isPublic} />Only people I pick</label>
+                </div>
+            </fieldset>
+        {/if}
         {#if draft.mode === 'collect'}
             <fieldset class="field ui-field" {...invalidIf(fault === 'days', 'form-error')}>
                 <legend class="ui-field-label">Only these days</legend>

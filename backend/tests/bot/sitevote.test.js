@@ -79,6 +79,32 @@ describe("an I'm coming from the site", () => {
     });
 });
 
+describe('everyone coming on a public plan', () => {
+    const open = (...participants) => ({ ...plan({}), isPublic: true, participants: participants.map((p) => ({ invited: true, ...p })) });
+    const joined = (vote) => ({ userId: 'cy', vote, picked: false });
+
+    it.each([['has still to answer', null], ['said no', 'no']])('does not wait on someone who joined by themselves and %s', async (_, vote) => {
+        await announceVote(open({ userId: 'bo', vote: 'yes' }, joined(vote)), 'bo', null);
+        expect(dms.map((d) => d.userId).sort()).toEqual(['ali', 'sam']);
+        expect(dms[0].content).toMatch(/^\*\*EVERYONE IS COMING\*\*/);
+    });
+
+    it.each([
+        ['while someone picked has still to answer', [{ userId: 'bo', vote: null }]],
+        ['when only someone who runs it was picked', [{ userId: 'ali', vote: 'yes' }]],
+        ['when nobody was picked', []]
+    ])('is not said for a yes from someone who joined by themselves %s', async (_, picked) => {
+        await announceVote(open(...picked, joined('yes')), 'cy', null);
+        expect(dms).toEqual([]);
+        expect(db.markProbeAllYes).not.toHaveBeenCalled();
+    });
+
+    it('is not said again when someone joins after it was', async () => {
+        await announceVote({ ...open({ userId: 'bo', vote: 'yes' }, joined('yes')), probeAllYesNotifiedAt: new Date() }, 'cy', null);
+        expect(dms).toEqual([]);
+    });
+});
+
 it('has nothing to say about someone who is no longer on the plan', async () => {
     expect(await announceVote(plan({ vote: 'no' }), 'gone', null)).toEqual({ told: [], missed: [] });
     expect(dms).toEqual([]);

@@ -3,11 +3,12 @@ import { getPlan, getPlanByThread, getOpenPlansForUser, getCollectingPlansForUse
 import { getGuildConfig } from '../db/guilds.js';
 import { getAvailabilityInRange, replaceAvailabilityInRange } from '../db/availability.js';
 import { addAnswered, getPlanningPrefs } from '../db/users.js';
-import { answersMoved, setDayReply, cardFor, datesButton, answersButton } from './plans/index.js';
+import { answersMoved, joinPlan, setDayReply, cardFor, datesButton, answersButton } from './plans/index.js';
 import { replyAlone } from './private.js';
 import { planUrl } from './util.js';
 import { allowedDaysInRange, formatDay, formatDate, shiftDate, weekdayOf } from '../lib/dates.js';
 import { answersOn, coverageOf, daysToFill, savedText } from '../lib/coverage.js';
+import { PLAN_FULL } from '../lib/limits.js';
 import { todayIn } from '../lib/zones.js';
 
 //Discord takes at most 25 options in a select
@@ -88,7 +89,8 @@ async function usablePlan(interaction, planId) {
     if (!plan) return { error: 'That plan is no longer around.' };
     const me = plan.participants.find((p) => p.userId === interaction.user.id);
     if (plan.status === 'cancelled') return { plan, me, error: 'That plan was called off, so there is nothing to fill in.' };
-    if (!me) return { error: 'You are not on the guest list for that plan.' };
+    const canJoin = plan.isPublic && interaction.inGuild();
+    if (!me && !canJoin) return { error: 'You are not on the guest list for that plan.' };
     if (plan.chosenDate) return { plan, me, error: `"${plan.name}" is set for ${formatDate(plan.chosenDate)} now, so there are no dates to fill in.` };
     if (!dayPages(plan).length) return { plan, me, error: 'That plan has no days left to ask about.' };
     return { plan, me };
@@ -156,6 +158,10 @@ const answerPage = (userId, plan, page) =>
 
 async function finish(interaction, plan, page) {
     const userId = interaction.user.id;
+    const onPlan = plan.participants.some((p) => p.userId === userId);
+    if (!onPlan && !(await joinPlan(plan, userId, interaction.member?.displayName))) {
+        return interaction.update({ content: PLAN_FULL, components: [] });
+    }
     await answerPage(userId, plan, page);
     const updated = await confirmParticipant(plan.planId, userId);
     const me = updated.participants.find((p) => p.userId === userId);

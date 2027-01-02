@@ -159,6 +159,14 @@ describe('what a plan remembers', () => {
         expect(store.writes[0].doc.timeOfDay).toBe('evening');
     });
 
+    it('keeps whether everyone can see it, and nobody it was made with as having joined by themselves', async () => {
+        const fields = { guildId: 'g1', name: 'Board games', participantIds: ['bo'], dateRange: { start: SAT, end: SUN } };
+        await createPlan({ ...fields, isPublic: true });
+        await createPlan({ ...fields, isPublic: false });
+        expect(store.writes.map((w) => w.doc.isPublic)).toEqual([true, false]);
+        expect(store.writes[0].doc.participants[0].picked).not.toBe(false);
+    });
+
     it.each([['most people have', markMostInNotified], ['everyone has', markAllInNotified]])('does not tell whoever runs it that most have answered after saying %s', async (_, mark) => {
         await mark('p1');
         expect(store.writes[0].filter).toEqual({ planId: 'p1' });

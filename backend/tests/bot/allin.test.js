@@ -89,6 +89,44 @@ describe('telling whoever runs a plan that everyone is in', () => {
     });
 });
 
+describe('people who joined a public plan by themselves', () => {
+    const open = (participants, over = {}) => plan(participants, { isPublic: true, ...over });
+    const joined = (...ids) => ids.map((userId) => ({ userId, in: true, picked: false }));
+
+    beforeEach(() => {
+        prefs.rows = Object.fromEntries(['ali', 'bo', 'cy', 'ed', 'flo', 'gus'].map((id) => [id, answers]));
+    });
+
+    it('do not hold back everyone being in when they have days to fill', async () => {
+        prefs.rows.ed = { ...answers, coveredUntil: ahead(3) };
+        await notifyHostsAnswered(open([{ userId: 'bo', in: true }, ...joined('ed')]));
+        expect(dms.map((d) => d.content)).toEqual(['**EVERYONE IS IN**\n\nEveryone has answered "Board games" in The server, so you can pick a day now.']);
+    });
+
+    it('do not make half of the people picked into most people', async () => {
+        await notifyHostsAnswered(open([{ userId: 'bo', in: true }, { userId: 'di', in: null }, ...joined('ed', 'flo', 'gus')]));
+        expect(dms).toEqual([]);
+        expect(db.markMostInNotified).not.toHaveBeenCalled();
+    });
+
+    it('are in neither number when most people have answered', async () => {
+        prefs.rows.gus = { ...answers, coveredUntil: ahead(3) };
+        await notifyHostsAnswered(open([{ userId: 'bo', in: true }, { userId: 'cy', in: true }, { userId: 'di', in: null }, ...joined('ed', 'flo', 'gus')]));
+        expect(dms).toHaveLength(1);
+        expect(dms[0].content).toContain('2 of 3 people have answered');
+    });
+
+    it.each([
+        ['picked themself', [{ userId: 'ali', in: true }]],
+        ['is not on it', []]
+    ])('are never reported when nobody but whoever runs it was picked, and they %s', async (_, hosts) => {
+        await notifyHostsAnswered(open([...hosts, ...joined('ed', 'flo')]));
+        expect(dms).toEqual([]);
+        expect(db.markAllInNotified).not.toHaveBeenCalled();
+        expect(db.markMostInNotified).not.toHaveBeenCalled();
+    });
+});
+
 describe('telling whoever runs a plan that most people have answered', () => {
     const yes = (...ids) => ids.map((userId) => ({ userId, in: true }));
     const quiet = (...ids) => ids.map((userId) => ({ userId, in: null }));

@@ -1,6 +1,7 @@
 import { registerCommands } from './commands.js';
 import { handleInteraction } from './interactions.js';
 import { onThreadDelete, onChannelDelete, onGuildDelete, onGuildMemberRemove, onGuildMemberAdd, onThreadMembersUpdate } from './cleanup.js';
+import { onThreadCreate } from './intro.js';
 import { findAnnounceChannel, welcomeText, warmGuildMembers } from './util.js';
 import { inviteUrl } from './permissions.js';
 
@@ -30,6 +31,7 @@ export function attachEvents(client) {
     client.once('clientReady', onReady);
     client.on('guildCreate', onGuildCreate);
 
+    client.on('threadCreate', onThreadCreate);
     client.on('threadDelete', (thread) => onThreadDelete(thread).catch((err) => console.error('[cleanup] threadDelete:', err.message)));
     client.on('channelDelete', (channel) => onChannelDelete(channel).catch((err) => console.error('[cleanup] channelDelete:', err.message)));
     client.on('guildDelete', (guild) => onGuildDelete(guild).catch((err) => console.error('[cleanup] guildDelete:', err.message)));

@@ -77,7 +77,7 @@ vi.mock('../../src/db/availability.js', async (real) => ({
     getLastUpdated: vi.fn(async () => ({}))
 }));
 
-const { announcePlan, announceSetPlan, announceOutcome, announceCancel, planCard, mentionPosts, addHostToThread } = await import('../../src/bot/plans/index.js');
+const { announcePlan, announceSetPlan, announceOutcome, announceCancel, planCard, mentionPosts, addToPlanThread } = await import('../../src/bot/plans/index.js');
 const { getPlanningPrefs } = await import('../../src/db/users.js');
 const { todayIn } = await import('../../src/lib/zones.js');
 const { shiftDate } = await import('../../src/lib/dates.js');
@@ -242,13 +242,13 @@ describe('opening a plan thread', () => {
     });
 
     it('adds someone who takes the plan on later, and nothing else happens', async () => {
-        await addHostToThread({ ...setDay(), threadId: 't1' }, 'sam');
+        await addToPlanThread({ ...setDay(), threadId: 't1' }, 'sam');
         expect(timeline).toEqual(['add sam']);
         expect(dms).toEqual([]);
     });
 
     it('leaves a plan with no thread alone', async () => {
-        await addHostToThread(setDay(), 'sam');
+        await addToPlanThread(setDay(), 'sam');
         expect(timeline).toEqual([]);
     });
 

@@ -48,8 +48,14 @@ function planDatesPassed(plan) {
     return datesPassed({ ...plan.dateRange, allowedWeekdays: plan.allowedWeekdays }, todayIn(plan.timeZone));
 }
 
+export function pickedOn(plan) {
+    const picked = plan.participants.filter((p) => p.picked !== false);
+    const onlyHosts = plan.isPublic && picked.every((p) => hostIdsOf(plan).includes(p.userId));
+    return onlyHosts ? [] : picked;
+}
+
 export function answeredSoFar(plan, prefs) {
-    const on = plan.participants.filter((p) => inOf(p) !== false);
+    const on = pickedOn(plan).filter((p) => inOf(p) !== false);
     const done = on.filter((p) => standing(p, coverageOf(answersOn(plan, prefs[p.userId], p))) === 'done');
     return { answered: planDatesPassed(plan) ? 0 : done.length, total: on.length };
 }

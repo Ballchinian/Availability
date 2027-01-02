@@ -5,15 +5,14 @@ import { chooseZone, setupChanges, rerunNotice } from '../../src/bot/setup.js';
 
 const BODY = { content: 'the new intro', allowedMentions: { parse: [] } };
 
-function fakeMessage(id, log, { pinned = false, editable = true } = {}) {
+function fakeMessage(id, log, { editable = true } = {}) {
     return {
         id,
-        pinned,
         content: 'the old intro',
         edit: async (body) => {
             if (!editable) throw new Error('cannot edit that');
             log.push(`edit:${id}`);
-            return { id, pinned, content: body.content };
+            return { id, content: body.content };
         }
     };
 }
@@ -29,7 +28,7 @@ function fakeChannel(id, log, message = null) {
         },
         send: async (body) => {
             log.push(`send:${id}`);
-            return { id: `${id}-new`, pinned: false, content: body.content };
+            return { id: `${id}-new`, content: body.content };
         },
         delete: async () => log.push(`delete:${id}`)
     };
@@ -56,7 +55,7 @@ function fakeGuild(present, log) {
 describe('placeIntro', () => {
     it('keeps the channel a rerun already has and edits the intro where it sits', async () => {
         const log = [];
-        const intro = fakeMessage('m1', log, { pinned: true });
+        const intro = fakeMessage('m1', log);
         const guild = fakeGuild({ c1: fakeChannel('c1', log, intro) }, log);
 
         const out = await placeIntro(guild, { infoChannelId: 'c1', introMessageId: 'm1' }, BODY);
@@ -65,7 +64,6 @@ describe('placeIntro', () => {
         expect(out.madeChannel).toBe(false);
         expect(out.channel.id).toBe('c1');
         expect(out.intro.content).toBe('the new intro');
-        expect(out.intro.pinned).toBe(true);
     });
 
     it('makes one on a server that has never been set up', async () => {

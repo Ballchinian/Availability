@@ -65,7 +65,7 @@
         let still = false;
         try {
             await fetchPlan();
-            still = data !== null;
+            still = data !== null && !data.canJoin;
         } catch {
             //No longer on the plan
         }

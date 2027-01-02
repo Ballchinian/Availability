@@ -1,7 +1,7 @@
 import { markAllInNotified, markMostInNotified, markProbeAllYes } from '../../db/plans/index.js';
 import { getGuildConfig } from '../../db/guilds.js';
 import { getPlanningPrefs } from '../../db/users.js';
-import { answeredSoFar } from '../../lib/coverage.js';
+import { answeredSoFar, pickedOn } from '../../lib/coverage.js';
 import { hostIdsOf } from '../../lib/hosts.js';
 import { pickedText } from '../edits.js';
 import { overviewRow, banner, whenLine, onIt, invitedOnly, effectiveVote } from './cards.js';
@@ -28,7 +28,7 @@ export async function notifyHostsAnswered(plan) {
 
 export async function notifyHostsAllYes(plan) {
     if (!plan || !plan.probeActive) return;
-    const invited = invitedOnly(plan);
+    const invited = invitedOnly({ ...plan, participants: pickedOn(plan) });
     if (!invited.length || !invited.every((p) => effectiveVote(p) === 'yes')) return;
     if (plan.probeAllYesNotifiedAt) return;
 

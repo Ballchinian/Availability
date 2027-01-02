@@ -1,5 +1,6 @@
 import { beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import express from 'express';
+import { PermissionFlagsBits, PermissionsBitField } from 'discord.js';
 import plansRouter from '../../../src/api/routes/plans/index.js';
 import { announceAfter } from '../../../src/api/announce.js';
 
@@ -90,7 +91,8 @@ vi.mock('../../../src/bot/plans/index.js', () =>
         'askAgain',
         'announceJoin',
         'announceVote',
-        'addHostToThread',
+        'addToPlanThread',
+        'joinPlan',
         'announceEdit'
     )
 );
@@ -119,6 +121,15 @@ export const asPlanner = {
 };
 export const asMember = { ...asPlanner, isPlanner: false };
 export const notPlanner = { error: 403, message: 'You need the planner role to do that.' };
+
+//Plans are made under channel now, and were made under channel before until /setup moved
+export const visitorOf = ({ id, displayName }, sees, over = {}) => {
+    const member = { id, displayName };
+    const permissionsFor = (channel) => (asked) =>
+        new PermissionsBitField(asked?.id === id && sees.includes(channel) ? PermissionFlagsBits.ViewChannel : PermissionFlagsBits.SendMessages);
+    const cache = new Map(['now', 'before'].map((channel) => [channel, { id: channel, permissionsFor: permissionsFor(channel) }]));
+    return { ...asMember, member, cfg: { ...asMember.cfg, plansChannelId: 'now' }, guild: { ...asMember.guild, channels: { cache } }, ...over };
+};
 
 export const plan = (over = {}) => ({
     planId: 'ab12cd34ef',

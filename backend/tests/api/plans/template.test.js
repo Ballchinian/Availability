@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { session, plans, guest, stranger, notPlanner, plan, get } from './server.js';
+import { session, plans, guest, stranger, notPlanner, visitorOf, plan, get } from './server.js';
 
 describe('a plan as a template', () => {
     it('leaves out anyone who ran it and has left the server', async () => {
@@ -29,6 +29,22 @@ describe('a plan as a template', () => {
         session.user = stranger;
         const res = await get('/ab12cd34ef/template');
         expect(res.status).toBe(403);
+    });
+
+    it('goes to a planner who can see a public plan without being on it, and says it is public', async () => {
+        session.user = stranger;
+        plans.set('ab12cd34ef', plan({ isPublic: true }));
+        session.ctx = visitorOf(stranger, ['now'], { isPlanner: true });
+        const res = await get('/ab12cd34ef/template');
+        expect(res.status).toBe(200);
+        expect((await res.json()).isPublic).toBe(true);
+
+        session.ctx = visitorOf(stranger, [], { isPlanner: true });
+        expect((await get('/ab12cd34ef/template')).status).toBe(403);
+    });
+
+    it('says a plan from before plans could be public is not', async () => {
+        expect((await (await get('/ab12cd34ef/template')).json()).isPublic).toBe(false);
     });
 
     it('goes to a planner on the guest list', async () => {
