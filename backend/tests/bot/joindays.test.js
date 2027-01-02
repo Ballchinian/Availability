@@ -102,6 +102,13 @@ describe('someone not on a public plan pressing Tick my days in its thread', () 
         expect(store.plan.participants).toEqual([picked, { userId: ME, in: true, picked: false }]);
     });
 
+    it("goes on a private one too when it began as seeing who's interested", async () => {
+        Object.assign(store.plan, { isPublic: false, fromInterest: true });
+        const ui = await newMessage().open();
+        await ui.press('Done');
+        expect(store.plan.participants).toEqual([picked, { userId: ME, in: true, picked: false }]);
+    });
+
     it('is told it is full, and is not added, when there is no room', async () => {
         const ui = await newMessage().open();
         store.full = true;

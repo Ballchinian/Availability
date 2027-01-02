@@ -1,6 +1,7 @@
 import type { CompareScreen, PlanTemplate } from '../site/types.js';
 import { isoFromNow } from '../calendar/calendar.js';
 import { PLAN_SPANS } from '../site/format.js';
+import { inOf } from '../../../shared/coverage.js';
 import type { TimeOfDay } from '../../../shared/dates.js';
 import { chosenDays } from './WeekdayPicker.svelte';
 
@@ -10,7 +11,7 @@ export interface Fault {
 }
 
 export class PlanDraft {
-    mode = $state<'collect' | 'announce'>('collect');
+    mode = $state<'collect' | 'announce' | 'interest'>('collect');
     name = $state('');
     description = $state('');
     start = $state('');
@@ -29,14 +30,15 @@ export class PlanDraft {
         return chosenDays(this.dayOn);
     }
 
-    get when(): number | 'day' | null {
+    get when(): number | 'day' | 'interest' | null {
         if (this.mode === 'announce') return 'day';
+        if (this.mode === 'interest') return 'interest';
         if (this.start !== isoFromNow(1, 'day')) return null;
         return PLAN_SPANS.find(({ days }) => this.end === isoFromNow(days, 'day'))?.days ?? null;
     }
 
     get usesMore() {
-        return Boolean(this.description || !this.isPublic || this.hostIds.length || this.repeatWeeks || this.weekdays.length < 7 || this.when === null);
+        return Boolean(this.description || this.hostIds.length || this.repeatWeeks || this.weekdays.length < 7 || this.when === null);
     }
 
     ask(days: number) {
@@ -56,7 +58,7 @@ export class PlanDraft {
         if (!this.name.trim()) return { field: 'name', msg: 'Say what you are planning.' };
         if (this.mode === 'announce') {
             if (!this.date) return { field: 'date', msg: 'Pick the date the plan is on.' };
-        } else {
+        } else if (this.mode === 'collect') {
             if (!this.start || !this.end) return { field: this.start ? 'end' : 'start', msg: 'Pick a start and end date.' };
             if (this.end < this.start) return { field: 'end', msg: 'The end date is before the start.' };
             if (this.weekdays.length === 0) return { field: 'days', msg: 'Pick at least one day people can mark.' };
@@ -75,6 +77,7 @@ export class PlanDraft {
             repeatWeeks: this.mode === 'announce' || this.wasRepeating ? this.repeatWeeks : null
         };
         if (this.mode === 'announce') return { ...common, announce: true, date: this.date, time: this.time || null };
+        if (this.mode === 'interest') return { ...common, interest: true };
         return {
             ...common,
             start: this.start,
@@ -109,6 +112,13 @@ export class PlanDraft {
         this.hostIds = (hostIds ?? []).filter((id) => id !== me);
         this.repeatWeeks = plan.repeatWeeks;
         this.wasRepeating = Boolean(plan.repeatWeeks);
+    }
+
+    //Nobody has been asked about dates yet, so the form starts as a new plan's does
+    openInterest(data: CompareScreen, me?: string) {
+        this.open(data, me);
+        this.ask(28);
+        this.guestIds = data.participants.filter((p) => inOf(p) === true).map((p) => p.userId);
     }
 
     #allow(weekdays: number[] | null) {

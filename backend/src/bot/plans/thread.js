@@ -15,7 +15,7 @@ export async function addToThread(thread, ids) {
     await fanOut(ids, (id) => thread.members.add(id).catch(() => {}));
 }
 
-function threadPeople(plan) {
+export function threadPeople(plan) {
     return [...new Set([...plan.participants.map((p) => p.userId), ...hostIdsOf(plan)])];
 }
 
@@ -102,7 +102,10 @@ export function refreshOpener(planId) {
     refreshing.add(planId);
     setTimeout(() => {
         refreshing.delete(planId);
-        announceAfter(planId, 'pinned post', (plan) => updateOpener(plan));
+        announceAfter(planId, 'pinned post', async (plan) => {
+            await updateOpener(plan);
+            if (plan.status === 'interest') await syncPlanCards(plan, null, { only: hostIdsOf(plan) });
+        });
     }, REFRESH_MS).unref();
 }
 

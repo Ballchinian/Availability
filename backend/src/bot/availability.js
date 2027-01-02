@@ -7,7 +7,7 @@ import { answersMoved, joinPlan, setDayReply, cardFor, datesButton, answersButto
 import { replyAlone } from './private.js';
 import { planUrl } from './util.js';
 import { allowedDaysInRange, formatDay, formatDate, shiftDate, weekdayOf } from '../lib/dates.js';
-import { answersOn, coverageOf, daysToFill, savedText } from '../lib/coverage.js';
+import { answersOn, coverageOf, daysToFill, joinsInThread, savedText } from '../lib/coverage.js';
 import { PLAN_FULL } from '../lib/limits.js';
 import { todayIn } from '../lib/zones.js';
 
@@ -89,7 +89,8 @@ async function usablePlan(interaction, planId) {
     if (!plan) return { error: 'That plan is no longer around.' };
     const me = plan.participants.find((p) => p.userId === interaction.user.id);
     if (plan.status === 'cancelled') return { plan, me, error: 'That plan was called off, so there is nothing to fill in.' };
-    const canJoin = plan.isPublic && interaction.inGuild();
+    if (plan.status === 'interest') return { plan, me, error: `"${plan.name}" has no dates to fill in yet.` };
+    const canJoin = joinsInThread(plan) && interaction.inGuild();
     if (!me && !canJoin) return { error: 'You are not on the guest list for that plan.' };
     if (plan.chosenDate) return { plan, me, error: `"${plan.name}" is set for ${formatDate(plan.chosenDate)} now, so there are no dates to fill in.` };
     if (!dayPages(plan).length) return { plan, me, error: 'That plan has no days left to ask about.' };

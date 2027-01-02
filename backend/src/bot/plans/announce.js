@@ -141,7 +141,7 @@ async function takeOff(plan, ids, { before, line, tell, thread }) {
     });
 }
 
-async function changeHosts(plan, thread, removed, picked) {
+export async function changeHosts(plan, thread, removed, picked) {
     const on = new Set(plan.participants.map((p) => p.userId));
     for (const id of removed) {
         if (thread && !on.has(id)) await thread.members.remove(id).catch(() => {});

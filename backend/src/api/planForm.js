@@ -4,7 +4,7 @@ import { MAX_PARTICIPANTS } from '../lib/limits.js';
 const SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function readPlanForm(body, { today, plan = null }) {
-    const { name, description, start, end, participantIds, hostIds, announce, date, time, allowedWeekdays, timeOfDay, repeatWeeks, isPublic } = body || {};
+    const { name, description, start, end, participantIds, hostIds, announce, date, time, allowedWeekdays, timeOfDay, repeatWeeks, isPublic, interest } = body || {};
     const bad = (error) => ({ error });
 
     const cleanName = String(name || '').trim();
@@ -25,6 +25,8 @@ export function readPlanForm(body, { today, plan = null }) {
     if (repeat === false) return bad('That is not a repeat I can do.');
 
     const form = { name: cleanName, description: cleanDescription, participantIds, hostIds: picked, repeatWeeks: repeat, isPublic: isPublic === true };
+
+    if (interest === true) return { form: { ...form, repeatWeeks: null, interest, set: false } };
 
     if (announce === true) {
         if (!SHAPE.test(date || '')) return bad('Pick the date the plan is on.');

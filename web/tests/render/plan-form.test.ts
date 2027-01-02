@@ -4,6 +4,8 @@ import { bare } from './markup.js';
 import MemberPicker from '../../src/plan-form/MemberPicker.svelte';
 import EditReview from '../../src/plan-form/EditReview.svelte';
 import WeekdayPicker from '../../src/plan-form/WeekdayPicker.svelte';
+import WhenField from '../../src/plan-form/WhenField.svelte';
+import { PlanDraft } from '../../src/plan-form/draft.svelte.js';
 import type { EditPreview, Member } from '../../src/site/types.js';
 
 describe('the member picker', () => {
@@ -98,6 +100,25 @@ describe('the review before an edit is saved', () => {
         const quiet = body.match(/aria-describedby="([^"]+)"[^>]*>\s*Save quietly/);
         expect(quiet).not.toBeNull();
         expect(body).toMatch(new RegExp(`id="${quiet![1]}">[^<]*Ann is still DMed, since the day they answered for has moved\\.`));
+    });
+});
+
+describe('when it is', () => {
+    const draw = (mode: PlanDraft['mode'], props = {}) => {
+        const draft = new PlanDraft();
+        draft.ask(28);
+        draft.mode = mode;
+        return render(WhenField, { props: { draft, data: null, fault: '', errorId: 'form-error', ...props } }).body;
+    };
+
+    it("offers just seeing who's interested only on a new plan", () => {
+        expect(draw('collect', { canAsk: true })).toContain("Just see who's interested");
+        expect(draw('collect')).not.toContain("Just see who's interested");
+    });
+
+    it("asks for no time of day when just seeing who's interested", () => {
+        expect(draw('collect', { canAsk: true })).toContain('What time of day?');
+        expect(draw('interest', { canAsk: true })).not.toContain('What time of day?');
     });
 });
 

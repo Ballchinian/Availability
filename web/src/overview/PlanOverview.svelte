@@ -7,6 +7,7 @@
     export function planState(plan: ComparePlan, today: string): string {
         const when = plan.chosenDate ? `${formatDate(plan.chosenDate)}${plan.chosenTime ? ` at ${formatTime(plan.chosenTime)}` : ''}` : '';
         if (plan.status === 'cancelled') return when ? `Called off. It was set for ${when}` : 'Called off';
+        if (!plan.start || !plan.end) return "Seeing who's interested";
         if (!when) return datesPassed(plan, today) ? 'The dates it asked about have passed' : `Finding a day, ${formatDate(plan.start)} to ${formatDate(plan.end)}`;
         return plan.chosenDate! < today ? `Was on ${when}` : `Set for ${when}`;
     }
@@ -34,6 +35,7 @@
     import AttendanceBoard from './AttendanceBoard.svelte';
     import CancelPanel from './CancelPanel.svelte';
     import Days from './Days.svelte';
+    import Interest from './Interest.svelte';
     import HistoryPanel from './HistoryPanel.svelte';
     import RemindPanel from './RemindPanel.svelte';
     import RepairPanel from './RepairPanel.svelte';
@@ -53,6 +55,7 @@
     const host = $derived((data.role ?? 'host') === 'host');
     const today = $derived(todayIn(plan.timeZone));
     const over = $derived(plan.status === 'cancelled' || Boolean(plan.chosenDate && plan.chosenDate < today));
+    const asking = $derived(plan.status === 'interest');
     const passed = $derived(plan.status === 'collecting' && datesPassed(plan, today));
     const finding = $derived(plan.status === 'collecting' && !passed);
 
@@ -97,6 +100,8 @@
     <p class="ways"><a href="#/plan/{planId}/edit">Ask about new dates</a></p>
 {/if}
 
+{#if asking}<Interest {planId} {data} {host} onanswered={onrefresh} />{/if}
+
 {#if finding}
     <Days {data} {host} onsaved={changed} />
 
@@ -140,7 +145,7 @@
         <p class="ui-quiet-text">This one has come round again. <a href="#/plan/{plan.repeatedInto}/overview">Open the one after it</a>.</p>
     {/if}
     <p class="ways">
-        {#if host && !over}<a href="#/plan/{planId}/edit">Edit plan</a>{/if}
+        {#if host && !over && !asking}<a href="#/plan/{planId}/edit">Edit plan</a>{/if}
         {#if data.isPlanner ?? true}<a href="#/g/{plan.guildId}?like={planId}">Plan another like this</a>{/if}
         {#if plan.threadUrl}<a href={plan.threadUrl} target="_blank" rel="noopener">Open the thread in Discord</a>{/if}
     </p>
@@ -152,7 +157,7 @@
             {#if plan.chosenDate && series.length}<RepeatDates first={plan.chosenDate} shapes={series} />{/if}
         </section>
     {/if}
-    {#if !plan.chosenDate}<Answers {data} {host} {over} onmoved={onrefresh} />{/if}
+    {#if plan.start && !plan.chosenDate}<Answers {data} {host} {over} onmoved={onrefresh} />{/if}
     <HistoryPanel history={data.history} />
 
     {#if host}

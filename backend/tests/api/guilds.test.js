@@ -147,6 +147,17 @@ describe('a repeat on a new plan', () => {
     });
 });
 
+describe("a plan that only asks who's interested", () => {
+    it('is made and announced with no dates', async () => {
+        const res = await start({ name: 'Camping', interest: true, isPublic: true, participantIds: ['bo'] });
+        expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({ planId: 'ab12cd34ef' });
+        expect(made()).toMatchObject({ interest: true, isPublic: true, participantIds: ['bo'] });
+        expect(db.setPlanChosen).not.toHaveBeenCalled();
+        expect(queued.announceAfter).toHaveBeenCalled();
+    });
+});
+
 describe('starting a plan without the planner role', () => {
     it('is refused', async () => {
         sessionUser = { id: 'sam' };

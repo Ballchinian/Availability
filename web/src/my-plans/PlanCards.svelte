@@ -26,6 +26,7 @@
     function planNote(p: UserPlan) {
         const where = p.guildName ? `${p.guildName} · ` : '';
         if (p.status === 'cancelled') return `${where}called off`;
+        if (p.status === 'interest') return `${where}seeing who's interested`;
         if (p.status === 'collecting') {
             if (over) return `${where}never got a day`;
             if (p.datesPassed) return `${where}the dates it asked about have passed`;

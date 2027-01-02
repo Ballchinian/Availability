@@ -3,6 +3,7 @@ import { overviewUrl } from '../util.js';
 import { formatDay, formatDate, formatTime, describeTimeOfDay } from '../../lib/dates.js';
 import { inOf, savedText } from '../../lib/coverage.js';
 import { safeZone, planInstant, discordStamp } from '../../lib/zones.js';
+import { interestCard } from './interestcards.js';
 
 //Discord caps a thread name at 100 characters
 export function threadName(plan) {
@@ -162,5 +163,6 @@ export function planCard(plan, p, { guildName = '', actorName = null, moved = nu
     if (plan.status === 'cancelled') return cancelledCard(plan, { where, actorName, title });
 
     const told = { where, who: actorName ?? p.cardActor ?? '', wasMoved: moved ?? Boolean(p.cardMoved), title, aside, ask };
+    if (plan.status === 'interest') return interestCard(plan, p, told);
     return plan.status === 'closed' && plan.chosenDate ? setDayCard(plan, p, told) : invitationCard(plan, p, told);
 }

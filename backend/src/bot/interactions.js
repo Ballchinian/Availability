@@ -2,6 +2,7 @@ import { MessageFlags } from 'discord.js';
 import { startSetup, handleSetupComponent } from './setup.js';
 import { handleTimeZone, handleZoneAutocomplete } from './timezone.js';
 import { handleFree, handleFreeComponent } from './availability.js';
+import { handleInterest, handleMakeForm } from './interest.js';
 import { handleStart, handleStartForm } from './start.js';
 import { handleOverview, handleCancel, handlePlanComponent, handleDrop, handleUndrop, handleJoin, handleJoinModal, handleVote, handleVoteModal, handleBlockDay, handleUnblockDay } from './plans/index.js';
 
@@ -15,6 +16,8 @@ const COMMANDS = new Map([
 
 const MODALS = new Map([
     ['startform', handleStartForm],
+    ['interestform', handleStartForm],
+    ['makeplan', handleMakeForm],
     ['votemodal', handleVoteModal],
     ['joinmodal', handleJoinModal],
     //Boxes opened before drop out became Not for me still send dropmodal
@@ -23,6 +26,7 @@ const MODALS = new Map([
 
 const COMPONENTS = new Map([
     ['start', handleStart],
+    ['interest', handleInterest],
     ['free', handleFreeComponent],
     ['setup', handleSetupComponent],
     ['cancel', handlePlanComponent],

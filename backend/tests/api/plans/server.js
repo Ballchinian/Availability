@@ -46,7 +46,8 @@ vi.mock('../../../src/db/plans/index.js', () => ({
         'addHost',
         'recordVote',
         'planEdit',
-        'applyPlanEdit'
+        'applyPlanEdit',
+        'setMade'
     )
 }));
 
@@ -93,7 +94,9 @@ vi.mock('../../../src/bot/plans/index.js', () =>
         'announceVote',
         'addToPlanThread',
         'joinPlan',
-        'announceEdit'
+        'markInterest',
+        'announceEdit',
+        'announceMade'
     )
 );
 

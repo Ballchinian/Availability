@@ -146,6 +146,27 @@ describe('a plan card', () => {
         });
     });
 
+    describe("only seeing who's interested", () => {
+        const interest = { planId: 'interest', status: 'interest', start: null, end: null } as unknown as Partial<UserPlan>;
+
+        it.each<[string, Partial<UserPlan>]>([
+            ['a guest who has not said', { standing: 'not-said' }],
+            ['a guest with no standing', { standing: null }],
+            ['whoever runs it', { role: 'host', standing: null }]
+        ])('says so, and asks nothing of %s', (_, where) => {
+            const body = draw(card({ ...interest, ...where }));
+            expect(body).toContain("seeing who's interested");
+            expect(button(body)).toEqual(['Overview', '#/plan/interest/overview']);
+            expect(body).not.toMatch(/null|Invalid Date|NaN/);
+        });
+
+        it.each([null, 'not-said'] as const)('comes after whatever is waiting on them, with a standing of %s', (standing) => {
+            const plans = [card({ ...interest, standing }), card({ planId: 'asks' }), card({ planId: 'answered', standing: 'done' })];
+            expect(sortPlans(plans)[0].planId).toBe('asks');
+            expect(sortPlans(plans)).toHaveLength(3);
+        });
+    });
+
     it('sorts whatever is waiting on them first, then the rest still finding a day, then the days set, soonest first', () => {
         const plans = [
             card({ planId: 'set-later', ...set, chosenDate: isoFromNow(9, 'day'), answer: 'yes' }),

@@ -67,7 +67,8 @@ export function notifyHostsVoteNo(plan, userId, reason) {
     }));
 }
 
-export function notifyHostsDropped(plan, userId, reason) {
+export async function notifyHostsDropped(plan, userId, reason) {
+    if (plan.status === 'interest') return { told: [], missed: [] };
     return tellHosts(plan, userId, (name, where) =>
         banner('SOMEONE DROPPED OUT') + `${name} dropped out of "${plan.name}"${where}.${reasonLine(reason)}`);
 }

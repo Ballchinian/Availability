@@ -9,7 +9,7 @@ export interface Member {
     avatarUrl: string;
 }
 
-export type PlanStatus = 'collecting' | 'closed' | 'cancelled';
+export type PlanStatus = 'interest' | 'collecting' | 'closed' | 'cancelled';
 
 export type Answer = 'yes' | 'no';
 
@@ -42,6 +42,7 @@ export interface Plan {
     planId: string;
     name: string;
     description: string;
+    //Both null while it has no dates, so nothing that reads them is drawn then
     start: string;
     end: string;
     status: PlanStatus;
@@ -103,7 +104,8 @@ interface EventBase {
 }
 
 export type PlanEvent =
-    | (EventBase & { type: 'created' })
+    | (EventBase & { type: 'created'; interest?: boolean })
+    | (EventBase & { type: 'made' })
     | (EventBase & { type: 'chosen'; date: string; time: string | null; probe: boolean })
     | (EventBase & { type: 'moved'; date: string; time: string | null; probe: boolean; from: string })
     //Nothing writes the next three any more, but older plans have them stored
@@ -135,7 +137,7 @@ export interface CompareScreen {
     isPlanner?: boolean;
     seesDays?: boolean;
     unansweredCounts?: Record<string, number>;
-    you?: { vote: Answer | null; invited: boolean } | null;
+    you?: { vote: Answer | null; invited: boolean; interested?: boolean } | null;
     participants: Participant[];
     youAreIn: boolean;
     confirmedCount: number;

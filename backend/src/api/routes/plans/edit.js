@@ -1,4 +1,5 @@
 import { announceAfter } from '../../announce.js';
+import { hostsAfter } from '../../hostsAfter.js';
 import { readPlanForm } from '../../planForm.js';
 import { getPlan, addPlanEvent, planEdit, applyPlanEdit } from '../../../db/plans/index.js';
 import { getPlanningPrefs } from '../../../db/users.js';
@@ -8,12 +9,10 @@ import { todayIn } from '../../../lib/zones.js';
 import { inOf, owedAcross } from '../../../lib/coverage.js';
 import { diffPlan, whoHears, kindOf } from '../../../../../shared/planDiff.js';
 import { takeAction, refundAction } from '../../../db/ratelimits.js';
-import { EDIT_LIMIT, PLAN_ANNOUNCE_LIMIT } from '../../../lib/limits.js';
+import { EDIT_LIMIT, NEEDS_PLANNER, PLAN_ANNOUNCE_LIMIT } from '../../../lib/limits.js';
 import { realMembers, namesFor } from '../../../lib/members.js';
 import { hostIdsOf } from '../../../lib/hosts.js';
 import { requireHost, byOf, refuseFinished } from './gates.js';
-
-const NEEDS_PLANNER = 'You need the planner role to make a plan come round again.';
 
 function staleEdit(plan, userId) {
     const by = plan?.revBy;
@@ -70,14 +69,6 @@ async function guestsAfter(plan, guild, participantIds) {
     return { on, joining, coming: [...on.filter((id) => wanted.has(id)), ...joining] };
 }
 
-async function hostsAfter(plan, guild, wanted, userId) {
-    const listed = hostIdsOf(plan);
-    const here = await realMembers(guild, listed);
-    if (here.includes(plan.createdBy) && plan.createdBy !== userId && !wanted.includes(plan.createdBy)) return { creatorDropped: true };
-    const staying = here.filter((id) => id === userId || wanted.includes(id));
-    return { here, hostIds: [...staying, ...(await realMembers(guild, wanted.filter((id) => !listed.includes(id))))] };
-}
-
 async function saveEdit(req, { before, edit, prefs, quiet }) {
     const { plan, ctx, user } = req;
     const spent = await spendEdit(user.id, plan);
@@ -119,8 +110,8 @@ export function editRoutes(router) {
         const { on, joining, coming } = await guestsAfter(plan, ctx.guild, form.participantIds);
         if (!coming.length) return res.status(400).json({ error: 'None of those people are in the server.' });
 
-        const { here, hostIds, creatorDropped } = await hostsAfter(plan, ctx.guild, form.hostIds, req.user.id);
-        if (creatorDropped) return res.status(403).json({ error: 'Only whoever made this plan can stop running it.' });
+        const { here, hostIds, error } = await hostsAfter(plan, ctx.guild, form.hostIds, req.user.id);
+        if (error) return res.status(403).json({ error });
 
         const before = { ...plan, hostIds: here };
         const edit = planEdit(before, { ...form, participantIds: coming, hostIds }, byOf(req));

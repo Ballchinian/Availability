@@ -24,6 +24,12 @@ A private plan has a private thread, and being in the thread is what puts someon
 
 Whoever runs a public plan is told when everyone has answered, counting only the people picked for it. Discord can't turn one kind of thread into the other, so the choice is made once.
 
+## Seeing who's interested first
+
+Someone with no dates in mind can just ask who's interested. It has a thread, a pinned post and cards like a plan, but no dates. There is one button to press, nobody is reminded, and nobody is told when someone presses it. The post and the card of whoever runs it are edited to show the new names.
+
+Whoever runs it can make it a plan, in the same thread. The people who were interested are put on it and get a new card. Anyone else who was asked has their old card edited to say so, and isn't alerted. They can still join from the thread, even a private one, because being there means they were asked.
+
 ## Keeping the start message in sight
 
 Discord adds a line to the channel for each public thread, which would push the "Start a plan" message up. So each time one starts, the message is sent again at the bottom without alerting anyone, and the old one is deleted.

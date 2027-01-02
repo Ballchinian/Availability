@@ -122,6 +122,12 @@ describe("someone not on a plan pressing I'm coming in its thread", () => {
         expect(joiner()).toBeUndefined();
     });
 
+    it("goes on a private plan that began as seeing who's interested", async () => {
+        Object.assign(store.plan, { isPublic: false, fromInterest: true });
+        await press('yes');
+        expect(joiner()).toMatchObject({ vote: 'yes', picked: false });
+    });
+
     it('is told a public plan is full, and stays off it', async () => {
         store.plan.participants = crowd(MAX_PARTICIPANTS);
         const click = await press('yes');

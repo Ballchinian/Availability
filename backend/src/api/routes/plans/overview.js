@@ -10,7 +10,7 @@ import { planView, personView } from '../../planview.js';
 import { shiftDate } from '../../../lib/dates.js';
 import { safeZone } from '../../../lib/zones.js';
 import { gatherFreeDays } from '../../../lib/freedays.js';
-import { answersOn, daysToFill, inOf } from '../../../lib/coverage.js';
+import { answersOn, daysToFill, inOf, interestedIn } from '../../../lib/coverage.js';
 import { realMembers, listMembers, memberOf } from '../../../lib/members.js';
 import { hostIdsOf } from '../../../lib/hosts.js';
 import { requireHost, requirePlanner, finished } from './gates.js';
@@ -20,7 +20,7 @@ async function readAnswers(plan, guild, joinedIds, host) {
     const [prefs, members, rows, updated] = await Promise.all([
         getPlanningPrefs(everyone),
         Promise.all(everyone.map((id) => memberOf(guild, id))),
-        getAvailabilityForUsersInRange(joinedIds, shiftDate(plan.dateRange.start, -1), shiftDate(plan.dateRange.end, 1)),
+        plan.dateRange ? getAvailabilityForUsersInRange(joinedIds, shiftDate(plan.dateRange.start, -1), shiftDate(plan.dateRange.end, 1)) : [],
         host ? getLastUpdated(everyone) : {}
     ]);
     const answers = Object.fromEntries(plan.participants.map((p) => [p.userId, answersOn(plan, prefs[p.userId], p)]));
@@ -34,6 +34,7 @@ async function hostsHere(plan, guild) {
 }
 
 function freeDays(plan, zone, joinedIds, { rows, prefs, answers }, seesDays) {
+    if (!plan.dateRange) return { freeByDate: {} };
     const free = gatherFreeDays(rows, { userIds: joinedIds, prefs, zone, start: plan.dateRange.start, end: plan.dateRange.end, answeredOnly: true });
     if (seesDays) return { freeByDate: free };
     const toFill = Object.fromEntries(joinedIds.map((id) => [id, daysToFill(answers[id])]));
@@ -62,7 +63,7 @@ export function overviewRoutes(router) {
         const seesDays = host || (!open && plan.guestsSeeDays === true);
 
         const zone = safeZone(ctx.cfg.timeZone);
-        const joinedIds = plan.participants.filter((p) => inOf(p) === true).map((p) => p.userId);
+        const joinedIds = interestedIn(plan);
         const read = await readAnswers(plan, ctx.guild, joinedIds, host);
 
         const people = plan.participants.map((p, i) =>
@@ -88,7 +89,7 @@ export function overviewRoutes(router) {
             seesDays,
             participants: host ? people : people.map(forGuest),
             youAreIn: Boolean(me),
-            you: me ? { vote: me.vote || null, invited: me.invited !== false } : null,
+            you: me ? { vote: me.vote || null, invited: me.invited !== false, interested: inOf(me) === true } : null,
             confirmedCount: plan.participants.filter((p) => p.confirmed).length,
             totalParticipants: plan.participants.length,
             ...freeDays(plan, zone, joinedIds, read, seesDays),
