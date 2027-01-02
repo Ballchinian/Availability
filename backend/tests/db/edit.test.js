@@ -168,6 +168,34 @@ describe('the answer of whoever edits the day', () => {
     });
 });
 
+describe('an edit to a plan finding its day', () => {
+    const told = { lastRemindedAt: 'then', allInNotifiedAt: 'then', mostInNotifiedAt: 'then' };
+    const collecting = () => setPlan({ status: 'collecting', chosenDate: null, ...told });
+    const asking = (over = {}) => form({ set: false, window: { start: '2026-10-01', end: '2026-10-14' }, allowedWeekdays: [6], ...over });
+    const save = async (before, body) => {
+        store.plan = before;
+        const edit = planEdit(before, body);
+        await applyPlanEdit(before, edit);
+        return { plan: edit.plan, saved: store.writes[0].update.$set };
+    };
+
+    it.each([
+        ['its window moves', collecting, { window: { start: '2026-10-01', end: '2026-10-21' } }],
+        ['its weekdays change', collecting, { allowedWeekdays: [0, 6] }],
+        ['it goes back out for dates from a set day', () => setPlan(told), {}]
+    ])('lets whoever runs it hear again that most have answered once %s', async (_, start, over) => {
+        const { plan, saved } = await save(start(), asking(over));
+        expect(plan.mostInNotifiedAt).toBe(null);
+        expect(saved).toHaveProperty('mostInNotifiedAt', null);
+    });
+
+    it('lets them hear again that everyone is in, but not that most are, once someone is added', async () => {
+        const { plan, saved } = await save(collecting(), asking({ participantIds: ['bo', 'cy', 'di', 'fi'] }));
+        expect(plan).toMatchObject({ allInNotifiedAt: null, mostInNotifiedAt: 'then' });
+        expect(saved).not.toHaveProperty('mostInNotifiedAt');
+    });
+});
+
 describe('applyPlanEdit', () => {
     it('lands only on the rev it read, and moves it on with who saved', async () => {
         const before = setPlan({ rev: 4 });

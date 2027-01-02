@@ -17,7 +17,12 @@ export async function setPlanOpener(planId, messageId) {
 }
 
 export async function markAllInNotified(planId) {
-    await col(collections.plans).updateOne({ planId }, { $set: { allInNotifiedAt: new Date() } });
+    const now = new Date();
+    await col(collections.plans).updateOne({ planId }, { $set: { allInNotifiedAt: now, mostInNotifiedAt: now } });
+}
+
+export async function markMostInNotified(planId) {
+    await col(collections.plans).updateOne({ planId }, { $set: { mostInNotifiedAt: new Date() } });
 }
 
 export async function setPlanCards(planId, cards, { actorName = '', moved = false, keepLead = false } = {}) {

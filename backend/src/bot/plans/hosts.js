@@ -1,24 +1,27 @@
-import { markAllInNotified, markProbeAllYes } from '../../db/plans/index.js';
+import { markAllInNotified, markMostInNotified, markProbeAllYes } from '../../db/plans/index.js';
 import { getGuildConfig } from '../../db/guilds.js';
 import { getPlanningPrefs } from '../../db/users.js';
-import { everyoneAnswered } from '../../lib/coverage.js';
+import { answeredSoFar } from '../../lib/coverage.js';
 import { hostIdsOf } from '../../lib/hosts.js';
 import { pickedText } from '../edits.js';
 import { overviewRow, banner, whenLine, onIt, invitedOnly, effectiveVote } from './cards.js';
 import { deliver, deliverEach, memberName } from './send.js';
 
-export async function notifyHostsIfAllIn(plan) {
+export async function notifyHostsAnswered(plan) {
     if (!plan || plan.status !== 'collecting' || plan.allInNotifiedAt) return;
-    const on = onIt(plan);
-    if (!on.length) return;
-    if (!everyoneAnswered(plan, await getPlanningPrefs(on.map((p) => p.userId)))) return;
+    const { answered, total } = answeredSoFar(plan, await getPlanningPrefs(onIt(plan).map((p) => p.userId)));
+    const everyone = answered === total;
+    if (answered <= total / 2 || (!everyone && plan.mostInNotifiedAt)) return;
 
-    await markAllInNotified(plan.planId);
+    await (everyone ? markAllInNotified : markMostInNotified)(plan.planId);
 
     const cfg = await getGuildConfig(plan.guildId);
     const where = cfg?.guildName ? ` in ${cfg.guildName}` : '';
     await deliverEach(plan, hostIdsOf(plan), {
-        content: banner('EVERYONE IS IN') + `Everyone has answered "${plan.name}"${where}, so you can pick a day now.`,
+        content: everyone
+            ? banner('EVERYONE IS IN') + `Everyone has answered "${plan.name}"${where}, so you can pick a day now.`
+            : banner('MOST PEOPLE HAVE ANSWERED') +
+                `${answered} of ${total} people have answered "${plan.name}"${where}. You can pick a day now or wait for the rest.`,
         components: [overviewRow(plan)]
     });
 }

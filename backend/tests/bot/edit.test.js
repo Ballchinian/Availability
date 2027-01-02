@@ -62,6 +62,7 @@ const db = vi.hoisted(() => ({
     setPlanCards: vi.fn(async () => {}),
     setDmsClosed: vi.fn(async () => {}),
     markAllInNotified: vi.fn(async () => {}),
+    markMostInNotified: vi.fn(async () => {}),
     markProbeAllYes: vi.fn(async () => {}),
     clearPlanCard: vi.fn(async () => {})
 }));

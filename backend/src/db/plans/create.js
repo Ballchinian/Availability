@@ -42,6 +42,7 @@ export async function createPlan({
         status: 'collecting',
         chosenDate: null,
         allInNotifiedAt: null,
+        mostInNotifiedAt: null,
         probeActive: false,
         probeAllYesNotifiedAt: null,
         createdAt: now,

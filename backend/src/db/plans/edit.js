@@ -26,7 +26,7 @@ function onDay(plan, form, by) {
 function onWindow(plan, form) {
     const { start, end } = form.window;
     const set = { status: 'collecting', chosenDate: null, chosenTime: null, dateRange: { start, end }, allowedWeekdays: form.allowedWeekdays || null };
-    const chase = { lastRemindedAt: null, allInNotifiedAt: null };
+    const chase = { lastRemindedAt: null, allInNotifiedAt: null, mostInNotifiedAt: null };
     if (kindOf(plan) === 'set') {
         Object.assign(set, chase, { pastVotes: stashVotes(plan), probeActive: false, probeAllYesNotifiedAt: null, lastVoteRemindedAt: null });
         return { set, wiped: true, restore: [] };
@@ -70,7 +70,7 @@ export function planEdit(plan, form, by = null) {
 
 const EDITABLE = [
     'name', 'description', 'chosenNote', 'repeatWeeks', 'repeatBy', 'hostIds', 'status', 'chosenDate', 'chosenTime', 'dateRange', 'allowedWeekdays',
-    'round', 'lastRound', 'pastVotes', 'probeActive', 'probeAllYesNotifiedAt', 'lastVoteRemindedAt', 'lastRemindedAt', 'allInNotifiedAt'
+    'round', 'lastRound', 'pastVotes', 'probeActive', 'probeAllYesNotifiedAt', 'lastVoteRemindedAt', 'lastRemindedAt', 'allInNotifiedAt', 'mostInNotifiedAt'
 ];
 
 //Mongo cannot set into an array and pull from it in one update

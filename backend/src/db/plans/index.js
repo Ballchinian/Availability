@@ -4,5 +4,5 @@ export { addPlanEvent } from './history.js';
 export { addHost, removeUserFromGuildPlans, removeParticipant, addParticipants, confirmParticipant, setIn, recordVote, setAttendanceOverride, setAskedAgain, setSentBack, setDmsClosed } from './people.js';
 export { setGuildPlansTimeZone, roundFor, setPlanChosen, setPlanWhen, markPlanCancelled } from './day.js';
 export { planEdit, applyPlanEdit } from './edit.js';
-export { setReminded, setVoteReminded, setPlanThread, setPlanOpener, markAllInNotified, setPlanCards, clearPlanCard, forgetProbeMessage, markProbeAllYes } from './messages.js';
+export { setReminded, setVoteReminded, setPlanThread, setPlanOpener, markAllInNotified, markMostInNotified, setPlanCards, clearPlanCard, forgetProbeMessage, markProbeAllYes } from './messages.js';
 export { setPlanRepeat, getPlansDueToRepeat, claimForRepeat, releaseRepeatClaim, setNeedsRepair, getPlansNeedingRepair } from './repeat.js';

@@ -11,7 +11,7 @@ vi.mock('../../src/db/mongo.js', async (real) => ({
     })
 }));
 
-const { roundFor, setPlanChosen } = await import('../../src/db/plans/index.js');
+const { roundFor, setPlanChosen, markMostInNotified, markAllInNotified } = await import('../../src/db/plans/index.js');
 
 const SAT = '2026-09-12';
 const SUN = '2026-09-13';
@@ -149,5 +149,13 @@ describe('the answer of whoever sets the day', () => {
         await set({ id: 'ali', name: 'Ali' });
         expect(written()).toEqual([['ali', kept.vote]]);
         expect(store.bulk[0].updateOne.update.$set['participants.$.override']).toBe(kept.override);
+    });
+});
+
+describe('what a plan remembers', () => {
+    it.each([['most people have', markMostInNotified], ['everyone has', markAllInNotified]])('does not tell whoever runs it that most have answered after saying %s', async (_, mark) => {
+        await mark('p1');
+        expect(store.writes[0].filter).toEqual({ planId: 'p1' });
+        expect(store.writes[0].update.$set.mostInNotifiedAt).toBeInstanceOf(Date);
     });
 });
