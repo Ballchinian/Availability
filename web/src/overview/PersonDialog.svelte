@@ -75,7 +75,7 @@
 </script>
 
 <dialog
-    class="person-card"
+    class="ui-dialog person-card"
     class:wide
     bind:this={dialog}
     aria-labelledby="{uid}-name"
@@ -86,15 +86,15 @@
 >
     <div class="person-body">
         <header>
-            <h2 id="{uid}-name">{person.displayName}'s days</h2>
-            <button class="close" aria-label="Close" onclick={() => dialog.close()}>
+            <h2 class="ui-dialog-title" id="{uid}-name">{person.displayName}'s days</h2>
+            <button class="ui-button close" data-variant="outline" data-size="extra-small" aria-label="Close" onclick={() => dialog.close()}>
                 <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" /></svg>
             </button>
         </header>
 
-        {#if line}<p class="muted small">{line}</p>{/if}
+        {#if line}<p class="ui-quiet-text">{line}</p>{/if}
 
         <DayGrid readOnly start={asked.start} end={asked.end} allowedWeekdays={asked.allowedWeekdays} selection={view.free} toFill={view.left} />
-        <p class="offscreen">{daysSpoken(view.days, view.left, view.free)}</p>
+        <p class="ui-hidden-text">{daysSpoken(view.days, view.left, view.free)}</p>
     </div>
 </dialog>

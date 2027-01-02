@@ -64,10 +64,10 @@
             <div class="best">{@render row(score)}</div>
         {/if}
     {:else}
-        <p class="muted">No day works for anyone yet.</p>
+        <p class="ui-quiet-text">No day works for anyone yet.</p>
     {/each}
 
-    <button class="link-btn" aria-expanded={everyDay} aria-controls="{uid}-all" onclick={() => (everyDay = !everyDay)}>
+    <button class="ui-button" data-variant="link" aria-expanded={everyDay} aria-controls="{uid}-all" onclick={() => (everyDay = !everyDay)}>
         {everyDay ? 'Hide every day' : 'See every day'}
     </button>
     <div id="{uid}-all">

@@ -44,7 +44,7 @@
     }
 </script>
 
-<p class="offscreen" id="{uid}-keys">Arrow keys move between days.</p>
+<p class="ui-hidden-text" id="{uid}-keys">Arrow keys move between days.</p>
 
 <div class="grid-wrap" role="group" aria-describedby="{uid}-keys" bind:this={wrap}>
     {#each months as month (month.year + '-' + month.month)}

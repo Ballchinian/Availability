@@ -116,7 +116,7 @@
                                 {#if canMove && picked === p.userId}
                                     <div class="move-row" id="{uid}-moves">
                                         {#each moveTargets(p, colDef.key) as t (t.key)}
-                                            <button class="ghost" disabled={panel.busy} onclick={() => move(p, t.key, colDef.people, () => `Marked ${p.displayName} as ${t.label}.`)}>Mark as {t.label}</button>
+                                            <button class="ui-button" data-variant="outline" data-size="extra-small" disabled={panel.busy} onclick={() => move(p, t.key, colDef.people, () => `Marked ${p.displayName} as ${t.label}.`)}>Mark as {t.label}</button>
                                         {/each}
                                         <span class="muted small aside">They are not told, and answering later replaces this.</span>
                                     </div>
@@ -141,7 +141,7 @@
                                 {#if p.dmsClosed}<span class="muted small">(DMs closed, only reachable in the thread)</span>{/if}
                             </span>
                             {#if canMove}
-                                <button class="ghost" data-user={p.userId} disabled={panel.busy} onclick={() => move(p, 'invite', board.uninvited, (dm) => invitedLine(p.displayName, dm))}>Invite them</button>
+                                <button class="ui-button" data-variant="outline" data-size="extra-small" data-user={p.userId} disabled={panel.busy} onclick={() => move(p, 'invite', board.uninvited, (dm) => invitedLine(p.displayName, dm))}>Invite them</button>
                             {/if}
                         </li>
                     {/each}

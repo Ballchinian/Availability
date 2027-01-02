@@ -1,6 +1,7 @@
 <script lang="ts">
     import { describeEvent, hasActor, timeAgo } from './history.js';
     import type { PlanEvent } from '../site/types.js';
+    import Fold from '../ui/Fold.svelte';
 
     let { history = [] }: { history?: PlanEvent[] } = $props();
 
@@ -8,9 +9,8 @@
 </script>
 
 {#if history.length}
-    <details class="group history">
-        <summary><h2>What has happened</h2></summary>
-        <ol>
+    <Fold summary="What has happened" isHeading>
+        <ol class="history">
             {#each latestFirst as event (event.at + event.type + event.by)}
                 <li>
                     {#if hasActor(event)}<span class="who">{event.byName || 'Someone'}</span>{/if}
@@ -19,5 +19,5 @@
                 </li>
             {/each}
         </ol>
-    </details>
+    </Fold>
 {/if}

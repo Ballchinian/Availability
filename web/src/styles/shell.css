@@ -1,15 +1,80 @@
-.legal {
-    max-width: 760px;
+.page {
+    max-width: 1100px;
     margin: 0 auto;
+    padding: var(--gutter);
 }
 
-.legal h1 {
-    margin-bottom: 4px;
+#content:focus,
+#content h1:focus {
+    outline: none;
+}
+
+.ui-card {
+    padding: var(--pad);
+}
+
+.slim {
+    max-width: 640px;
+    margin-inline: auto;
+}
+
+.legal {
+    max-width: 760px;
+    margin-inline: auto;
+}
+
+.screen > *,
+.screen section > * {
+    margin-block: 0;
+}
+
+.screen > dialog {
+    margin: auto;
+}
+
+.screen > * + *,
+.ui-fold-content > * + * {
+    margin-block-start: var(--ui-space-2);
+}
+
+.screen section > * + * {
+    margin-block-start: var(--ui-space-1);
+}
+
+.screen h2 {
+    margin: var(--ui-space-3) 0 var(--ui-space-1);
+    font-size: var(--ui-text-large);
+}
+
+.screen .ui-fold-summary h2 {
+    margin: 0;
+    font: inherit;
+}
+
+.status,
+.muted {
+    color: var(--text-quiet);
+}
+
+.screen .silent {
+    margin: 0;
+}
+
+.small {
+    font-size: var(--ui-text-small);
+}
+
+.good {
+    color: var(--ui-color-good);
+}
+
+.error {
+    color: var(--ui-color-error);
 }
 
 .legal .last-updated {
     margin: 0 0 20px;
-    font-size: 13px;
+    font-size: var(--ui-text-small);
 }
 
 .legal p {
@@ -20,18 +85,7 @@
     margin-top: 32px;
     padding-top: 16px;
     border-top: 1px solid var(--border);
-    font-size: 13px;
-}
-
-.status {
-    margin-top: 12px;
-    color: var(--muted);
-    font-family: var(--mono);
-    font-size: 13px;
-}
-
-.silent {
-    margin: 0;
+    font-size: var(--ui-text-small);
 }
 
 .site-head {
@@ -43,30 +97,8 @@
 }
 
 .site-head .brand {
-    color: var(--heading);
+    color: var(--color-text);
     font-weight: 600;
-}
-
-.skip {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    z-index: 10;
-    background: var(--accent);
-    color: #fff;
-    padding: 8px 14px;
-    border-radius: var(--radius);
-    font-weight: 600;
-    text-decoration: none;
-}
-
-.skip:not(:focus) {
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
 }
 
 .tabs {
@@ -76,28 +108,15 @@
     gap: 8px;
 }
 
-.tabs a {
-    border: 1px solid var(--control-border);
-    border-radius: var(--radius);
-    padding: 6px 12px;
-    color: var(--text);
-    font-size: 14px;
-    text-decoration: none;
-}
-
-.tabs a:hover {
-    border-color: var(--accent);
-}
-
-/*WCAG 1.4.1: bold, so the current page is not told by colour alone*/
-.tabs a[aria-current='page'] {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--heading);
-    font-weight: 600;
+.tabs .ui-button {
+    padding-inline: 15px;
 }
 
 @media (max-width: 600px) {
+    .tabs .ui-button {
+        padding-inline: 11px;
+    }
+
     .site-head .brand {
         margin-right: auto;
     }
@@ -114,54 +133,24 @@
     justify-content: center;
     gap: 16px;
     margin-top: 18px;
-    font-size: 13px;
+    font-size: var(--ui-text-small);
 }
 
 .site-foot a {
-    color: var(--muted);
+    color: var(--text-quiet);
 }
 
 .user-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: var(--bg);
+    background: var(--color-background);
     border: 1px solid var(--border);
     border-radius: 999px;
-    padding: 4px 10px 4px 4px;
-    font-size: 14px;
+    padding: 0 10px 0 4px;
+    font-size: var(--ui-text-small);
 }
 
 .user-badge img {
     border-radius: 50%;
-}
-
-.discord-btn {
-    display: inline-block;
-    background: var(--accent);
-    color: #fff;
-    text-decoration: none;
-    padding: 8px 14px;
-    border-radius: var(--radius);
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.discord-btn.big {
-    padding: 12px 20px;
-    font-size: 16px;
-}
-
-/*WCAG 2.5.8: flex, since an inline link ignores min-height*/
-.link-btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    background: none;
-    border: none;
-    color: var(--muted);
-    cursor: pointer;
-    font-size: 13px;
-    padding: 0;
-    text-decoration: underline;
 }

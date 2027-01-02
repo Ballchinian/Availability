@@ -4,6 +4,7 @@
     import { todayIn } from '../calendar/zone.js';
     import PersonDialog from './PersonDialog.svelte';
     import AnswerBoard from './AnswerBoard.svelte';
+    import Fold from '../ui/Fold.svelte';
 
     let { data, host, over, onmoved }: { data: CompareScreen; host: boolean; over: boolean; onmoved: () => Promise<void> } = $props();
 
@@ -14,10 +15,9 @@
     const viewed = $derived(data.participants.find((p) => p.userId === viewing));
 </script>
 
-<details class="group">
-    <summary><h2>Everyone's answers</h2></summary>
+<Fold summary="Everyone's answers" isHeading>
     <AnswerBoard planId={data.plan.planId} participants={data.participants} {host} readOnly={over} {viewable} onview={(p) => (viewing = p.userId)} {onmoved} />
-</details>
+</Fold>
 
 {#if viewed}
     <PersonDialog

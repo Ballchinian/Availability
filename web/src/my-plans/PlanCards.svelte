@@ -64,11 +64,11 @@
                 <span class="muted note">{planNote(p)}</span>
                 {#if marks.length}
                     <span class="tags">
-                        {#each marks as mark (mark)}<span class="tag">{mark}</span>{/each}
+                        {#each marks as mark (mark)}<span class="ui-badge" data-variant="quiet">{mark}</span>{/each}
                     </span>
                 {/if}
             </div>
-            <a class="ghost action" href={href(p, step.page)}>{step.label}</a>
+            <a class="ui-button" data-variant="secondary" data-size="small" href={href(p, step.page)}>{step.label}</a>
         </li>
     {/each}
 </ul>

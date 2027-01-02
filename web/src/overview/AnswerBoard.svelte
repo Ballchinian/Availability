@@ -125,9 +125,9 @@
                                 {#if picked === p.userId}
                                     <div class="move-row" id="{uid}-moves">
                                         {#if viewable.has(p.userId)}
-                                            <button class="ghost" aria-haspopup="dialog" onclick={() => onview(p)}>See their days</button>
+                                            <button class="ui-button" data-variant="outline" data-size="extra-small" aria-haspopup="dialog" onclick={() => onview(p)}>See their days</button>
                                         {/if}
-                                        <button class="ghost" disabled={panel.busy} onclick={() => ask(p)}>Ask again</button>
+                                        <button class="ui-button" data-variant="outline" data-size="extra-small" disabled={panel.busy} onclick={() => ask(p)}>Ask again</button>
                                         <span class="muted small aside">{askAside(p)}</span>
                                     </div>
                                 {/if}

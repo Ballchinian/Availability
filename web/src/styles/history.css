@@ -1,4 +1,4 @@
-.history ol {
+.history {
     margin: 10px 0 0;
     padding: 0;
     list-style: none;
@@ -7,18 +7,17 @@
 
 .history li {
     padding: 6px 0 6px 12px;
-    font-size: 13px;
-    color: var(--muted);
+    font-size: var(--ui-text-small);
+    color: var(--text-quiet);
 }
 
 .history .who {
-    color: var(--text);
+    color: var(--color-text);
     font-weight: 600;
 }
 
 .history time {
     display: block;
-    font-size: 12px;
 }
 
 @media (min-width: 600px) {

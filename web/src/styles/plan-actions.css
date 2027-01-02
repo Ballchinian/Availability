@@ -1,43 +1,30 @@
-.btn-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    margin-top: 10px;
+.ask {
+    display: grid;
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 1px solid var(--control-border);
+    border-radius: var(--ui-radius);
 }
 
-.btn-row .primary,
-.btn-row .ghost {
+.ask > p {
     margin: 0;
-    padding: 9px 16px;
-    font-size: 14px;
-    font-weight: 600;
+    font-weight: 700;
 }
 
-.danger {
-    margin-top: 18px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
+.screen .danger {
+    margin-top: var(--ui-space-2);
+}
+
+.danger > .small {
+    flex: 1 0 100%;
 }
 
 .confirm {
+    display: grid;
+    gap: var(--ui-space-2);
     width: 100%;
 }
 
-.danger-btn {
-    border-color: #c85050;
-    color: #ff9a9a;
-}
-
-.check {
-    display: block;
-    margin: 8px 0;
-    font-size: 14px;
-    cursor: pointer;
-}
-
-.check input {
-    margin-right: 6px;
+.confirm > * {
+    margin: 0;
 }

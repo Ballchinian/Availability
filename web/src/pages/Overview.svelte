@@ -8,6 +8,8 @@
     import PlanOverview from '../overview/PlanOverview.svelte';
     import TakeOn from '../overview/TakeOn.svelte';
     import PlanLogin from '../site/PlanLogin.svelte';
+    import Screen from '../ui/Screen.svelte';
+    import Message from '../ui/Message.svelte';
 
     let { params = {} }: { params?: Record<string, string> } = $props();
 
@@ -93,24 +95,23 @@
 
 <svelte:head><title>{name ? `${name} · overview` : 'Overview'}</title></svelte:head>
 
-<section class="screen slim">
+<Screen width="slim">
     <h1 bind:this={heading}>{name || 'Overview'}</h1>
 
     {#if loading}
-        <p class="muted">Loading the plan...</p>
+        <p class="ui-quiet-text">Loading the plan...</p>
     {:else if !auth.user}
         <PlanLogin planId={params.planId} action="see everyone's answers" bind:name={publicName} />
     {:else if loadError}
-        <p class="status error">{loadError}</p>
+        <p class="ui-form-error">{loadError}</p>
     {:else if left}
-        <p class="prompt good" bind:this={leftLine}>
-            You have left this plan.
-            {#if left.told.length}I DMed {left.told.join(', ')} to say so.{/if}
-            {#if left.missed.length}I could not DM {left.missed.join(', ')}, so let them know yourself.{/if}
-        </p>
+        <Message tone="good" heading="You have left this plan." bind:element={leftLine}>
+            {#if left.told.length}<p>I DMed {left.told.join(', ')} to say so.</p>{/if}
+            {#if left.missed.length}<p>I could not DM {left.missed.join(', ')}, so let them know yourself.</p>{/if}
+        </Message>
     {:else if offer}
-        <p class="muted">{offer.plan.guildName}</p>
-        <p class="muted small">
+        <p class="ui-quiet-text">{offer.plan.guildName}</p>
+        <p class="ui-quiet-text">
             You are not on this plan.
             {offer.hosts.length ? `It is run by ${listNames(offer.hosts)}.` : 'Nobody who runs it is still in the server.'}
         </p>
@@ -118,6 +119,6 @@
     {:else if data}
         <PlanOverview planId={params.planId} {data} onrefresh={refresh} onleft={gone} />
     {:else}
-        <p class="status error">Could not load this plan.</p>
+        <p class="ui-form-error">Could not load this plan.</p>
     {/if}
-</section>
+</Screen>

@@ -13,6 +13,7 @@
     import { api, errorText } from '../site/api.js';
     import { auth, loadMe } from '../site/auth.svelte.js';
     import StartPlan from '../my-plans/StartPlan.svelte';
+    import Screen from '../ui/Screen.svelte';
 
     let loading = $state(true);
     let loadError = $state('');
@@ -43,13 +44,13 @@
 
 <svelte:head><title>{auth.user ? 'My plans' : 'Plan a meetup'}</title></svelte:head>
 
-<section class="screen">
+<Screen>
     {#if !auth.loaded}
-        <p class="muted">Loading your plans...</p>
+        <p class="ui-quiet-text">Loading your plans...</p>
     {:else if !auth.user}
         <h1>When is everyone free?</h1>
         <p>Work out when a group is actually free, without the twenty message back and forth.</p>
-        <p class="muted">
+        <p class="ui-quiet-text">
             Log in above to see the plans you are part of. If you have not met the bot yet, someone in your server needs to
             invite it and run <code>/setup</code>.
         </p>
@@ -57,14 +58,14 @@
         <h1>My plans</h1>
 
         {#if loading}
-            <p class="muted">Loading your plans...</p>
+            <p class="ui-quiet-text">Loading your plans...</p>
         {:else if loadError}
-            <p class="status error">{loadError}</p>
+            <p class="ui-form-error">{loadError}</p>
         {:else}
             <StartPlan {guilds} />
 
             {#if plans.length === 0}
-                <p class="muted">
+                <p class="ui-quiet-text">
                     Nothing on the go. When someone invites you to a plan it turns up here, and you get a DM with the link as well.
                 </p>
             {:else}
@@ -72,4 +73,4 @@
             {/if}
         {/if}
     {/if}
-</section>
+</Screen>

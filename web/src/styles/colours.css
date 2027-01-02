@@ -1,0 +1,20 @@
+:root,
+.ui-dark {
+    color-scheme: dark;
+    --color-background: #16171d;
+    --color-text: #e6e8ee;
+    --color-action: #5865f2;
+    --color-on-action: #ffffff;
+    --color-secondary: #353a63;
+    --color-on-secondary: #e3e5ff;
+    --color-field: #1f2028;
+    --color-on-field: #e6e8ee;
+
+    --text-quiet: #aeb0b7;
+    --action-soft: rgba(88, 101, 242, 0.15);
+    --border: #2e303a;
+    /*WCAG 1.4.3: the brand blurple is only 3.5:1 as text*/
+    --link: #8891f5;
+    /*WCAG 1.4.11: --border is only 1.36:1, too faint for the edge of a control*/
+    --control-border: #70747f;
+}

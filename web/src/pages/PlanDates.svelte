@@ -23,6 +23,8 @@
     import ClockNote from '../calendar/ClockNote.svelte';
     import PlanLogin from '../site/PlanLogin.svelte';
     import Status from '../site/Status.svelte';
+    import Screen from '../ui/Screen.svelte';
+    import Message from '../ui/Message.svelte';
 
     let { params = {} }: { params?: Record<string, string> } = $props();
 
@@ -139,7 +141,7 @@
 
 {#snippet notForMe()}
     {#if !outArmed}
-        <button class="link-btn" onclick={armOut} bind:this={outButton}>Can't make it</button>
+        <button class="ui-button" data-variant="link" onclick={armOut} bind:this={outButton}>Can't make it</button>
     {:else}
         <form
             class="confirm"
@@ -148,32 +150,32 @@
                 answer(false);
             }}
         >
-            <div class="field">
-                <label for="reason">Why not? (optional)</label>
-                <input id="reason" type="text" maxlength="200" bind:value={reason} aria-describedby="reason-who" />
+            <div class="field ui-field">
+                <label class="ui-field-label" for="reason">Why not? (optional)</label>
+                <input class="ui-field-control" id="reason" type="text" maxlength="200" bind:value={reason} aria-describedby="reason-who" />
             </div>
-            <p class="muted small" id="reason-who">Only whoever runs the plan sees this.</p>
-            <div class="answer">
-                <button class="ghost danger-btn" disabled={answering}>{answering ? 'Saving...' : "Can't make it"}</button>
-                <button type="button" class="ghost" onclick={keepOn}>Back</button>
+            <p class="ui-quiet-text" id="reason-who">Only whoever runs the plan sees this.</p>
+            <div class="ui-button-row">
+                <button class="ui-button" data-variant="danger" data-size="small" disabled={answering}>{answering ? 'Saving...' : "Can't make it"}</button>
+                <button type="button" class="ui-button" data-variant="secondary" data-size="small" onclick={keepOn}>Back</button>
             </div>
         </form>
     {/if}
 {/snippet}
 
-<section class="screen slim">
+<Screen width="slim">
     <h1>{planName || 'Your dates'}</h1>
 
     {#if loading}
-        <p class="muted">Loading this plan...</p>
+        <p class="ui-quiet-text">Loading this plan...</p>
     {:else if !auth.user}
         <PlanLogin planId={params.planId} action="add your dates" bind:name={publicName} />
     {:else if loadError || !data}
-        <p class="status error">{loadError || 'Could not load this plan.'}</p>
+        <p class="ui-form-error">{loadError || 'Could not load this plan.'}</p>
     {:else if data.plan.status === 'cancelled'}
-        <p class="prompt">This plan was called off, so there is nothing to fill in. Your group will sort out a new one if they still want to meet.</p>
+        <Message>This plan was called off, so there is nothing to fill in. Your group will sort out a new one if they still want to meet.</Message>
     {:else}
-        <p class="muted">
+        <p class="ui-quiet-text">
             {data.plan.guildName ? `${data.plan.guildName} · ` : ''}{formatDate(data.plan.start)} to {formatDate(data.plan.end)}
         </p>
         {#if data.plan.description}
@@ -181,14 +183,14 @@
         {/if}
 
         {#if joined === false}
-            <div class="prompt">
+            <div class="ask">
                 <p tabindex="-1" bind:this={answerLine}>
                     You said you can't make it.
                     {#if outTold?.told.length}I DMed {outTold.told.join(', ')} to say so.{/if}
                     {#if outTold?.missed.length}I could not DM {outTold.missed.join(', ')}, so let them know yourself.{/if}
                 </p>
-                <div class="answer">
-                    <button class="primary" onclick={() => answer(true)} disabled={answering}>Count me in</button>
+                <div class="ui-button-row">
+                    <button class="ui-button" onclick={() => answer(true)} disabled={answering}>Count me in</button>
                 </div>
             </div>
             <Status class="status" msg={answerError} error />
@@ -203,7 +205,7 @@
 
             <div class="actionbar" {@attach measureBar}>
                 <div class="bar-row">
-                    <button class="primary" onclick={confirm} disabled={submitting}>
+                    <button class="ui-button" onclick={confirm} disabled={submitting}>
                         {submitting ? 'Saving...' : 'Save'}
                     </button>
                 </div>
@@ -223,4 +225,4 @@
             <Status class="status" msg={answerError} error />
         {/if}
     {/if}
-</section>
+</Screen>

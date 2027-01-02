@@ -26,24 +26,24 @@
 
 <div class="field repeat">
     {#if was}
-        <fieldset>
-            <legend class="group-label">Comes round again</legend>
-            <p class="muted small">{standing}</p>
-            <label class="check">
-                <input type="checkbox" checked={weeks === null} onchange={(e) => (weeks = e.currentTarget.checked ? null : was)} />
+        <fieldset class="ui-field">
+            <legend class="ui-field-label">Comes round again</legend>
+            <p class="ui-quiet-text">{standing}</p>
+            <label class="ui-checkbox">
+                <input class="ui-checkbox-box" type="checkbox" checked={weeks === null} onchange={(e) => (weeks = e.currentTarget.checked ? null : was)} />
                 Make this the last time it comes round
             </label>
         </fieldset>
     {:else}
-        <fieldset>
-            <legend class="group-label">Repeats</legend>
-            <div class="choices">
-                <label class="ghost"><input class="offscreen" type="radio" name={group} value={null} bind:group={weeks} />one off</label>
+        <fieldset class="ui-field">
+            <legend class="ui-field-label">Repeats</legend>
+            <div class="ui-choices" data-variant="outline">
+                <label class="ui-choice"><input type="radio" name={group} value={null} bind:group={weeks} />one off</label>
                 {#each REPEAT_WEEKS as w (w)}
-                    <label class="ghost"><input class="offscreen" type="radio" name={group} value={w} bind:group={weeks} disabled={!canStart} />{describeRepeat(w)}</label>
+                    <label class="ui-choice"><input type="radio" name={group} value={w} bind:group={weeks} disabled={!canStart} />{describeRepeat(w)}</label>
                 {/each}
             </div>
-            {#if !canStart}<p class="muted small">Only admins and planners can make it come round again.</p>{/if}
+            {#if !canStart}<p class="ui-quiet-text">Only admins and planners can make it come round again.</p>{/if}
         </fieldset>
     {/if}
     {#if from && weeks}

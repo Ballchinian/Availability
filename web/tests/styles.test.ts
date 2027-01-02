@@ -15,7 +15,7 @@ describe('opacity', () => {
 
 describe('the compare grid', () => {
     it('rings the day with focus over the day that is picked', () => {
-        expect(rule('.cday:focus-visible')).toContain('var(--heading)');
+        expect(rule('.cday:focus-visible')).toContain('var(--color-text)');
         expect(css.indexOf('\n.cday:focus-visible {')).toBeGreaterThan(css.indexOf('\n.cday.chosen {'));
     });
 });
